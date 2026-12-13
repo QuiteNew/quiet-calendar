@@ -2,6 +2,21 @@
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   color-scheme: light dark;
+  --border: #d8d8dc;
+  --muted: #6b6b75;
+  --accent: #3b6fd8;
+  --block-bg: rgba(59, 111, 216, 0.15);
+  --today-bg: rgba(59, 111, 216, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --border: #34343c;
+    --muted: #9a9aa5;
+    --accent: #7aa2f7;
+    --block-bg: rgba(122, 162, 247, 0.2);
+    --today-bg: rgba(122, 162, 247, 0.1);
+  }
 }
 
 body {
@@ -9,7 +24,131 @@ body {
 }
 
 main {
-  max-width: 40rem;
-  margin: 4rem auto;
-  padding: 0 1rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.toolbar h1 {
+  font-size: 1.4rem;
+  margin: 0;
+}
+
+.toolbar nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.range {
+  color: var(--muted);
+}
+
+.week {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.week-header,
+.week-body {
+  display: grid;
+  grid-template-columns: 3.5rem repeat(7, 1fr);
+}
+
+.week-header {
+  border-bottom: 1px solid var(--border);
+}
+
+.day-name {
+  padding: 0.4rem;
+  text-align: center;
+  font-weight: 600;
+}
+
+.day-name.today {
+  color: var(--accent);
+}
+
+.week-body {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.hours,
+.day-column {
+  position: relative;
+}
+
+.hour-label {
+  position: absolute;
+  right: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  transform: translateY(-0.5em);
+}
+
+.day-column {
+  border-left: 1px solid var(--border);
+  background-image: linear-gradient(var(--border) 1px, transparent 1px);
+  background-size: 100% 48px;
+}
+
+.block,
+.reminder {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0 0.3rem;
+  font-size: 0.8rem;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.block {
+  background: var(--block-bg);
+  border-left: 3px solid var(--accent);
+}
+
+.reminder {
+  z-index: 1;
+  background: Canvas;
+  border: 1px solid var(--accent);
+  line-height: 1.4;
+}
+
+.item-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--muted);
+  visibility: hidden;
+}
+
+.block:hover .remove,
+.reminder:hover .remove,
+.remove:focus-visible {
+  visibility: visible;
 }

@@ -1,8 +1,47 @@
+import { useState } from 'react'
+import { WeekView } from './calendar/WeekView'
+import { addDays, startOfWeek } from './calendar/dates'
+import { useCalendarData } from './calendar/useCalendarData'
+
 function App() {
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
+  const calendar = useCalendarData()
+
+  const weekEnd = addDays(weekStart, 6)
+  const range = `${weekStart.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+  })} – ${weekEnd.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })}`
+
   return (
     <main>
-      <h1>Quiet Calendar</h1>
-      <p>A private calendar for reminders and time blocks.</p>
+      <header className="toolbar">
+        <h1>Quiet Calendar</h1>
+        <nav>
+          <button onClick={() => setWeekStart((w) => addDays(w, -7))}>
+            ‹ Previous
+          </button>
+          <button onClick={() => setWeekStart(startOfWeek(new Date()))}>
+            Today
+          </button>
+          <button onClick={() => setWeekStart((w) => addDays(w, 7))}>
+            Next ›
+          </button>
+        </nav>
+        <span className="range">{range}</span>
+      </header>
+
+      <WeekView
+        weekStart={weekStart}
+        reminders={calendar.reminders}
+        blocks={calendar.blocks}
+        onRemoveReminder={calendar.removeReminder}
+        onRemoveBlock={calendar.removeBlock}
+      />
     </main>
   )
 }
