@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { EntryForm } from './calendar/EntryForm'
 import { WeekView } from './calendar/WeekView'
 import { addDays, startOfWeek } from './calendar/dates'
 import { useCalendarData } from './calendar/useCalendarData'
@@ -34,6 +35,11 @@ function App() {
         </nav>
         <span className="range">{range}</span>
       </header>
+
+      <EntryForm
+        onAddReminder={calendar.addReminder}
+        onAddBlock={calendar.addBlock}
+      />
 
       <WeekView
         weekStart={weekStart}
