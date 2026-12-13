@@ -17,6 +17,55 @@ const toPx = (minutes: number) => (minutes / 60) * HOUR_PX
 
 const REMINDER_PX = 20
 
+/**
+ * Time blocks on the day starting at `dayStart`, clipped to that day. Blocks
+ * that overlap are split into columns so they sit side by side.
+ */
+function placeBlocks(blocks: TimeBlock[], dayStart: number) {
+  const dayEnd = dayStart + DAY_MS
+  const items = blocks
+    .map((b) => ({
+      b,
+      start: Math.max(new Date(b.start).getTime(), dayStart),
+      end: Math.min(new Date(b.end).getTime(), dayEnd),
+      column: 0,
+      columns: 1,
+    }))
+    .filter((x) => x.start < x.end)
+    .sort((x, y) => x.start - y.start || y.end - x.end)
+
+  // Walk through groups of blocks that overlap each other, one group at a time.
+  let group: typeof items = []
+  let groupEnd = -Infinity
+  const finishGroup = () => {
+    const columns = Math.max(1, ...group.map((x) => x.column + 1))
+    for (const x of group) x.columns = columns
+  }
+  for (const item of items) {
+    if (item.start >= groupEnd) {
+      finishGroup()
+      group = []
+      groupEnd = -Infinity
+    }
+    const columnEnds: number[] = []
+    for (const x of group) {
+      columnEnds[x.column] = Math.max(columnEnds[x.column] ?? -Infinity, x.end)
+    }
+    let column = columnEnds.findIndex((end) => end <= item.start)
+    if (column === -1) column = columnEnds.length
+    item.column = column
+    group.push(item)
+    groupEnd = Math.max(groupEnd, item.end)
+  }
+  finishGroup()
+
+  return items.map((x) => ({
+    ...x,
+    top: toPx((x.start - dayStart) / 60000),
+    height: Math.max(toPx((x.end - x.start) / 60000), 18),
+  }))
+}
+
 /** Reminders on `day`, sorted by time, pushed down so none overlap. */
 function placeReminders(reminders: Reminder[], day: Date) {
   let nextFree = 0
@@ -68,32 +117,25 @@ export function WeekView({
         </div>
 
         {days.map((day) => {
-          const dayStart = day.getTime()
-          const dayEnd = dayStart + DAY_MS
-
           return (
             <div
               key={day.toISOString()}
               className="day-column"
               style={{ height: 24 * HOUR_PX }}
             >
-              {blocks
-                .filter(
-                  (b) =>
-                    new Date(b.start).getTime() < dayEnd &&
-                    new Date(b.end).getTime() > dayStart,
-                )
-                .map((b) => {
-                  // Clip blocks that cross midnight to this day.
-                  const start = Math.max(new Date(b.start).getTime(), dayStart)
-                  const end = Math.min(new Date(b.end).getTime(), dayEnd)
-                  const top = toPx((start - dayStart) / 60000)
-                  const height = Math.max(toPx((end - start) / 60000), 18)
+              {placeBlocks(blocks, day.getTime()).map(
+                ({ b, top, height, column, columns }) => {
                   return (
                     <div
                       key={b.id}
                       className="block"
-                      style={{ top, height }}
+                      style={{
+                        top,
+                        height,
+                        left: `calc(${(column / columns) * 100}% + 2px)`,
+                        width: `calc(${100 / columns}% - 4px)`,
+                        right: 'auto',
+                      }}
                       title={`${b.title}\n${formatTime(new Date(b.start))}–${formatTime(new Date(b.end))}`}
                     >
                       <span className="item-title">
@@ -109,7 +151,8 @@ export function WeekView({
                       </button>
                     </div>
                   )
-                })}
+                },
+              )}
 
               {placeReminders(reminders, day).map(({ r, at, top }) => {
                 return (
