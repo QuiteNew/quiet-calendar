@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { loadData, saveData } from './storage'
 import type { Reminder, TimeBlock } from './types'
 
@@ -10,8 +10,19 @@ export function useCalendarData() {
     saveData(data)
   }, [data])
 
+  const markRemindersNotified = useCallback((ids: string[]) => {
+    const at = new Date().toISOString()
+    setData((d) => ({
+      ...d,
+      reminders: d.reminders.map((r) =>
+        ids.includes(r.id) ? { ...r, notifiedAt: at } : r,
+      ),
+    }))
+  }, [])
+
   return {
     ...data,
+    markRemindersNotified,
     addReminder: (r: Omit<Reminder, 'id'>) =>
       setData((d) => ({
         ...d,

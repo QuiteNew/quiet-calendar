@@ -4,6 +4,8 @@ export interface Reminder {
   title: string
   /** ISO 8601 timestamp. */
   at: string
+  /** ISO 8601 timestamp of when the reminder went off, once it has. */
+  notifiedAt?: string
 }
 
 /** A block of time reserved for something. */

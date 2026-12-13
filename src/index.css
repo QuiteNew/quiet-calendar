@@ -201,3 +201,13 @@ button {
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
+
+.notif-status {
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.toolbar > button:last-child {
+  margin-left: auto;
+}
