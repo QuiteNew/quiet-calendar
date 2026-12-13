@@ -15,6 +15,20 @@ linted with ESLint and formatted with Prettier.
 - Write commit messages, PR titles and PR descriptions in plain, human wording
   and in past tense: "Added week view", not "Add week view".
 
+- The user pushes commits themselves and allows at most 20 commits a day.
+  Before starting work, ask how many are left today and plan to fit. Start the
+  next step only after the user says the last commits are pushed.
+
+## Decisions
+
+- Sync: our own small Node server with SQLite. No Google, Firebase, Supabase
+  or other third-party services.
+- Phone: a native Android app only (no iOS, not just an installable web app).
+- Keep everything simple and easy to organize.
+
+The plan and open questions are in the Roadmap section of README.md. Keep it
+up to date when a step is finished.
+
 ## Commands
 
 - `npm run dev` / `npm run build`
