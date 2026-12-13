@@ -2,7 +2,12 @@ import type { CalendarData } from './types'
 
 const STORAGE_KEY = 'quiet-calendar:v1'
 
-const empty = (): CalendarData => ({ reminders: [], blocks: [] })
+const empty = (): CalendarData => ({
+  reminders: [],
+  blocks: [],
+  unsynced: [],
+  deleted: [],
+})
 
 /** Reads saved data from localStorage. Falls back to empty data if missing or corrupt. */
 export function loadData(): CalendarData {
@@ -13,6 +18,8 @@ export function loadData(): CalendarData {
     return {
       reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
       blocks: Array.isArray(parsed.blocks) ? parsed.blocks : [],
+      unsynced: Array.isArray(parsed.unsynced) ? parsed.unsynced : [],
+      deleted: Array.isArray(parsed.deleted) ? parsed.deleted : [],
     }
   } catch {
     return empty()

@@ -15,6 +15,8 @@ export interface Reminder {
   days?: Weekday[]
   /** Send the notification again `times` more times, `everyMinutes` apart. */
   followUp?: { everyMinutes: number; times: number }
+  /** When this was last changed, in ms. The newer change wins when syncing. */
+  updatedAt?: number
 }
 
 /** A block of time reserved for something. */
@@ -27,9 +29,24 @@ export interface TimeBlock {
   end: string
   /** Notify this many minutes before the block starts (0 = at the start). */
   alertMinutesBefore?: number
+  /** When this was last changed, in ms. The newer change wins when syncing. */
+  updatedAt?: number
+}
+
+export type EntryKind = 'reminder' | 'block'
+
+/** An entry deleted on this device that the sync server hasn't heard about. */
+export interface Deletion {
+  id: string
+  kind: EntryKind
+  updatedAt: number
 }
 
 export interface CalendarData {
   reminders: Reminder[]
   blocks: TimeBlock[]
+  /** Ids added, changed or deleted here since the last sync. */
+  unsynced: string[]
+  /** Deletions not yet sent to the sync server. */
+  deleted: Deletion[]
 }
