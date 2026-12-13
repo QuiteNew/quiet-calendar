@@ -12,6 +12,8 @@ interface Props {
   blocks: TimeBlock[]
   onRemoveReminder: (id: string) => void
   onRemoveBlock: (id: string) => void
+  onEditReminder: (r: Reminder) => void
+  onEditBlock: (b: TimeBlock) => void
 }
 
 const toPx = (minutes: number) => (minutes / 60) * HOUR_PX
@@ -81,12 +83,30 @@ function placeReminders(reminders: Reminder[], day: Date) {
     })
 }
 
+/** Props that make an element open something on click, Enter or Space. */
+function clickable(onOpen: () => void) {
+  return {
+    role: 'button',
+    tabIndex: 0,
+    onClick: onOpen,
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.target !== e.currentTarget) return
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        onOpen()
+      }
+    },
+  }
+}
+
 export function WeekView({
   weekStart,
   reminders,
   blocks,
   onRemoveReminder,
   onRemoveBlock,
+  onEditReminder,
+  onEditBlock,
 }: Props) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
   const [now, setNow] = useState(() => new Date())
@@ -151,6 +171,7 @@ export function WeekView({
                     <div
                       key={b.id}
                       className="block"
+                      {...clickable(() => onEditBlock(b))}
                       style={{
                         top,
                         height,
@@ -167,7 +188,10 @@ export function WeekView({
                       <button
                         className="remove"
                         aria-label={`Delete ${b.title}`}
-                        onClick={() => onRemoveBlock(b.id)}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onRemoveBlock(b.id)
+                        }}
                       >
                         ×
                       </button>
@@ -181,6 +205,7 @@ export function WeekView({
                   <div
                     key={r.id}
                     className="reminder"
+                    {...clickable(() => onEditReminder(r))}
                     style={{ top, height: REMINDER_PX }}
                     title={[
                       r.title,
@@ -197,7 +222,8 @@ export function WeekView({
                     <button
                       className="remove"
                       aria-label={`Delete ${r.title}`}
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation()
                         if (
                           !isRepeating(r) ||
                           confirm(`Delete every repeat of "${r.title}"?`)

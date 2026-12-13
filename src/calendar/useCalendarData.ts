@@ -22,6 +22,16 @@ export function useCalendarData() {
         ...d,
         blocks: [...d.blocks, { ...b, id: crypto.randomUUID() }],
       })),
+    updateReminder: (id: string, r: Omit<Reminder, 'id'>) =>
+      setData((d) => ({
+        ...d,
+        reminders: d.reminders.map((x) => (x.id === id ? { ...r, id } : x)),
+      })),
+    updateBlock: (id: string, b: Omit<TimeBlock, 'id'>) =>
+      setData((d) => ({
+        ...d,
+        blocks: d.blocks.map((x) => (x.id === id ? { ...b, id } : x)),
+      })),
     removeReminder: (id: string) =>
       setData((d) => ({
         ...d,

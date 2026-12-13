@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { EntryForm } from './calendar/EntryForm'
+import { EntryForm, type Editing } from './calendar/EntryForm'
 import { WeekView } from './calendar/WeekView'
 import { addDays, startOfWeek } from './calendar/dates'
 import { useCalendarData } from './calendar/useCalendarData'
@@ -10,6 +10,7 @@ import { useReminderNotifications } from './notifications/useReminderNotificatio
 function App() {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
   const calendar = useCalendarData()
+  const [editing, setEditing] = useState<Editing | null>(null)
   const notifications = useReminderNotifications(
     calendar.reminders,
     calendar.blocks,
@@ -47,16 +48,29 @@ function App() {
       <DueBanner due={notifications.due} onDismiss={notifications.dismiss} />
 
       <EntryForm
+        key={editing ? editing.entry.id : 'new'}
+        editing={editing}
         onAddReminder={calendar.addReminder}
         onAddBlock={calendar.addBlock}
+        onUpdateReminder={calendar.updateReminder}
+        onUpdateBlock={calendar.updateBlock}
+        onDoneEditing={() => setEditing(null)}
       />
 
       <WeekView
         weekStart={weekStart}
         reminders={calendar.reminders}
         blocks={calendar.blocks}
-        onRemoveReminder={calendar.removeReminder}
-        onRemoveBlock={calendar.removeBlock}
+        onRemoveReminder={(id) => {
+          if (editing?.entry.id === id) setEditing(null)
+          calendar.removeReminder(id)
+        }}
+        onRemoveBlock={(id) => {
+          if (editing?.entry.id === id) setEditing(null)
+          calendar.removeBlock(id)
+        }}
+        onEditReminder={(entry) => setEditing({ kind: 'reminder', entry })}
+        onEditBlock={(entry) => setEditing({ kind: 'block', entry })}
       />
     </main>
   )

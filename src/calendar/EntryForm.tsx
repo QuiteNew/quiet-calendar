@@ -4,9 +4,18 @@ import type { Reminder, TimeBlock, Weekday } from './types'
 
 type Kind = 'reminder' | 'block'
 
+/** An existing entry loaded into the form for editing. */
+export type Editing =
+  { kind: 'reminder'; entry: Reminder } | { kind: 'block'; entry: TimeBlock }
+
 interface Props {
+  /** When set, the form edits this entry instead of adding a new one. */
+  editing?: Editing | null
   onAddReminder: (r: Omit<Reminder, 'id'>) => void
   onAddBlock: (b: Omit<TimeBlock, 'id'>) => void
+  onUpdateReminder: (id: string, r: Omit<Reminder, 'id'>) => void
+  onUpdateBlock: (id: string, b: Omit<TimeBlock, 'id'>) => void
+  onDoneEditing: () => void
 }
 
 function nextFullHour(): Date {
@@ -19,18 +28,44 @@ function nextFullHour(): Date {
 /** Parses a whole number input; empty or invalid gives 0. */
 const toInt = (value: string) => Math.max(0, Math.floor(Number(value) || 0))
 
-export function EntryForm({ onAddReminder, onAddBlock }: Props) {
-  const [kind, setKind] = useState<Kind>('reminder')
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [start, setStart] = useState(() => toLocalInputValue(nextFullHour()))
-  const [end, setEnd] = useState(() =>
-    toLocalInputValue(new Date(nextFullHour().getTime() + 60 * 60 * 1000)),
+/**
+ * Adds reminders and time blocks, or edits one when `editing` is set. Give it
+ * a `key` that changes with the edited entry so its fields start fresh.
+ */
+export function EntryForm({
+  editing,
+  onAddReminder,
+  onAddBlock,
+  onUpdateReminder,
+  onUpdateBlock,
+  onDoneEditing,
+}: Props) {
+  const reminder = editing?.kind === 'reminder' ? editing.entry : undefined
+  const block = editing?.kind === 'block' ? editing.entry : undefined
+
+  const [kind, setKind] = useState<Kind>(editing?.kind ?? 'reminder')
+  const [title, setTitle] = useState(editing?.entry.title ?? '')
+  const [description, setDescription] = useState(reminder?.description ?? '')
+  const [start, setStart] = useState(() =>
+    toLocalInputValue(
+      new Date(reminder?.at ?? block?.start ?? nextFullHour().getTime()),
+    ),
   )
-  const [days, setDays] = useState<Weekday[]>([])
-  const [againEvery, setAgainEvery] = useState('')
-  const [againTimes, setAgainTimes] = useState('1')
-  const [blockAlert, setBlockAlert] = useState('')
+  const [end, setEnd] = useState(() =>
+    toLocalInputValue(
+      new Date(block?.end ?? nextFullHour().getTime() + 60 * 60 * 1000),
+    ),
+  )
+  const [days, setDays] = useState<Weekday[]>(reminder?.days ?? [])
+  const [againEvery, setAgainEvery] = useState(
+    reminder?.followUp ? String(reminder.followUp.everyMinutes) : '',
+  )
+  const [againTimes, setAgainTimes] = useState(
+    String(reminder?.followUp?.times ?? 1),
+  )
+  const [blockAlert, setBlockAlert] = useState(
+    block?.alertMinutesBefore != null ? String(block.alertMinutesBefore) : '',
+  )
   const [error, setError] = useState('')
 
   function toggleDay(day: Weekday) {
@@ -52,24 +87,29 @@ export function EntryForm({ onAddReminder, onAddBlock }: Props) {
       if (every > 0 && (times < 1 || times > 10)) {
         return setError('Send again between 1 and 10 times.')
       }
-      onAddReminder({
+      const fields = {
         title: name,
         description: description.trim() || undefined,
         at: startDate.toISOString(),
         days: days.length > 0 ? days : undefined,
         followUp: every > 0 ? { everyMinutes: every, times } : undefined,
-      })
+      }
+      if (reminder) onUpdateReminder(reminder.id, fields)
+      else onAddReminder(fields)
     } else {
       const endDate = new Date(end)
       if (!(endDate > startDate)) return setError('End must be after start.')
-      onAddBlock({
+      const fields = {
         title: name,
         start: startDate.toISOString(),
         end: endDate.toISOString(),
         alertMinutesBefore:
           blockAlert.trim() === '' ? undefined : toInt(blockAlert),
-      })
+      }
+      if (block) onUpdateBlock(block.id, fields)
+      else onAddBlock(fields)
     }
+    if (editing) return onDoneEditing()
     setTitle('')
     setDescription('')
     setDays([])
@@ -80,8 +120,16 @@ export function EntryForm({ onAddReminder, onAddBlock }: Props) {
   }
 
   return (
-    <form className="entry-form" onSubmit={handleSubmit}>
-      <fieldset className="kind">
+    <form
+      className={editing ? 'entry-form editing' : 'entry-form'}
+      onSubmit={handleSubmit}
+    >
+      {editing && (
+        <p className="editing-note">
+          Editing <strong>{editing.entry.title}</strong>
+        </p>
+      )}
+      <fieldset className="kind" disabled={!!editing}>
         <legend className="visually-hidden">Type</legend>
         <label>
           <input
@@ -109,6 +157,7 @@ export function EntryForm({ onAddReminder, onAddBlock }: Props) {
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            autoFocus={!!editing}
             placeholder={kind === 'block' ? 'Deep work' : 'Take a break'}
           />
         </label>
@@ -206,7 +255,12 @@ export function EntryForm({ onAddReminder, onAddBlock }: Props) {
           </>
         )}
 
-        <button type="submit">Add</button>
+        <button type="submit">{editing ? 'Save changes' : 'Add'}</button>
+        {editing && (
+          <button type="button" onClick={onDoneEditing}>
+            Cancel
+          </button>
+        )}
       </div>
 
       {error && (
