@@ -271,3 +271,12 @@ button {
   font-size: 0.85rem;
   color: var(--muted);
 }
+
+.now-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  border-top: 2px solid #d9534f;
+  pointer-events: none;
+}

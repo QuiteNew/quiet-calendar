@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { isRepeating, occurrenceOn } from './recurrence'
 import type { Reminder, TimeBlock } from './types'
 import { DAY_MS, addDays, formatTime, isSameDay, minutesIntoDay } from './dates'
@@ -88,7 +89,20 @@ export function WeekView({
   onRemoveBlock,
 }: Props) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
-  const today = new Date()
+  const [now, setNow] = useState(() => new Date())
+  const body = useRef<HTMLDivElement>(null)
+
+  // Keep the current-time line moving.
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000)
+    return () => clearInterval(timer)
+  }, [])
+
+  // Open scrolled to an hour before now, so the rest of the day is in view.
+  useEffect(() => {
+    const minutes = minutesIntoDay(new Date()) - 60
+    body.current?.scrollTo({ top: Math.max(0, toPx(minutes)) })
+  }, [])
 
   return (
     <div className="week">
@@ -97,7 +111,7 @@ export function WeekView({
         {days.map((day) => (
           <div
             key={day.toISOString()}
-            className={isSameDay(day, today) ? 'day-name today' : 'day-name'}
+            className={isSameDay(day, now) ? 'day-name today' : 'day-name'}
           >
             {day.toLocaleDateString(undefined, {
               weekday: 'short',
@@ -107,7 +121,7 @@ export function WeekView({
         ))}
       </div>
 
-      <div className="week-body">
+      <div className="week-body" ref={body}>
         <div className="hours" style={{ height: 24 * HOUR_PX }}>
           {HOURS.map((h) => (
             <div key={h} className="hour-label" style={{ top: h * HOUR_PX }}>
@@ -123,6 +137,14 @@ export function WeekView({
               className="day-column"
               style={{ height: 24 * HOUR_PX }}
             >
+              {isSameDay(day, now) && (
+                <div
+                  className="now-line"
+                  style={{ top: toPx(minutesIntoDay(now)) }}
+                  aria-hidden
+                />
+              )}
+
               {placeBlocks(blocks, day.getTime()).map(
                 ({ b, top, height, column, columns }) => {
                   return (
