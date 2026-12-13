@@ -45,3 +45,10 @@ export function formatTime(date: Date): string {
     minute: '2-digit',
   })
 }
+
+/** Monday = 0 … Sunday = 6. */
+export function weekdayOf(date: Date): number {
+  return (date.getDay() + 6) % 7
+}
+
+export const WEEKDAY_LABELS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']

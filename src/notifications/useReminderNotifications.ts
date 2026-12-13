@@ -1,56 +1,51 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { DAY_MS } from '../calendar/dates'
 import type { Reminder } from '../calendar/types'
-import { formatTime } from '../calendar/dates'
+import { alertsBetween, type Alert } from './schedule'
 
 const CHECK_EVERY_MS = 10_000
-/** Reminders overdue by more than this are marked done without a notification. */
-const TOO_LATE_MS = 24 * 60 * 60 * 1000
+/** Alerts missed by more than this while the app was closed are skipped. */
+const TOO_LATE_MS = DAY_MS
+/** When the app last looked for due alerts, so closing it doesn't lose any. */
+const LAST_CHECK_KEY = 'quiet-calendar:last-check'
 
-function showNotification(reminder: Reminder) {
+function showNotification(alert: Alert) {
   if (typeof Notification === 'undefined') return
   if (Notification.permission !== 'granted') return
-  new Notification(reminder.title, {
-    body: `Reminder · ${formatTime(new Date(reminder.at))}`,
-    tag: reminder.id,
-  })
+  new Notification(alert.title, { body: alert.body, tag: alert.key })
 }
 
 /**
- * Checks for due reminders while the app is open, shows a browser
- * notification for each one, then marks it as notified so it only fires once.
- * Also returns the reminders that went off this session, for an in-page banner.
+ * While the app is open, shows a browser notification for every alert that
+ * comes due. Alerts missed while the app was closed are shown on the next
+ * open, unless they are older than a day. Also returns the alerts shown this
+ * session, for an in-page banner.
  */
-export function useReminderNotifications(
-  reminders: Reminder[],
-  markNotified: (ids: string[]) => void,
-) {
-  const latest = useRef({ reminders, markNotified })
-  const fired = useRef(new Set<string>())
-  const [due, setDue] = useState<Reminder[]>([])
+export function useReminderNotifications(reminders: Reminder[]) {
+  const latest = useRef(reminders)
+  const shown = useRef(new Set<string>())
+  const [due, setDue] = useState<Alert[]>([])
 
   useEffect(() => {
-    latest.current = { reminders, markNotified }
+    latest.current = reminders
   })
 
   useEffect(() => {
     function check() {
-      const { reminders, markNotified } = latest.current
       const now = Date.now()
-      const pending = reminders.filter(
-        (r) =>
-          !r.notifiedAt &&
-          !fired.current.has(r.id) &&
-          new Date(r.at).getTime() <= now,
-      )
-      if (pending.length === 0) return
+      const last = Number(localStorage.getItem(LAST_CHECK_KEY)) || now
+      const from = Math.max(last, now - TOO_LATE_MS)
+      localStorage.setItem(LAST_CHECK_KEY, String(now))
 
-      const recent = pending.filter(
-        (r) => now - new Date(r.at).getTime() < TOO_LATE_MS,
+      const fresh = alertsBetween(latest.current, from, now).filter(
+        (a) => !shown.current.has(a.key),
       )
-      for (const r of pending) fired.current.add(r.id)
-      for (const r of recent) showNotification(r)
-      if (recent.length > 0) setDue((d) => [...d, ...recent])
-      markNotified(pending.map((r) => r.id))
+      if (fresh.length === 0) return
+      for (const a of fresh) {
+        shown.current.add(a.key)
+        showNotification(a)
+      }
+      setDue((d) => [...d, ...fresh])
     }
 
     check()
@@ -63,7 +58,7 @@ export function useReminderNotifications(
   }, [])
 
   const dismiss = useCallback(
-    (id: string) => setDue((d) => d.filter((r) => r.id !== id)),
+    (key: string) => setDue((d) => d.filter((a) => a.key !== key)),
     [],
   )
 

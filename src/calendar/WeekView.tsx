@@ -1,3 +1,4 @@
+import { isRepeating, occurrenceOn } from './recurrence'
 import type { Reminder, TimeBlock } from './types'
 import { DAY_MS, addDays, formatTime, isSameDay, minutesIntoDay } from './dates'
 
@@ -13,6 +14,22 @@ interface Props {
 }
 
 const toPx = (minutes: number) => (minutes / 60) * HOUR_PX
+
+const REMINDER_PX = 20
+
+/** Reminders on `day`, sorted by time, pushed down so none overlap. */
+function placeReminders(reminders: Reminder[], day: Date) {
+  let nextFree = 0
+  return reminders
+    .map((r) => ({ r, at: occurrenceOn(r, day) }))
+    .filter((x): x is { r: Reminder; at: Date } => x.at !== null)
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+    .map(({ r, at }) => {
+      const top = Math.max(toPx(minutesIntoDay(at)), nextFree)
+      nextFree = top + REMINDER_PX + 1
+      return { r, at, top }
+    })
+}
 
 export function WeekView({
   weekStart,
@@ -91,30 +108,40 @@ export function WeekView({
                   )
                 })}
 
-              {reminders
-                .filter((r) => isSameDay(new Date(r.at), day))
-                .map((r) => {
-                  const at = new Date(r.at)
-                  return (
-                    <div
-                      key={r.id}
-                      className="reminder"
-                      style={{ top: toPx(minutesIntoDay(at)) }}
-                      title={`${r.title}\n${formatTime(at)}`}
+              {placeReminders(reminders, day).map(({ r, at, top }) => {
+                return (
+                  <div
+                    key={r.id}
+                    className="reminder"
+                    style={{ top, height: REMINDER_PX }}
+                    title={[
+                      r.title,
+                      formatTime(at),
+                      r.description,
+                      isRepeating(r) ? 'Repeats weekly' : '',
+                    ]
+                      .filter(Boolean)
+                      .join('\n')}
+                  >
+                    <span className="item-title">
+                      {isRepeating(r) ? '↻' : '🔔'} {formatTime(at)} {r.title}
+                    </span>
+                    <button
+                      className="remove"
+                      aria-label={`Delete ${r.title}`}
+                      onClick={() => {
+                        if (
+                          !isRepeating(r) ||
+                          confirm(`Delete every repeat of "${r.title}"?`)
+                        )
+                          onRemoveReminder(r.id)
+                      }}
                     >
-                      <span className="item-title">
-                        🔔 {formatTime(at)} {r.title}
-                      </span>
-                      <button
-                        className="remove"
-                        aria-label={`Delete ${r.title}`}
-                        onClick={() => onRemoveReminder(r.id)}
-                      >
-                        ×
-                      </button>
-                    </div>
-                  )
-                })}
+                      ×
+                    </button>
+                  </div>
+                )
+              })}
             </div>
           )
         })}

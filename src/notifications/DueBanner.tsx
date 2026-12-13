@@ -1,22 +1,23 @@
 import { formatTime } from '../calendar/dates'
-import type { Reminder } from '../calendar/types'
+import type { Alert } from './schedule'
 
 interface Props {
-  due: Reminder[]
-  onDismiss: (id: string) => void
+  due: Alert[]
+  onDismiss: (key: string) => void
 }
 
-/** Lists reminders that went off, so they're seen even without notifications. */
+/** Lists alerts that went off, so they're seen even without notifications. */
 export function DueBanner({ due, onDismiss }: Props) {
   if (due.length === 0) return null
   return (
     <ul className="due-banner" role="status">
-      {due.map((r) => (
-        <li key={r.id}>
+      {due.map((a) => (
+        <li key={a.key}>
           <span>
-            🔔 <strong>{r.title}</strong> · {formatTime(new Date(r.at))}
+            🔔 <strong>{a.title}</strong> · {formatTime(new Date(a.at))}
+            <span className="due-body">{a.body}</span>
           </span>
-          <button onClick={() => onDismiss(r.id)}>Dismiss</button>
+          <button onClick={() => onDismiss(a.key)}>Dismiss</button>
         </li>
       ))}
     </ul>

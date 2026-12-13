@@ -1,11 +1,20 @@
-/** A one-off reminder at a specific moment. */
+/** Monday = 0 … Sunday = 6. */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
+
+/** A notification you set yourself, once or on repeat. */
 export interface Reminder {
   id: string
   title: string
-  /** ISO 8601 timestamp. */
+  description?: string
+  /**
+   * ISO 8601 timestamp. For a one-off reminder, when it goes off. For a
+   * repeating one, the first day it can go off and the time of day it uses.
+   */
   at: string
-  /** ISO 8601 timestamp of when the reminder went off, once it has. */
-  notifiedAt?: string
+  /** Weekdays to repeat on. Empty or missing means it goes off once. */
+  days?: Weekday[]
+  /** Send the notification again `times` more times, `everyMinutes` apart. */
+  followUp?: { everyMinutes: number; times: number }
 }
 
 /** A block of time reserved for something. */

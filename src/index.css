@@ -155,10 +155,21 @@ button {
 
 .entry-form {
   display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.form-row {
+  display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.75rem;
-  margin-bottom: 1rem;
+}
+
+.form-row .grow {
+  flex: 1;
+  min-width: 14rem;
 }
 
 .entry-form label {
@@ -172,12 +183,34 @@ button {
   font: inherit;
 }
 
-.entry-form .kind {
+.entry-form fieldset {
   display: flex;
-  gap: 0.75rem;
+  align-items: center;
+  gap: 0.4rem;
   border: none;
   margin: 0;
   padding: 0;
+}
+
+.entry-form fieldset legend {
+  float: left;
+  margin-right: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.entry-form .days label {
+  flex-direction: row;
+  align-items: center;
+  color: inherit;
+}
+
+.entry-form .again input {
+  width: 3.5rem;
+}
+
+.entry-form .kind {
+  gap: 0.75rem;
 }
 
 .entry-form .kind label {
@@ -230,4 +263,10 @@ button {
   border: 1px solid var(--accent);
   border-radius: 6px;
   background: var(--block-bg);
+}
+
+.due-body {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
 }
