@@ -12,6 +12,8 @@ linted with ESLint and formatted with Prettier.
   messages, PR titles or PR descriptions.
 - Commit with the user's own local git name and email; never change git config.
 - Work in small, separate commits.
+- Write commit messages, PR titles and PR descriptions in plain, human wording
+  and in past tense: "Added week view", not "Add week view".
 
 ## Commands
 
