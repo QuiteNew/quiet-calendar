@@ -1,13 +1,18 @@
 import { useState } from 'react'
 import { EntryForm, type Editing } from './calendar/EntryForm'
+import { ListView } from './calendar/ListView'
 import { WeekView } from './calendar/WeekView'
 import { addDays, startOfWeek } from './calendar/dates'
+import type { Reminder, TimeBlock } from './calendar/types'
 import { useCalendarData } from './calendar/useCalendarData'
 import { DueBanner } from './notifications/DueBanner'
 import { NotificationToggle } from './notifications/NotificationToggle'
 import { useReminderNotifications } from './notifications/useReminderNotifications'
 
+type View = 'week' | 'list'
+
 function App() {
+  const [view, setView] = useState<View>('week')
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
   const calendar = useCalendarData()
   const [editing, setEditing] = useState<Editing | null>(null)
@@ -26,22 +31,57 @@ function App() {
     year: 'numeric',
   })}`
 
+  // Shared by the week and list views.
+  const entryActions = {
+    reminders: calendar.reminders,
+    blocks: calendar.blocks,
+    onRemoveReminder: (id: string) => {
+      if (editing?.entry.id === id) setEditing(null)
+      calendar.removeReminder(id)
+    },
+    onRemoveBlock: (id: string) => {
+      if (editing?.entry.id === id) setEditing(null)
+      calendar.removeBlock(id)
+    },
+    onEditReminder: (entry: Reminder) =>
+      setEditing({ kind: 'reminder', entry }),
+    onEditBlock: (entry: TimeBlock) => setEditing({ kind: 'block', entry }),
+  }
+
   return (
     <main>
       <header className="toolbar">
         <h1>Quiet Calendar</h1>
-        <nav>
-          <button onClick={() => setWeekStart((w) => addDays(w, -7))}>
-            ‹ Previous
+        <div className="view-switch" role="group" aria-label="View">
+          <button
+            aria-pressed={view === 'week'}
+            onClick={() => setView('week')}
+          >
+            Week
           </button>
-          <button onClick={() => setWeekStart(startOfWeek(new Date()))}>
-            Today
+          <button
+            aria-pressed={view === 'list'}
+            onClick={() => setView('list')}
+          >
+            List
           </button>
-          <button onClick={() => setWeekStart((w) => addDays(w, 7))}>
-            Next ›
-          </button>
-        </nav>
-        <span className="range">{range}</span>
+        </div>
+        {view === 'week' && (
+          <>
+            <nav>
+              <button onClick={() => setWeekStart((w) => addDays(w, -7))}>
+                ‹ Previous
+              </button>
+              <button onClick={() => setWeekStart(startOfWeek(new Date()))}>
+                Today
+              </button>
+              <button onClick={() => setWeekStart((w) => addDays(w, 7))}>
+                Next ›
+              </button>
+            </nav>
+            <span className="range">{range}</span>
+          </>
+        )}
         <NotificationToggle />
       </header>
 
@@ -57,21 +97,11 @@ function App() {
         onDoneEditing={() => setEditing(null)}
       />
 
-      <WeekView
-        weekStart={weekStart}
-        reminders={calendar.reminders}
-        blocks={calendar.blocks}
-        onRemoveReminder={(id) => {
-          if (editing?.entry.id === id) setEditing(null)
-          calendar.removeReminder(id)
-        }}
-        onRemoveBlock={(id) => {
-          if (editing?.entry.id === id) setEditing(null)
-          calendar.removeBlock(id)
-        }}
-        onEditReminder={(entry) => setEditing({ kind: 'reminder', entry })}
-        onEditBlock={(entry) => setEditing({ kind: 'block', entry })}
-      />
+      {view === 'week' ? (
+        <WeekView weekStart={weekStart} {...entryActions} />
+      ) : (
+        <ListView {...entryActions} />
+      )}
     </main>
   )
 }
