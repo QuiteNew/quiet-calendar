@@ -1,0 +1,118 @@
+import { DatabaseSync } from 'node:sqlite'
+
+export type EntryKind = 'reminder' | 'block'
+
+/** A reminder or time block as it travels between devices and the server. */
+export interface Change {
+  id: string
+  kind: EntryKind
+  /** The entry itself, or null when it was deleted. */
+  data: unknown
+  /** Milliseconds since 1970, set by the device that made the change. */
+  updatedAt: number
+  deleted: boolean
+}
+
+export interface Store {
+  /** Saves changes. A change older than what is already stored is ignored. */
+  apply(changes: Change[]): void
+  /** Everything changed after `seq`, and the latest `seq` to ask from next time. */
+  changesSince(seq: number): { seq: number; changes: Change[] }
+  close(): void
+}
+
+interface Row {
+  id: string
+  kind: EntryKind
+  data: string | null
+  updated_at: number
+  deleted: number
+  seq: number
+}
+
+/**
+ * Opens (or creates) the SQLite database at `path`. Every saved change gets a
+ * new sequence number, so a device can ask for everything since the last
+ * number it saw.
+ */
+export function openStore(path: string): Store {
+  const db = new DatabaseSync(path)
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    CREATE TABLE IF NOT EXISTS entries (
+      id TEXT PRIMARY KEY,
+      kind TEXT NOT NULL,
+      data TEXT,
+      updated_at INTEGER NOT NULL,
+      deleted INTEGER NOT NULL DEFAULT 0,
+      seq INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS entries_seq ON entries (seq);
+  `)
+
+  const latestSeq = db.prepare(
+    'SELECT COALESCE(MAX(seq), 0) AS seq FROM entries',
+  )
+  const findOne = db.prepare('SELECT updated_at FROM entries WHERE id = ?')
+  const upsert = db.prepare(`
+    INSERT INTO entries (id, kind, data, updated_at, deleted, seq)
+    VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT (id) DO UPDATE SET
+      kind = excluded.kind,
+      data = excluded.data,
+      updated_at = excluded.updated_at,
+      deleted = excluded.deleted,
+      seq = excluded.seq
+  `)
+  const since = db.prepare(
+    'SELECT id, kind, data, updated_at, deleted, seq FROM entries WHERE seq > ? ORDER BY seq',
+  )
+
+  const currentSeq = () => (latestSeq.get() as { seq: number }).seq
+
+  return {
+    apply(changes) {
+      db.exec('BEGIN')
+      try {
+        let seq = currentSeq()
+        for (const c of changes) {
+          const existing = findOne.get(c.id) as
+            { updated_at: number } | undefined
+          // Newest edit wins. On a tie the stored one stays, so every device
+          // ends up with the same version.
+          if (existing && existing.updated_at >= c.updatedAt) continue
+          upsert.run(
+            c.id,
+            c.kind,
+            c.deleted ? null : JSON.stringify(c.data),
+            c.updatedAt,
+            c.deleted ? 1 : 0,
+            ++seq,
+          )
+        }
+        db.exec('COMMIT')
+      } catch (error) {
+        db.exec('ROLLBACK')
+        throw error
+      }
+    },
+
+    changesSince(after) {
+      const rows = since.all(after) as unknown as Row[]
+      return {
+        seq: rows.at(-1)?.seq ?? Math.max(after, currentSeq()),
+        changes: rows.map((r) => ({
+          id: r.id,
+          kind: r.kind,
+          data: r.data === null ? null : JSON.parse(r.data),
+          updatedAt: r.updated_at,
+          deleted: r.deleted === 1,
+        })),
+      }
+    },
+
+    close() {
+      db.close()
+    },
+  }
+}

@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Sync server secrets and database
+.env
+data/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

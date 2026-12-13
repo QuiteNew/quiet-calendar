@@ -7,7 +7,7 @@ import prettier from 'eslint-config-prettier'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'data']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -20,6 +20,10 @@ export default defineConfig([
       ecmaVersion: 2023,
       globals: globals.browser,
     },
+  },
+  {
+    files: ['server/**/*.ts'],
+    languageOptions: { globals: globals.node },
   },
   prettier,
 ])
