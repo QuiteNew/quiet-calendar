@@ -3,13 +3,17 @@ import { EntryForm } from './calendar/EntryForm'
 import { WeekView } from './calendar/WeekView'
 import { addDays, startOfWeek } from './calendar/dates'
 import { useCalendarData } from './calendar/useCalendarData'
+import { DueBanner } from './notifications/DueBanner'
 import { NotificationToggle } from './notifications/NotificationToggle'
 import { useReminderNotifications } from './notifications/useReminderNotifications'
 
 function App() {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
   const calendar = useCalendarData()
-  useReminderNotifications(calendar.reminders, calendar.markRemindersNotified)
+  const notifications = useReminderNotifications(
+    calendar.reminders,
+    calendar.markRemindersNotified,
+  )
 
   const weekEnd = addDays(weekStart, 6)
   const range = `${weekStart.toLocaleDateString(undefined, {
@@ -39,6 +43,8 @@ function App() {
         <span className="range">{range}</span>
         <NotificationToggle />
       </header>
+
+      <DueBanner due={notifications.due} onDismiss={notifications.dismiss} />
 
       <EntryForm
         onAddReminder={calendar.addReminder}
