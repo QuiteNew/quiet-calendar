@@ -10,7 +10,10 @@ import { useReminderNotifications } from './notifications/useReminderNotificatio
 function App() {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
   const calendar = useCalendarData()
-  const notifications = useReminderNotifications(calendar.reminders)
+  const notifications = useReminderNotifications(
+    calendar.reminders,
+    calendar.blocks,
+  )
 
   const weekEnd = addDays(weekStart, 6)
   const range = `${weekStart.toLocaleDateString(undefined, {

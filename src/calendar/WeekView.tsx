@@ -96,7 +96,10 @@ export function WeekView({
                       style={{ top, height }}
                       title={`${b.title}\n${formatTime(new Date(b.start))}–${formatTime(new Date(b.end))}`}
                     >
-                      <span className="item-title">{b.title}</span>
+                      <span className="item-title">
+                        {b.alertMinutesBefore != null && '🔔 '}
+                        {b.title}
+                      </span>
                       <button
                         className="remove"
                         aria-label={`Delete ${b.title}`}

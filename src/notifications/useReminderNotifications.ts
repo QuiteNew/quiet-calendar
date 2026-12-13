@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DAY_MS } from '../calendar/dates'
-import type { Reminder } from '../calendar/types'
+import type { Reminder, TimeBlock } from '../calendar/types'
 import { alertsBetween, type Alert } from './schedule'
 
 const CHECK_EVERY_MS = 10_000
@@ -16,18 +16,22 @@ function showNotification(alert: Alert) {
 }
 
 /**
- * While the app is open, shows a browser notification for every alert that
+ * While the app is open, shows a browser notification for every reminder and
+ * time block alert that
  * comes due. Alerts missed while the app was closed are shown on the next
  * open, unless they are older than a day. Also returns the alerts shown this
  * session, for an in-page banner.
  */
-export function useReminderNotifications(reminders: Reminder[]) {
-  const latest = useRef(reminders)
+export function useReminderNotifications(
+  reminders: Reminder[],
+  blocks: TimeBlock[],
+) {
+  const latest = useRef({ reminders, blocks })
   const shown = useRef(new Set<string>())
   const [due, setDue] = useState<Alert[]>([])
 
   useEffect(() => {
-    latest.current = reminders
+    latest.current = { reminders, blocks }
   })
 
   useEffect(() => {
@@ -37,9 +41,12 @@ export function useReminderNotifications(reminders: Reminder[]) {
       const from = Math.max(last, now - TOO_LATE_MS)
       localStorage.setItem(LAST_CHECK_KEY, String(now))
 
-      const fresh = alertsBetween(latest.current, from, now).filter(
-        (a) => !shown.current.has(a.key),
-      )
+      const fresh = alertsBetween(
+        latest.current.reminders,
+        latest.current.blocks,
+        from,
+        now,
+      ).filter((a) => !shown.current.has(a.key))
       if (fresh.length === 0) return
       for (const a of fresh) {
         shown.current.add(a.key)

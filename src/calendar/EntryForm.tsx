@@ -30,6 +30,7 @@ export function EntryForm({ onAddReminder, onAddBlock }: Props) {
   const [days, setDays] = useState<Weekday[]>([])
   const [againEvery, setAgainEvery] = useState('')
   const [againTimes, setAgainTimes] = useState('1')
+  const [blockAlert, setBlockAlert] = useState('')
   const [error, setError] = useState('')
 
   function toggleDay(day: Weekday) {
@@ -65,6 +66,8 @@ export function EntryForm({ onAddReminder, onAddBlock }: Props) {
         title: name,
         start: startDate.toISOString(),
         end: endDate.toISOString(),
+        alertMinutesBefore:
+          blockAlert.trim() === '' ? undefined : toInt(blockAlert),
       })
     }
     setTitle('')
@@ -72,6 +75,7 @@ export function EntryForm({ onAddReminder, onAddBlock }: Props) {
     setDays([])
     setAgainEvery('')
     setAgainTimes('1')
+    setBlockAlert('')
     setError('')
   }
 
@@ -140,6 +144,22 @@ export function EntryForm({ onAddReminder, onAddBlock }: Props) {
               onChange={(e) => setEnd(e.target.value)}
             />
           </label>
+        )}
+
+        {kind === 'block' && (
+          <fieldset className="again">
+            <legend>Notify me</legend>
+            <input
+              type="number"
+              min="0"
+              inputMode="numeric"
+              aria-label="Minutes before the block starts"
+              value={blockAlert}
+              onChange={(e) => setBlockAlert(e.target.value)}
+              placeholder="–"
+            />
+            min before (empty for none)
+          </fieldset>
         )}
 
         {kind === 'reminder' && (

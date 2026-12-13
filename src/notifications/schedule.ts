@@ -1,6 +1,6 @@
 import { formatTime } from '../calendar/dates'
 import { firingsBetween } from '../calendar/recurrence'
-import type { Reminder } from '../calendar/types'
+import type { Reminder, TimeBlock } from '../calendar/types'
 
 /** One notification to show. */
 export interface Alert {
@@ -14,6 +14,7 @@ export interface Alert {
 /** All alerts due in (from, to], oldest first. */
 export function alertsBetween(
   reminders: Reminder[],
+  blocks: TimeBlock[],
   from: number,
   to: number,
 ): Alert[] {
@@ -26,6 +27,22 @@ export function alertsBetween(
         title: f.followUp > 0 ? `${r.title} (again)` : r.title,
         body: r.description?.trim() || `Reminder · ${time}`,
         at: f.at,
+      })
+    }
+  }
+  for (const b of blocks) {
+    if (b.alertMinutesBefore == null) continue
+    const start = new Date(b.start).getTime()
+    const at = start - b.alertMinutesBefore * 60_000
+    if (at > from && at <= to) {
+      alerts.push({
+        key: `block:${b.id}@${at}`,
+        title: b.title,
+        body:
+          b.alertMinutesBefore === 0
+            ? `Starting now · until ${formatTime(new Date(b.end))}`
+            : `Starts in ${b.alertMinutesBefore} min · ${formatTime(new Date(start))}`,
+        at,
       })
     }
   }

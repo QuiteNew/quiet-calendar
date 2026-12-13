@@ -25,6 +25,8 @@ export interface TimeBlock {
   start: string
   /** ISO 8601 timestamp, after `start`. */
   end: string
+  /** Notify this many minutes before the block starts (0 = at the start). */
+  alertMinutesBefore?: number
 }
 
 export interface CalendarData {
