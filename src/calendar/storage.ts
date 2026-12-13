@@ -1,0 +1,24 @@
+import type { CalendarData } from './types'
+
+const STORAGE_KEY = 'quiet-calendar:v1'
+
+const empty = (): CalendarData => ({ reminders: [], blocks: [] })
+
+/** Reads saved data from localStorage. Falls back to empty data if missing or corrupt. */
+export function loadData(): CalendarData {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return empty()
+    const parsed = JSON.parse(raw) as Partial<CalendarData>
+    return {
+      reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
+      blocks: Array.isArray(parsed.blocks) ? parsed.blocks : [],
+    }
+  } catch {
+    return empty()
+  }
+}
+
+export function saveData(data: CalendarData): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+}

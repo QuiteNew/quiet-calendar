@@ -1,0 +1,47 @@
+export const DAY_MS = 24 * 60 * 60 * 1000
+
+/** Midnight at the start of the given day, local time. */
+export function startOfDay(date: Date): Date {
+  const d = new Date(date)
+  d.setHours(0, 0, 0, 0)
+  return d
+}
+
+/** Monday 00:00 of the week containing `date`, local time. */
+export function startOfWeek(date: Date): Date {
+  const d = startOfDay(date)
+  const offset = (d.getDay() + 6) % 7 // Monday = 0
+  d.setDate(d.getDate() - offset)
+  return d
+}
+
+export function addDays(date: Date, days: number): Date {
+  const d = new Date(date)
+  d.setDate(d.getDate() + days)
+  return d
+}
+
+export function isSameDay(a: Date, b: Date): boolean {
+  return startOfDay(a).getTime() === startOfDay(b).getTime()
+}
+
+/** Minutes since local midnight. */
+export function minutesIntoDay(date: Date): number {
+  return date.getHours() * 60 + date.getMinutes()
+}
+
+/** Formats a date as the value a `datetime-local` input expects. */
+export function toLocalInputValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return (
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+    `T${pad(date.getHours())}:${pad(date.getMinutes())}`
+  )
+}
+
+export function formatTime(date: Date): string {
+  return date.toLocaleTimeString(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
