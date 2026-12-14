@@ -456,6 +456,43 @@ button {
 
 /* Phones */
 @media (max-width: 640px) {
+  .week.single-day .week-header,
+  .week.single-day .week-body {
+    grid-template-columns: 3rem 1fr;
+  }
+
+  .day-picker {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .day-picker button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.35rem 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font-weight: 600;
+  }
+
+  .day-picker button span {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .day-picker button.today {
+    color: var(--accent);
+  }
+
+  .day-picker button[aria-pressed='true'] {
+    background: var(--block-bg);
+    box-shadow: inset 0 -3px 0 var(--accent);
+  }
+
   main {
     padding-left: max(0.75rem, env(safe-area-inset-left));
     padding-right: max(0.75rem, env(safe-area-inset-right));

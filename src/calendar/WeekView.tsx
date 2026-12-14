@@ -1,13 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
+import { PHONE_QUERY, useMediaQuery } from '../useMediaQuery'
 import { isRepeating, occurrenceOn } from './recurrence'
 import type { Reminder, TimeBlock } from './types'
-import { DAY_MS, addDays, formatTime, isSameDay, minutesIntoDay } from './dates'
+import {
+  DAY_MS,
+  addDays,
+  formatTime,
+  isSameDay,
+  minutesIntoDay,
+  weekdayOf,
+} from './dates'
 
 const HOUR_PX = 48
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
 
 interface Props {
   weekStart: Date
+  /** Goes up each time Today is pressed, so the phone view jumps back to today. */
+  todayPresses?: number
   reminders: Reminder[]
   blocks: TimeBlock[]
   onRemoveReminder: (id: string) => void
@@ -101,6 +111,7 @@ function clickable(onOpen: () => void) {
 
 export function WeekView({
   weekStart,
+  todayPresses = 0,
   reminders,
   blocks,
   onRemoveReminder,
@@ -110,6 +121,24 @@ export function WeekView({
 }: Props) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
   const [now, setNow] = useState(() => new Date())
+
+  // On a phone only one day fits. The picked day belongs to the week it was
+  // picked in and is forgotten when Today is pressed; otherwise the view shows
+  // today, or Monday in other weeks.
+  const phone = useMediaQuery(PHONE_QUERY)
+  const [picked, setPicked] = useState<{
+    week: number
+    day: number
+    todayPresses: number
+  } | null>(null)
+  const thisWeek = days.some((d) => isSameDay(d, now))
+  const pickedDay =
+    picked?.week === weekStart.getTime() && picked.todayPresses === todayPresses
+      ? picked.day
+      : thisWeek
+        ? weekdayOf(now)
+        : 0
+  const shownDays = phone ? [days[pickedDay]] : days
   const body = useRef<HTMLDivElement>(null)
 
   // Keep the current-time line moving.
@@ -125,17 +154,38 @@ export function WeekView({
   }, [])
 
   return (
-    <div className="week">
+    <div className={phone ? 'week single-day' : 'week'}>
+      {phone && (
+        <div className="day-picker" role="group" aria-label="Day">
+          {days.map((day, i) => (
+            <button
+              key={day.toISOString()}
+              aria-pressed={i === pickedDay}
+              className={isSameDay(day, now) ? 'today' : undefined}
+              onClick={() =>
+                setPicked({ week: weekStart.getTime(), day: i, todayPresses })
+              }
+            >
+              <span>
+                {day.toLocaleDateString(undefined, { weekday: 'narrow' })}
+              </span>
+              {day.getDate()}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="week-header">
         <div />
-        {days.map((day) => (
+        {shownDays.map((day) => (
           <div
             key={day.toISOString()}
             className={isSameDay(day, now) ? 'day-name today' : 'day-name'}
           >
             {day.toLocaleDateString(undefined, {
-              weekday: 'short',
+              weekday: phone ? 'long' : 'short',
               day: 'numeric',
+              ...(phone && { month: 'long' }),
             })}
           </div>
         ))}
@@ -150,7 +200,7 @@ export function WeekView({
           ))}
         </div>
 
-        {days.map((day) => {
+        {shownDays.map((day) => {
           return (
             <div
               key={day.toISOString()}

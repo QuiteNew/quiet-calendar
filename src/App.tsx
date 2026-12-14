@@ -17,6 +17,7 @@ type View = 'week' | 'list'
 function App() {
   const [view, setView] = useState<View>('week')
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
+  const [todayPresses, setTodayPresses] = useState(0)
   const calendar = useCalendarData()
   const [editing, setEditing] = useState<Editing | null>(null)
   const nativeNotifications = useNativeNotifications(
@@ -80,7 +81,12 @@ function App() {
               <button onClick={() => setWeekStart((w) => addDays(w, -7))}>
                 ‹ Previous
               </button>
-              <button onClick={() => setWeekStart(startOfWeek(new Date()))}>
+              <button
+                onClick={() => {
+                  setWeekStart(startOfWeek(new Date()))
+                  setTodayPresses((n) => n + 1)
+                }}
+              >
                 Today
               </button>
               <button onClick={() => setWeekStart((w) => addDays(w, 7))}>
@@ -116,7 +122,11 @@ function App() {
       />
 
       {view === 'week' ? (
-        <WeekView weekStart={weekStart} {...entryActions} />
+        <WeekView
+          weekStart={weekStart}
+          todayPresses={todayPresses}
+          {...entryActions}
+        />
       ) : (
         <ListView {...entryActions} />
       )}
