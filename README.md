@@ -50,6 +50,33 @@ The settings in `.env` are `QC_TOKEN` (required, at least 16 characters),
 `QC_WEB_ROOT` (default `dist`). To back up your calendar, copy the database
 file.
 
+## Android app
+
+The Android app is the same calendar packaged with Capacitor. Inside it,
+reminders and time block alerts for the coming week are handed to Android as
+scheduled notifications, so they arrive even when the app is closed, and the
+schedule is refreshed after every change and whenever the app is opened.
+
+Building it needs Java 21 or newer and the Android SDK, either from Android
+Studio or the command-line tools. Point to the SDK with the `ANDROID_HOME`
+environment variable, or with `sdk.dir` in `android/local.properties`.
+
+```sh
+npm run android:sync                 # builds the web app and copies it into android/
+cd android
+./gradlew assembleDebug              # on Windows: gradlew.bat assembleDebug
+```
+
+The app ends up in `android/app/build/outputs/apk/debug/app-debug.apk`. Copy it
+to the phone and open it to install, or install it over USB with
+`adb install app-debug.apk`. On first start, tap **Turn on notifications**,
+then **Sync off**, and enter your server's address and token. A server on your
+home network can use a plain http address such as `http://192.168.1.20:8787`;
+a server reachable from the internet should use https. On Android 17 and newer
+the app also asks to find and connect to nearby devices: that is Android's
+permission for the local network, and a server at home can only be reached when
+it is allowed.
+
 ## Roadmap
 
 What is done, what comes next and the decisions behind it are in
@@ -78,12 +105,15 @@ quiet-calendar/
 │   │   ├── schedule.ts         # which alerts are due in a time window
 │   │   ├── useReminderNotifications.ts  # checks every 10 s, shows alerts
 │   │   ├── NotificationToggle.tsx       # asks for notification permission
-│   │   └── DueBanner.tsx       # in-page list of alerts that went off
+│   │   ├── DueBanner.tsx       # in-page list of alerts that went off
+│   │   └── useNativeNotifications.ts    # schedules alerts on Android
 │   └── sync/
 │       ├── merge.ts            # what to send, how to apply what comes back
 │       ├── api.ts              # talks to the server, stores the token
 │       ├── useSync.ts          # when to sync and the sync status
 │       └── SyncPanel.tsx       # the sync button and its settings
+├── android/                    # the Android app (Capacitor project)
+├── capacitor.config.ts         # Android app settings
 ├── server/                     # the sync server
 │   ├── main.ts                 # HTTP server, token check, routes
 │   ├── store.ts                # SQLite storage, newer edit wins
@@ -107,6 +137,7 @@ npm install
 npm run dev           # web app dev server, forwards /api to the sync server
 npm run server        # sync server (needs a .env with QC_TOKEN)
 npm run build         # type-check and build to dist/
+npm run android:sync  # build and copy the web app into the Android project
 npm test              # server tests
 npm run lint          # ESLint
 npm run format        # Prettier (write)

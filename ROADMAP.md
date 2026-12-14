@@ -16,27 +16,27 @@ the plan, the decisions behind it and the conventions for working on it.
 - [x] Editing entries and a list view with search
 - [x] Sync server with SQLite, and syncing in the web app
 - [x] The sync server also serves the web app
+- [x] Android app with Capacitor: syncs with the server and schedules
+      notifications that arrive while the app is closed
 
 ## Next
 
-1. [ ] **Android app**: a native Android app (no iOS) that syncs with the
-       server and schedules notifications on the phone, so they arrive while
-       the app is closed.
+1. [ ] **Phone layout**: the screens are still laid out for a computer. On a
+       phone the week columns are very narrow and the sync panel runs off the
+       left edge.
 2. [ ] **Notifications while the web app is closed**: web push from the server.
 
 ## Open decisions
 
 Where the server runs is still open: a cheap VPS, Fly.io, Render or a home PC
-all work, since the server needs nothing but Node.js 24. What the Android app is
-built with is also open, either Kotlin, or React Native or Capacitor to share
-code with the web app.
+all work, since the server needs nothing but Node.js 24.
 
 ## Decisions
 
 Syncing goes through our own small Node server with SQLite, with no Google,
 Firebase, Supabase or other third-party services. The phone version is a native
-Android app only, not iOS and not just an installable web app. Everything should
-stay simple and easy to organize.
+Android app only, not iOS, built with Capacitor so it shares all of its code
+with the web app. Everything should stay simple and easy to organize.
 
 ## Conventions
 
