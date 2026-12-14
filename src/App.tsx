@@ -89,6 +89,7 @@ function App() {
           <SyncPanel
             status={sync.status}
             pending={sync.pending}
+            serverUrl={sync.serverUrl}
             onConnect={sync.connect}
             onDisconnect={sync.disconnect}
             onSyncNow={sync.syncNow}

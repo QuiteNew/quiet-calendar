@@ -74,9 +74,25 @@ async function handleSync(req: IncomingMessage, res: ServerResponse) {
   send(res, 200, store.changesSince(request.since))
 }
 
+/**
+ * The Android app loads its pages from the phone, so its calls to the API come
+ * from another origin. Any origin may call it: the token travels in a header,
+ * not a cookie, so a page without the token gets nothing.
+ */
+function allowOtherOrigins(res: ServerResponse) {
+  res.setHeader('Access-Control-Allow-Origin', '*')
+  res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS')
+  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type')
+  res.setHeader('Access-Control-Max-Age', '86400')
+}
+
 const server = createServer((req, res) => {
   const { pathname } = new URL(req.url ?? '/', 'http://localhost')
 
+  if (pathname.startsWith('/api/')) {
+    allowOtherOrigins(res)
+    if (req.method === 'OPTIONS') return res.writeHead(204).end()
+  }
   if (pathname === '/api/health') return send(res, 200, { ok: true })
   if (pathname === '/api/sync') {
     if (req.method !== 'POST') return send(res, 405, { error: 'Use POST.' })

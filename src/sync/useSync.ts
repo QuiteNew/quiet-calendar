@@ -65,7 +65,12 @@ export function useSync(
     setStatus({ state: 'syncing' })
     try {
       const sent = outgoingChanges(data).slice(0, BATCH_SIZE)
-      const reply = await postSync(settings.token, settings.seq, sent)
+      const reply = await postSync(
+        settings.serverUrl,
+        settings.token,
+        settings.seq,
+        sent,
+      )
       // The token may have been removed while the request was out.
       if (latest.current.settings.token !== settings.token) return
       updateAll((d) => applyIncoming(d, sent, reply.changes))
@@ -122,19 +127,30 @@ export function useSync(
   }, [rerun, syncNow])
 
   const connect = useCallback(
-    (token: string) => {
+    (serverUrl: string, token: string) => {
       // Start from scratch: fetch everything and upload everything local.
       updateAll(markEverythingUnsynced)
-      changeSettings({ token, seq: 0 })
+      changeSettings({ token, serverUrl, seq: 0 })
       setStatus({ state: 'syncing' })
     },
     [updateAll, changeSettings],
   )
 
   const disconnect = useCallback(() => {
-    changeSettings({ token: '', seq: 0 })
+    changeSettings({
+      token: '',
+      serverUrl: latest.current.settings.serverUrl,
+      seq: 0,
+    })
     setStatus({ state: 'off' })
   }, [changeSettings])
 
-  return { status, pending, connect, disconnect, syncNow }
+  return {
+    status,
+    pending,
+    serverUrl: settings.serverUrl,
+    connect,
+    disconnect,
+    syncNow,
+  }
 }
