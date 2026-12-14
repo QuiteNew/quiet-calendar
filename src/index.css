@@ -26,7 +26,10 @@ body {
 main {
   max-width: 72rem;
   margin: 0 auto;
-  padding: 1rem;
+  /* The Android app draws under the status and navigation bars. */
+  padding: max(1rem, env(safe-area-inset-top))
+    max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
 }
 
 button {
@@ -35,6 +38,7 @@ button {
 }
 
 .toolbar {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -448,4 +452,48 @@ button {
 .sync-actions {
   display: flex;
   gap: 0.5rem;
+}
+
+/* Phones */
+@media (max-width: 640px) {
+  main {
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+  }
+
+  .toolbar {
+    gap: 0.5rem;
+  }
+
+  .toolbar h1 {
+    flex: 1;
+    font-size: 1.2rem;
+  }
+
+  .toolbar nav {
+    order: 1;
+  }
+
+  .range {
+    order: 2;
+    font-size: 0.9rem;
+  }
+
+  .toolbar-end {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+
+  /* Open the sync settings across the whole width, under the toolbar. */
+  .sync {
+    position: static;
+  }
+
+  .sync-panel {
+    left: 0;
+    right: 0;
+    width: auto;
+  }
 }
