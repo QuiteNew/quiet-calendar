@@ -456,6 +456,37 @@ button {
 
 /* Phones */
 @media (max-width: 640px) {
+  /* List rows: title on top, then time and type, then the description. */
+  .list-open {
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      'title title'
+      'time tag'
+      'desc desc';
+    min-width: 0;
+  }
+
+  .list-title {
+    grid-area: title;
+  }
+
+  .list-time {
+    grid-area: time;
+    font-size: 0.9rem;
+  }
+
+  .list-tag {
+    grid-area: tag;
+  }
+
+  .list-desc {
+    grid-area: desc;
+  }
+
+  .list-remove {
+    flex-shrink: 0;
+  }
+
   .week.single-day .week-header,
   .week.single-day .week-body {
     grid-template-columns: 3rem 1fr;

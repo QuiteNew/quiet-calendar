@@ -18,13 +18,12 @@ the plan, the decisions behind it and the conventions for working on it.
 - [x] The sync server also serves the web app
 - [x] Android app with Capacitor: syncs with the server and schedules
       notifications that arrive while the app is closed
+- [x] Phone layout: compact toolbar, one-day view with a day picker, the add
+      form folded behind a button, and list rows that fit a narrow screen
 
 ## Next
 
-1. [ ] **Phone layout**: the screens are still laid out for a computer. On a
-       phone the week columns are very narrow and the sync panel runs off the
-       left edge.
-2. [ ] **Notifications while the web app is closed**: web push from the server.
+1. [ ] **Notifications while the web app is closed**: web push from the server.
 
 ## Open decisions
 
