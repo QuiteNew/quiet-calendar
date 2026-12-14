@@ -7,6 +7,7 @@ import type { Reminder, TimeBlock } from './calendar/types'
 import { useCalendarData } from './calendar/useCalendarData'
 import { DueBanner } from './notifications/DueBanner'
 import { NotificationToggle } from './notifications/NotificationToggle'
+import { useNativeNotifications } from './notifications/useNativeNotifications'
 import { useReminderNotifications } from './notifications/useReminderNotifications'
 import { SyncPanel } from './sync/SyncPanel'
 import { useSync } from './sync/useSync'
@@ -18,6 +19,10 @@ function App() {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
   const calendar = useCalendarData()
   const [editing, setEditing] = useState<Editing | null>(null)
+  const nativeNotifications = useNativeNotifications(
+    calendar.reminders,
+    calendar.blocks,
+  )
   const sync = useSync(calendar.data, calendar.updateAll)
   const notifications = useReminderNotifications(
     calendar.reminders,
@@ -94,7 +99,7 @@ function App() {
             onDisconnect={sync.disconnect}
             onSyncNow={sync.syncNow}
           />
-          <NotificationToggle />
+          <NotificationToggle onGranted={nativeNotifications.rescheduleNow} />
         </div>
       </header>
 

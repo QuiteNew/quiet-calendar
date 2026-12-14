@@ -41,4 +41,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Needed from Android 17 to reach a sync server on the home network. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- Reminders must arrive on time; Android grants this to calendar apps. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 </manifest>
