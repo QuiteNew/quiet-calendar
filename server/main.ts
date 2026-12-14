@@ -6,6 +6,7 @@ import {
   type ServerResponse,
 } from 'node:http'
 import { dirname } from 'node:path'
+import { createStaticHandler } from './static.ts'
 import { openStore } from './store.ts'
 import { parseSyncRequest } from './validate.ts'
 
@@ -13,6 +14,7 @@ const PORT = Number(process.env.PORT ?? 8787)
 const TOKEN = process.env.QC_TOKEN ?? ''
 const DB_PATH = process.env.QC_DB ?? 'data/quiet-calendar.db'
 const MAX_BODY_BYTES = 1024 * 1024
+const WEB_ROOT = process.env.QC_WEB_ROOT ?? 'dist'
 
 if (TOKEN.length < 16) {
   console.error(
@@ -23,6 +25,7 @@ if (TOKEN.length < 16) {
 
 mkdirSync(dirname(DB_PATH), { recursive: true })
 const store = openStore(DB_PATH)
+const serveWebApp = createStaticHandler(WEB_ROOT)
 
 const digest = (s: string) => createHash('sha256').update(s).digest()
 const tokenDigest = digest(TOKEN)
@@ -83,11 +86,22 @@ const server = createServer((req, res) => {
     })
     return
   }
-  send(res, 404, { error: 'Not found.' })
+  if (pathname.startsWith('/api/') || !serveWebApp) {
+    return send(res, 404, { error: 'Not found.' })
+  }
+  serveWebApp(req, res).catch((error) => {
+    console.error(error)
+    send(res, 500, { error: 'Something went wrong on the server.' })
+  })
 })
 
 server.listen(PORT, () => {
   console.log(`Quiet Calendar sync server on http://localhost:${PORT}`)
+  if (!serveWebApp) {
+    console.log(
+      `No web app found in ${WEB_ROOT}. Run npm run build to serve it here.`,
+    )
+  }
 })
 
 function shutDown() {
