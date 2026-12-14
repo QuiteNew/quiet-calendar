@@ -1,0 +1,140 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { CalendarData } from '../calendar/types'
+import {
+  SyncError,
+  loadSyncSettings,
+  postSync,
+  saveSyncSettings,
+  type SyncSettings,
+} from './api'
+import { applyIncoming, markEverythingUnsynced, outgoingChanges } from './merge'
+
+const SYNC_EVERY_MS = 30_000
+/** Wait this long after a local change before syncing, to group quick edits. */
+const AFTER_CHANGE_MS = 1_500
+/** The server takes at most 1000 changes per request; stay well under. */
+const BATCH_SIZE = 500
+
+export type SyncStatus =
+  | { state: 'off' }
+  | { state: 'syncing' }
+  | { state: 'ok'; at: number }
+  | { state: 'error'; message: string }
+
+/**
+ * Keeps calendar data in step with the sync server while a token is set:
+ * every 30 seconds, shortly after each local change, and when the tab comes
+ * back into view.
+ */
+export function useSync(
+  data: CalendarData,
+  updateAll: (change: (d: CalendarData) => CalendarData) => void,
+) {
+  const [settings, setSettings] = useState(loadSyncSettings)
+  const [status, setStatus] = useState<SyncStatus>(() =>
+    settings.token
+      ? settings.lastSyncedAt
+        ? { state: 'ok', at: settings.lastSyncedAt }
+        : { state: 'syncing' }
+      : { state: 'off' },
+  )
+
+  const latest = useRef({ data, settings })
+  const busy = useRef(false)
+  /** Set when a sync was asked for while one was running. */
+  const again = useRef(false)
+  const [rerun, setRerun] = useState(0)
+  useEffect(() => {
+    latest.current = { data, settings }
+  })
+
+  const changeSettings = useCallback((next: SyncSettings) => {
+    saveSyncSettings(next)
+    latest.current.settings = next
+    setSettings(next)
+  }, [])
+
+  const syncNow = useCallback(async () => {
+    const { data, settings } = latest.current
+    if (!settings.token) return
+    if (busy.current) {
+      again.current = true
+      return
+    }
+    busy.current = true
+    setStatus({ state: 'syncing' })
+    try {
+      const sent = outgoingChanges(data).slice(0, BATCH_SIZE)
+      const reply = await postSync(settings.token, settings.seq, sent)
+      // The token may have been removed while the request was out.
+      if (latest.current.settings.token !== settings.token) return
+      updateAll((d) => applyIncoming(d, sent, reply.changes))
+      const at = Date.now()
+      changeSettings({
+        ...latest.current.settings,
+        seq: reply.seq,
+        lastSyncedAt: at,
+      })
+      setStatus({ state: 'ok', at })
+    } catch (error) {
+      setStatus({
+        state: 'error',
+        message: error instanceof SyncError ? error.message : 'Syncing failed.',
+      })
+    } finally {
+      busy.current = false
+      if (again.current) {
+        again.current = false
+        setRerun((n) => n + 1)
+      }
+    }
+  }, [updateAll, changeSettings])
+
+  // A sync right away, then regularly, and when the tab is shown again or the
+  // network comes back.
+  useEffect(() => {
+    if (!settings.token) return
+    syncNow()
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') syncNow()
+    }
+    const timer = setInterval(syncNow, SYNC_EVERY_MS)
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', syncNow)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', syncNow)
+    }
+  }, [settings.token, syncNow])
+
+  // A sync shortly after local changes, which also sends any batch left over.
+  const pending = data.unsynced.length
+  useEffect(() => {
+    if (!settings.token || pending === 0) return
+    const timer = setTimeout(syncNow, AFTER_CHANGE_MS)
+    return () => clearTimeout(timer)
+  }, [pending, settings.token, syncNow])
+
+  // Runs the sync that was asked for while another one was busy.
+  useEffect(() => {
+    if (rerun > 0) syncNow()
+  }, [rerun, syncNow])
+
+  const connect = useCallback(
+    (token: string) => {
+      // Start from scratch: fetch everything and upload everything local.
+      updateAll(markEverythingUnsynced)
+      changeSettings({ token, seq: 0 })
+      setStatus({ state: 'syncing' })
+    },
+    [updateAll, changeSettings],
+  )
+
+  const disconnect = useCallback(() => {
+    changeSettings({ token: '', seq: 0 })
+    setStatus({ state: 'off' })
+  }, [changeSettings])
+
+  return { status, pending, connect, disconnect, syncNow }
+}

@@ -237,13 +237,8 @@ button {
 }
 
 .notif-status {
-  margin-left: auto;
   font-size: 0.85rem;
   color: var(--muted);
-}
-
-.toolbar > button:last-child {
-  margin-left: auto;
 }
 
 .due-banner {
@@ -398,4 +393,59 @@ button {
   cursor: pointer;
   color: var(--muted);
   margin-bottom: 0.5rem;
+}
+
+.toolbar-end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sync {
+  position: relative;
+}
+
+.sync-button.problem {
+  border-color: #c0392b;
+  color: #c0392b;
+}
+
+.sync-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  z-index: 10;
+  width: 20rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: Canvas;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  font-size: 0.9rem;
+}
+
+.sync-panel p {
+  margin: 0 0 0.6rem;
+}
+
+.sync-panel form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sync-panel label {
+  display: flex;
+  flex-direction: column;
+  color: var(--muted);
+}
+
+.sync-panel input {
+  font: inherit;
+}
+
+.sync-actions {
+  display: flex;
+  gap: 0.5rem;
 }

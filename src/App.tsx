@@ -8,6 +8,8 @@ import { useCalendarData } from './calendar/useCalendarData'
 import { DueBanner } from './notifications/DueBanner'
 import { NotificationToggle } from './notifications/NotificationToggle'
 import { useReminderNotifications } from './notifications/useReminderNotifications'
+import { SyncPanel } from './sync/SyncPanel'
+import { useSync } from './sync/useSync'
 
 type View = 'week' | 'list'
 
@@ -16,6 +18,7 @@ function App() {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
   const calendar = useCalendarData()
   const [editing, setEditing] = useState<Editing | null>(null)
+  const sync = useSync(calendar.data, calendar.updateAll)
   const notifications = useReminderNotifications(
     calendar.reminders,
     calendar.blocks,
@@ -82,7 +85,16 @@ function App() {
             <span className="range">{range}</span>
           </>
         )}
-        <NotificationToggle />
+        <div className="toolbar-end">
+          <SyncPanel
+            status={sync.status}
+            pending={sync.pending}
+            onConnect={sync.connect}
+            onDisconnect={sync.disconnect}
+            onSyncNow={sync.syncNow}
+          />
+          <NotificationToggle />
+        </div>
       </header>
 
       <DueBanner due={notifications.due} onDismiss={notifications.dismiss} />

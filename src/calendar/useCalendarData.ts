@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { loadData, saveData } from './storage'
 import type { CalendarData, EntryKind, Reminder, TimeBlock } from './types'
 
@@ -38,7 +38,15 @@ export function useCalendarData() {
     saveData(data)
   }, [data])
 
+  /** Lets the sync code read and replace the whole data set. */
+  const updateAll = useCallback(
+    (change: (d: CalendarData) => CalendarData) => setData(change),
+    [],
+  )
+
   return {
+    data,
+    updateAll,
     reminders: data.reminders,
     blocks: data.blocks,
     addReminder: (r: ReminderFields) => {
