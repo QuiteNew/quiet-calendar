@@ -52,29 +52,8 @@ file.
 
 ## Roadmap
 
-Done:
-
-- [x] Week view with time blocks and reminders
-- [x] Browser notifications and a banner for due reminders
-- [x] Custom reminders: description, repeat days, send again
-- [x] Alerts for time blocks
-- [x] Week view fixes: overlapping blocks side by side, opens at the current
-      time
-- [x] Editing entries and a list view with search
-- [x] Sync server with SQLite, and syncing in the web app
-
-Next:
-
-1. [ ] **Android app**: a native Android app (no iOS) that syncs with the
-       server and schedules notifications on the phone, so they arrive while
-       the app is closed.
-2. [ ] **Notifications while the web app is closed**: web push from the server.
-
-Open decisions:
-
-- Where the server runs (a cheap VPS, Fly.io, Render or a home PC).
-- What the Android app is built with (Kotlin, or React Native / Capacitor to
-  share code with the web app).
+What is done, what comes next and the decisions behind it are in
+[ROADMAP.md](ROADMAP.md).
 
 ## Project structure
 
@@ -112,6 +91,7 @@ quiet-calendar/
 │   ├── static.ts               # serves the built web app
 │   └── *.test.ts               # tests (npm test)
 ├── .env.example                # server settings to copy into .env
+├── ROADMAP.md                  # plan, decisions and conventions
 ├── eslint.config.js
 ├── .prettierrc.json
 ├── vite.config.ts
