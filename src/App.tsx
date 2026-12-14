@@ -11,6 +11,7 @@ import { useNativeNotifications } from './notifications/useNativeNotifications'
 import { useReminderNotifications } from './notifications/useReminderNotifications'
 import { SyncPanel } from './sync/SyncPanel'
 import { useSync } from './sync/useSync'
+import { PHONE_QUERY, useMediaQuery } from './useMediaQuery'
 
 type View = 'week' | 'list'
 
@@ -20,6 +21,10 @@ function App() {
   const [todayPresses, setTodayPresses] = useState(0)
   const calendar = useCalendarData()
   const [editing, setEditing] = useState<Editing | null>(null)
+  // On a phone the form stays folded away until it is needed.
+  const phone = useMediaQuery(PHONE_QUERY)
+  const [formOpen, setFormOpen] = useState(false)
+  const showForm = !phone || formOpen || editing !== null
   const nativeNotifications = useNativeNotifications(
     calendar.reminders,
     calendar.blocks,
@@ -111,15 +116,28 @@ function App() {
 
       <DueBanner due={notifications.due} onDismiss={notifications.dismiss} />
 
-      <EntryForm
-        key={editing ? editing.entry.id : 'new'}
-        editing={editing}
-        onAddReminder={calendar.addReminder}
-        onAddBlock={calendar.addBlock}
-        onUpdateReminder={calendar.updateReminder}
-        onUpdateBlock={calendar.updateBlock}
-        onDoneEditing={() => setEditing(null)}
-      />
+      {showForm ? (
+        <EntryForm
+          key={editing ? editing.entry.id : 'new'}
+          editing={editing}
+          onAddReminder={(r) => {
+            calendar.addReminder(r)
+            setFormOpen(false)
+          }}
+          onAddBlock={(b) => {
+            calendar.addBlock(b)
+            setFormOpen(false)
+          }}
+          onUpdateReminder={calendar.updateReminder}
+          onUpdateBlock={calendar.updateBlock}
+          onDoneEditing={() => setEditing(null)}
+          onClose={phone ? () => setFormOpen(false) : undefined}
+        />
+      ) : (
+        <button className="new-entry" onClick={() => setFormOpen(true)}>
+          + New reminder or time block
+        </button>
+      )}
 
       {view === 'week' ? (
         <WeekView

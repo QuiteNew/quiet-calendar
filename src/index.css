@@ -534,3 +534,10 @@ button {
     width: auto;
   }
 }
+
+.new-entry {
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0.6rem;
+  font-weight: 600;
+}

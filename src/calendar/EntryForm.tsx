@@ -16,6 +16,8 @@ interface Props {
   onUpdateReminder: (id: string, r: Omit<Reminder, 'id'>) => void
   onUpdateBlock: (id: string, b: Omit<TimeBlock, 'id'>) => void
   onDoneEditing: () => void
+  /** When set, a Close button folds the form away (used on phones). */
+  onClose?: () => void
 }
 
 function nextFullHour(): Date {
@@ -39,6 +41,7 @@ export function EntryForm({
   onUpdateReminder,
   onUpdateBlock,
   onDoneEditing,
+  onClose,
 }: Props) {
   const reminder = editing?.kind === 'reminder' ? editing.entry : undefined
   const block = editing?.kind === 'block' ? editing.entry : undefined
@@ -157,7 +160,7 @@ export function EntryForm({
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            autoFocus={!!editing}
+            autoFocus={!!editing || !!onClose}
             placeholder={kind === 'block' ? 'Deep work' : 'Take a break'}
           />
         </label>
@@ -259,6 +262,11 @@ export function EntryForm({
         {editing && (
           <button type="button" onClick={onDoneEditing}>
             Cancel
+          </button>
+        )}
+        {!editing && onClose && (
+          <button type="button" onClick={onClose}>
+            Close
           </button>
         )}
       </div>
