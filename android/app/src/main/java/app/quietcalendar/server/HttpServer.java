@@ -1,0 +1,225 @@
+package app.quietcalendar.server;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.json.JSONObject;
+
+/**
+ * A small HTTP server with the same API as the Node sync server: GET
+ * /api/health and POST /api/sync with the token in a Bearer header. It answers
+ * one request per connection, which is all the apps need.
+ */
+public class HttpServer {
+
+    private static final int MAX_HEADER_BYTES = 16 * 1024;
+    private static final int MAX_BODY_BYTES = 1024 * 1024;
+
+    private final ServerSocket socket;
+    private final SyncStore store;
+    private final byte[] tokenDigest;
+    private final ExecutorService workers = Executors.newFixedThreadPool(4);
+
+    public HttpServer(int port, SyncStore store, String token) throws IOException {
+        this.store = store;
+        this.tokenDigest = sha256(token);
+        this.socket = new ServerSocket(port, 50, InetAddress.getByName("0.0.0.0"));
+        Thread accept = new Thread(this::acceptLoop, "sync-server");
+        accept.setDaemon(true);
+        accept.start();
+    }
+
+    public void stop() {
+        try {
+            socket.close();
+        } catch (IOException ignored) {
+        }
+        workers.shutdownNow();
+    }
+
+    private void acceptLoop() {
+        while (!socket.isClosed()) {
+            try {
+                Socket client = socket.accept();
+                workers.execute(() -> serve(client));
+            } catch (IOException e) {
+                // The socket was closed by stop().
+            }
+        }
+    }
+
+    /** What to send back. */
+    static class Response {
+        final int status;
+        final String type;
+        final byte[] body;
+
+        Response(int status, String type, byte[] body) {
+            this.status = status;
+            this.type = type;
+            this.body = body;
+        }
+
+        static Response json(int status, JSONObject body) {
+            return new Response(
+                    status, "application/json", body.toString().getBytes(StandardCharsets.UTF_8));
+        }
+
+        static Response error(int status, String message) {
+            try {
+                return json(status, new JSONObject().put("error", message));
+            } catch (Exception e) {
+                return new Response(status, "text/plain", message.getBytes(StandardCharsets.UTF_8));
+            }
+        }
+    }
+
+    private void serve(Socket client) {
+        try (Socket s = client) {
+            s.setSoTimeout(15_000);
+            InputStream in = s.getInputStream();
+            String head = readHead(in);
+            Response response;
+            if (head == null) {
+                response = Response.error(400, "Bad request.");
+            } else {
+                String[] lines = head.split("\r\n");
+                String[] start = lines[0].split(" ");
+                Map<String, String> headers = new HashMap<>();
+                for (int i = 1; i < lines.length; i++) {
+                    int colon = lines[i].indexOf(':');
+                    if (colon > 0) {
+                        headers.put(
+                                lines[i].substring(0, colon).trim().toLowerCase(Locale.ROOT),
+                                lines[i].substring(colon + 1).trim());
+                    }
+                }
+                response =
+                        start.length < 2
+                                ? Response.error(400, "Bad request.")
+                                : route(start[0], start[1], headers, in);
+            }
+            write(s.getOutputStream(), response);
+        } catch (Exception e) {
+            // A client that hung up or timed out; nothing to answer.
+        }
+    }
+
+    private Response route(String method, String target, Map<String, String> headers, InputStream in)
+            throws IOException {
+        int query = target.indexOf('?');
+        String path = query >= 0 ? target.substring(0, query) : target;
+
+        if (path.startsWith("/api/") && method.equals("OPTIONS")) {
+            return new Response(204, null, new byte[0]);
+        }
+        if (path.equals("/api/health")) {
+            try {
+                return Response.json(200, new JSONObject().put("ok", true));
+            } catch (Exception e) {
+                return Response.error(500, "Something went wrong on the server.");
+            }
+        }
+        if (path.equals("/api/sync")) {
+            if (!method.equals("POST")) return Response.error(405, "Use POST.");
+            if (!isAuthorized(headers.get("authorization"))) {
+                return Response.error(401, "Wrong token.");
+            }
+            long length;
+            try {
+                length = Long.parseLong(headers.getOrDefault("content-length", "0"));
+            } catch (NumberFormatException e) {
+                return Response.error(400, "Bad request.");
+            }
+            if (length > MAX_BODY_BYTES) return Response.error(413, "Request is too large.");
+            byte[] body = in.readNBytes((int) length);
+            return sync(new String(body, StandardCharsets.UTF_8));
+        }
+        return Response.error(404, "Not found.");
+    }
+
+    private Response sync(String body) {
+        SyncRequest request;
+        try {
+            request = SyncRequest.parse(body);
+        } catch (SyncRequest.Invalid e) {
+            return Response.error(400, e.getMessage());
+        }
+        try {
+            store.apply(request.changes);
+            return Response.json(200, store.changesSince(request.since));
+        } catch (Exception e) {
+            return Response.error(500, "Something went wrong on the server.");
+        }
+    }
+
+    private boolean isAuthorized(String header) {
+        String given = header != null && header.startsWith("Bearer ") ? header.substring(7) : "";
+        return MessageDigest.isEqual(sha256(given), tokenDigest);
+    }
+
+    private static byte[] sha256(String text) {
+        try {
+            return MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Reads up to the blank line after the headers, or null if it is too long or cut off. */
+    private static String readHead(InputStream in) throws IOException {
+        ByteArrayOutputStream head = new ByteArrayOutputStream();
+        int matched = 0;
+        while (head.size() < MAX_HEADER_BYTES) {
+            int b = in.read();
+            if (b < 0) return null;
+            head.write(b);
+            matched = (b == '\r' || b == '\n') ? matched + 1 : 0;
+            if (matched == 4) return head.toString("ISO-8859-1").trim();
+        }
+        return null;
+    }
+
+    private static void write(OutputStream out, Response r) throws IOException {
+        StringBuilder head = new StringBuilder();
+        head.append("HTTP/1.1 ").append(r.status).append(' ').append(reason(r.status)).append("\r\n");
+        if (r.type != null) head.append("Content-Type: ").append(r.type).append("\r\n");
+        head.append("Content-Length: ").append(r.body.length).append("\r\n");
+        head.append("Cache-Control: no-store\r\n");
+        // Other devices' pages call this server from another origin. The token
+        // travels in a header, not a cookie, so a page without it gets nothing.
+        head.append("Access-Control-Allow-Origin: *\r\n");
+        head.append("Access-Control-Allow-Methods: POST, GET, OPTIONS\r\n");
+        head.append("Access-Control-Allow-Headers: Authorization, Content-Type\r\n");
+        head.append("Access-Control-Max-Age: 86400\r\n");
+        head.append("Connection: close\r\n\r\n");
+        out.write(head.toString().getBytes(StandardCharsets.ISO_8859_1));
+        out.write(r.body);
+        out.flush();
+    }
+
+    private static String reason(int status) {
+        switch (status) {
+            case 200: return "OK";
+            case 204: return "No Content";
+            case 400: return "Bad Request";
+            case 401: return "Unauthorized";
+            case 404: return "Not Found";
+            case 405: return "Method Not Allowed";
+            case 413: return "Payload Too Large";
+            default: return "Internal Server Error";
+        }
+    }
+}
