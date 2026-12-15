@@ -19,6 +19,8 @@ export interface Store {
   apply(changes: Change[]): void
   /** Everything changed after `seq`, and the latest `seq` to ask from next time. */
   changesSince(seq: number): { seq: number; changes: Change[] }
+  /** Every entry that isn't deleted, as the devices sent it. */
+  currentEntries(): { kind: EntryKind; data: unknown }[]
   /** A stored server setting, such as the push keys. */
   getSetting(key: string): string | undefined
   setSetting(key: string, value: string): void
@@ -85,6 +87,7 @@ export function openStore(path: string): Store {
   const since = db.prepare(
     'SELECT id, kind, data, updated_at, deleted, seq FROM entries WHERE seq > ? ORDER BY seq',
   )
+  const current = db.prepare('SELECT kind, data FROM entries WHERE deleted = 0')
   const getSetting = db.prepare('SELECT value FROM settings WHERE key = ?')
   const setSetting = db.prepare(
     'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
@@ -140,6 +143,11 @@ export function openStore(path: string): Store {
           deleted: r.deleted === 1,
         })),
       }
+    },
+
+    currentEntries() {
+      const rows = current.all() as unknown as Pick<Row, 'kind' | 'data'>[]
+      return rows.map((r) => ({ kind: r.kind, data: JSON.parse(r.data!) }))
     },
 
     getSetting(key) {

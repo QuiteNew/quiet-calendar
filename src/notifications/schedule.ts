@@ -1,6 +1,6 @@
-import { formatTime } from '../calendar/dates'
-import { firingsBetween } from '../calendar/recurrence'
-import type { Reminder, TimeBlock } from '../calendar/types'
+import { formatTime } from '../calendar/dates.ts'
+import { firingsBetween } from '../calendar/recurrence.ts'
+import type { Reminder, TimeBlock } from '../calendar/types.ts'
 
 /** One notification to show. */
 export interface Alert {

@@ -1,5 +1,5 @@
-import { addDays, isSameDay, startOfDay, weekdayOf } from './dates'
-import type { Reminder } from './types'
+import { addDays, isSameDay, startOfDay, weekdayOf } from './dates.ts'
+import type { Reminder } from './types.ts'
 
 export const isRepeating = (r: Reminder) => (r.days?.length ?? 0) > 0
 

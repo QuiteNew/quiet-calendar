@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { Alert } from '../src/notifications/schedule.ts'
+import { pushDueAlerts } from './alerts.ts'
+import type { PushSubscriptionData } from './push.ts'
+import { openStore } from './store.ts'
+
+const at = Date.parse('2026-12-15T09:00:00Z')
+const minute = 60_000
+
+function setUp() {
+  const store = openStore(':memory:')
+  store.apply([
+    {
+      id: 'tea',
+      kind: 'reminder',
+      data: { id: 'tea', title: 'Tea', at: new Date(at).toISOString() },
+      updatedAt: 1,
+      deleted: false,
+    },
+  ])
+  store.addSubscription({
+    endpoint: 'https://push.example.com/a',
+    p256dh: 'k',
+    auth: 'a',
+  })
+  const sent: Alert[] = []
+  const deliver = async (_s: PushSubscriptionData, alert: Alert) => {
+    sent.push(alert)
+    return true
+  }
+  return { store, sent, deliver }
+}
+
+test('an alert that came due since the last check is pushed once', async () => {
+  const { store, sent, deliver } = setUp()
+  await pushDueAlerts(store, at - minute, deliver)
+  assert.equal(sent.length, 0)
+  await pushDueAlerts(store, at + minute, deliver)
+  await pushDueAlerts(store, at + 2 * minute, deliver)
+  assert.deepEqual(
+    sent.map((a) => a.title),
+    ['Tea'],
+  )
+})
+
+test('a deleted entry is not pushed', async () => {
+  const { store, sent, deliver } = setUp()
+  await pushDueAlerts(store, at - minute, deliver)
+  store.apply([
+    { id: 'tea', kind: 'reminder', data: null, updatedAt: 2, deleted: true },
+  ])
+  await pushDueAlerts(store, at + minute, deliver)
+  assert.equal(sent.length, 0)
+})
+
+test('a browser that unsubscribed is forgotten', async () => {
+  const { store } = setUp()
+  await pushDueAlerts(store, at - minute, async () => true)
+  await pushDueAlerts(store, at + minute, async () => false)
+  assert.deepEqual(store.subscriptions(), [])
+})

@@ -6,7 +6,8 @@ import {
   type ServerResponse,
 } from 'node:http'
 import { dirname } from 'node:path'
-import { createVapidKeys, type VapidKeys } from './push.ts'
+import { pushDueAlerts } from './alerts.ts'
+import { createVapidKeys, sendPush, type VapidKeys } from './push.ts'
 import { createStaticHandler } from './static.ts'
 import { openStore } from './store.ts'
 import { parsePushSubscription, parseSyncRequest } from './validate.ts'
@@ -16,6 +17,8 @@ const TOKEN = process.env.QC_TOKEN ?? ''
 const DB_PATH = process.env.QC_DB ?? 'data/quiet-calendar.db'
 const MAX_BODY_BYTES = 1024 * 1024
 const WEB_ROOT = process.env.QC_WEB_ROOT ?? 'dist'
+const PUSH_CONTACT = process.env.QC_PUSH_CONTACT || undefined
+const PUSH_CHECK_EVERY_MS = 15_000
 
 if (TOKEN.length < 16) {
   console.error(
@@ -167,7 +170,31 @@ server.listen(PORT, () => {
   }
 })
 
+/** Looks for due alerts every few seconds and pushes them to subscribed browsers. */
+let pushTimer: NodeJS.Timeout
+async function checkAlerts() {
+  try {
+    await pushDueAlerts(store, Date.now(), (subscription, alert) =>
+      sendPush(
+        subscription,
+        JSON.stringify({
+          title: alert.title,
+          body: alert.body,
+          tag: alert.key,
+        }),
+        vapidKeys,
+        PUSH_CONTACT,
+      ),
+    )
+  } catch (error) {
+    console.error(error)
+  }
+  pushTimer = setTimeout(checkAlerts, PUSH_CHECK_EVERY_MS)
+}
+checkAlerts()
+
 function shutDown() {
+  clearTimeout(pushTimer)
   server.close(() => {
     store.close()
     process.exit(0)
