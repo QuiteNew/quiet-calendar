@@ -12,8 +12,10 @@ the [README](README.md#roadmap).
 
 ## Open decisions
 
-Where the server runs is still open: a cheap VPS, Fly.io, Render or a home PC
-all work, since the server needs nothing but Node.js 24.
+The phone comes first: the Android app works fully on its own, and the next
+step is to run the sync server inside the app, so the phone itself is the
+server the other devices sync with. Where else the server could run (a cheap
+VPS, Fly.io, Render or a home PC) is decided after that.
 
 ## Decisions
 

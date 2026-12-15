@@ -29,6 +29,11 @@ Entries are saved in the browser. When sync is turned on, every change is also
 sent to your server and the other devices pick it up within half a minute. If
 the same entry was edited on two devices, the newer edit wins.
 
+The **Backup** button saves every reminder and time block to a file and brings
+them back from one. Importing adds what is missing, including entries deleted
+since the backup was made, and replaces an entry only when the file has a newer
+version, so it never throws anything away.
+
 ## Running the sync server
 
 The server needs Node.js 24 or newer and has no other dependencies. It keeps
@@ -67,10 +72,15 @@ which `QC_PUSH_CONTACT` sets, for example `mailto:you@example.com`.
 
 ## Android app
 
-The Android app is the same calendar packaged with Capacitor. Inside it,
-reminders and time block alerts for the coming week are handed to Android as
-scheduled notifications, so they arrive even when the app is closed, and the
-schedule is refreshed after every change and whenever the app is opened.
+The Android app is the same calendar packaged with Capacitor, and it works
+fully on its own, with no server. Reminders and time block alerts for the
+coming week are handed to Android as scheduled notifications, so they arrive
+even when the app is closed, and the schedule is refreshed after every change
+and whenever the app is opened. The calendar is kept in the app's own storage
+as well as the WebView's, so it survives the WebView being reset. A backup
+exported in the app opens the share sheet, so it can be saved to Files or Drive
+or sent anywhere, and Import picks a backup file from the phone. Sync with a
+server is optional.
 
 Building it needs Java 21 or newer and the Android SDK, either from Android
 Studio or the command-line tools. Point to the SDK with the `ANDROID_HOME`
@@ -106,8 +116,11 @@ it is allowed.
 - [x] ~~Android app that syncs and gets notifications while closed~~
 - [x] ~~Phone layout with a one-day view and a folded add form~~
 - [x] ~~Push notifications for the web app while it is closed~~
+- [x] ~~The Android app works fully on its own, with its data kept safe on the
+      phone~~
+- [x] ~~Export and import the calendar as a file, for backups~~
+- [ ] Run the sync server inside the Android app, so the phone is the server
 - [ ] Choose where the server runs and set it up with https
-- [ ] Export and import the calendar as a file, for backups
 - [ ] A document that explains how the code works
 
 The decisions behind the project and the conventions for working on it are in
@@ -125,12 +138,16 @@ quiet-calendar/
 │   ├── main.tsx                # React entry point
 │   ├── App.tsx                 # toolbar, views, form, banner, sync
 │   ├── index.css               # all styles
+│   ├── useMediaQuery.ts        # phone or larger screen
+│   ├── nativeCopy.ts           # second copy of the data on Android
 │   ├── calendar/
 │   │   ├── types.ts            # Reminder, TimeBlock and stored data
 │   │   ├── storage.ts          # load and save to localStorage
 │   │   ├── useCalendarData.ts  # React state, tracks unsynced changes
 │   │   ├── dates.ts            # date helpers (week start, formatting)
 │   │   ├── recurrence.ts       # when repeating reminders go off
+│   │   ├── backup.ts           # backup file: make, read, import
+│   │   ├── BackupPanel.tsx     # export and import buttons
 │   │   ├── EntryForm.tsx       # form to add and edit entries
 │   │   ├── WeekView.tsx        # the week grid
 │   │   └── ListView.tsx        # every entry in a searchable list
@@ -174,7 +191,7 @@ npm run dev           # web app dev server, forwards /api to the sync server
 npm run server        # sync server (needs a .env with QC_TOKEN)
 npm run build         # type-check and build to dist/
 npm run android:sync  # build and copy the web app into the Android project
-npm test              # server tests
+npm test              # server and backup tests
 npm run lint          # ESLint
 npm run format        # Prettier (write)
 npm run format:check  # Prettier (check only)

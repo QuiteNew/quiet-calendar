@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BackupPanel } from './calendar/BackupPanel'
 import { EntryForm, type Editing } from './calendar/EntryForm'
 import { ListView } from './calendar/ListView'
 import { WeekView } from './calendar/WeekView'
@@ -104,6 +105,7 @@ function App() {
           </>
         )}
         <div className="toolbar-end">
+          <BackupPanel data={calendar.data} updateAll={calendar.updateAll} />
           <SyncPanel
             status={sync.status}
             pending={sync.pending}
