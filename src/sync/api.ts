@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { keepNativeCopy } from '../nativeCopy'
 import type { Change } from './merge'
 
 const SETTINGS_KEY = 'quiet-calendar:sync'
@@ -35,7 +36,9 @@ export function loadSyncSettings(): SyncSettings {
 }
 
 export function saveSyncSettings(settings: SyncSettings): void {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+  const json = JSON.stringify(settings)
+  localStorage.setItem(SETTINGS_KEY, json)
+  keepNativeCopy(SETTINGS_KEY, json)
 }
 
 /** True in the Android app, where the page isn't served by the sync server. */

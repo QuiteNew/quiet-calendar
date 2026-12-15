@@ -1,3 +1,4 @@
+import { keepNativeCopy } from '../nativeCopy'
 import type { CalendarData } from './types'
 
 const STORAGE_KEY = 'quiet-calendar:v1'
@@ -27,5 +28,7 @@ export function loadData(): CalendarData {
 }
 
 export function saveData(data: CalendarData): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+  const json = JSON.stringify(data)
+  localStorage.setItem(STORAGE_KEY, json)
+  keepNativeCopy(STORAGE_KEY, json)
 }
