@@ -8,6 +8,7 @@ import { useCalendarData } from './calendar/useCalendarData'
 import { DueBanner } from './notifications/DueBanner'
 import { NotificationToggle } from './notifications/NotificationToggle'
 import { useNativeNotifications } from './notifications/useNativeNotifications'
+import { usePushSubscription } from './notifications/usePushSubscription'
 import { useReminderNotifications } from './notifications/useReminderNotifications'
 import { SyncPanel } from './sync/SyncPanel'
 import { useSync } from './sync/useSync'
@@ -30,6 +31,7 @@ function App() {
     calendar.blocks,
   )
   const sync = useSync(calendar.data, calendar.updateAll)
+  const push = usePushSubscription(sync.serverUrl, sync.token)
   const notifications = useReminderNotifications(
     calendar.reminders,
     calendar.blocks,
@@ -110,7 +112,12 @@ function App() {
             onDisconnect={sync.disconnect}
             onSyncNow={sync.syncNow}
           />
-          <NotificationToggle onGranted={nativeNotifications.rescheduleNow} />
+          <NotificationToggle
+            onGranted={() => {
+              nativeNotifications.rescheduleNow()
+              push.refresh()
+            }}
+          />
         </div>
       </header>
 

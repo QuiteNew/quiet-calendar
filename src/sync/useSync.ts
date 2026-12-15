@@ -149,6 +149,7 @@ export function useSync(
     status,
     pending,
     serverUrl: settings.serverUrl,
+    token: settings.token,
     connect,
     disconnect,
     syncNow,
