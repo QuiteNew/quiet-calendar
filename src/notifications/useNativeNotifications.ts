@@ -1,16 +1,11 @@
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { useCallback, useEffect, useRef } from 'react'
-import { DAY_MS } from '../calendar/dates'
 import type { Reminder, TimeBlock } from '../calendar/types'
-import { alertsBetween, type Alert } from './schedule'
+import { planNativeSchedule } from './nativePlan'
 
 export const isNativeApp = Capacitor.isNativePlatform()
 
-/** How far ahead notifications are handed to Android. */
-const LOOK_AHEAD_MS = 7 * DAY_MS
-/** Android keeps a limited number of alarms per app; stay well below it. */
-const MAX_SCHEDULED = 200
 /** Wait this long after a change before rescheduling, to group quick edits. */
 const AFTER_CHANGE_MS = 1_000
 
@@ -35,30 +30,30 @@ async function reschedule(reminders: Reminder[], blocks: TimeBlock[]) {
     })
   }
 
-  const now = Date.now()
-  const alerts: Alert[] = alertsBetween(
-    reminders,
-    blocks,
-    now,
-    now + LOOK_AHEAD_MS,
-  ).slice(0, MAX_SCHEDULED)
-  if (alerts.length === 0) return
-
-  await LocalNotifications.schedule({
-    notifications: alerts.map((a) => ({
-      id: notificationId(a.key),
-      title: a.title,
-      body: a.body,
-      schedule: { at: new Date(a.at), allowWhileIdle: true },
-    })),
-  })
+  const { alerts, nudgeAt } = planNativeSchedule(reminders, blocks, Date.now())
+  const notifications = alerts.map((a) => ({
+    id: notificationId(a.key),
+    title: a.title,
+    body: a.body,
+    schedule: { at: new Date(a.at), allowWhileIdle: true },
+  }))
+  if (nudgeAt !== null) {
+    notifications.push({
+      id: notificationId('open-the-app'),
+      title: 'Open Quiet Calendar',
+      body: 'Open the app so your reminders keep coming after the next few days.',
+      schedule: { at: new Date(nudgeAt), allowWhileIdle: true },
+    })
+  }
+  if (notifications.length === 0) return
+  await LocalNotifications.schedule({ notifications })
 }
 
 /**
- * In the Android app, hands the next week of alerts to Android as scheduled
+ * In the Android app, hands the next month of alerts to Android as scheduled
  * notifications, so they arrive even when the app is closed. Reschedules after
  * every change and whenever the app comes back to the front, which also moves
- * the week forward. Does nothing in a browser.
+ * the month forward. Does nothing in a browser.
  */
 export function useNativeNotifications(
   reminders: Reminder[],

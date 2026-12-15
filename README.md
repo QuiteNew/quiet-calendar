@@ -74,9 +74,11 @@ which `QC_PUSH_CONTACT` sets, for example `mailto:you@example.com`.
 
 The Android app is the same calendar packaged with Capacitor, and it works
 fully on its own, with no server. Reminders and time block alerts for the
-coming week are handed to Android as scheduled notifications, so they arrive
-even when the app is closed, and the schedule is refreshed after every change
-and whenever the app is opened. The calendar is kept in the app's own storage
+coming month, up to 200 of them, are handed to Android as scheduled
+notifications, so they arrive even when the app is closed, and the schedule is
+refreshed after every change and whenever the app is opened. If more alerts
+come after that, a notification a day before the schedule runs out asks you to
+open the app, which schedules the next stretch. The calendar is kept in the app's own storage
 as well as the WebView's, so it survives the WebView being reset. A backup
 exported in the app opens the share sheet, so it can be saved to Files or Drive
 or sent anywhere, and Import picks a backup file from the phone. Sync with a
@@ -157,6 +159,7 @@ quiet-calendar/
 │   │   ├── NotificationToggle.tsx       # asks for notification permission
 │   │   ├── DueBanner.tsx       # in-page list of alerts that went off
 │   │   ├── useNativeNotifications.ts    # schedules alerts on Android
+│   │   ├── nativePlan.ts       # which alerts Android holds, when to nudge
 │   │   └── usePushSubscription.ts       # subscribes the browser to push
 │   └── sync/
 │       ├── merge.ts            # what to send, how to apply what comes back
@@ -191,7 +194,7 @@ npm run dev           # web app dev server, forwards /api to the sync server
 npm run server        # sync server (needs a .env with QC_TOKEN)
 npm run build         # type-check and build to dist/
 npm run android:sync  # build and copy the web app into the Android project
-npm test              # server and backup tests
+npm test              # server, backup and schedule tests
 npm run lint          # ESLint
 npm run format        # Prettier (write)
 npm run format:check  # Prettier (check only)
