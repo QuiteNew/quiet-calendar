@@ -5,7 +5,10 @@ import {
   requestNativePermission,
 } from './useNativeNotifications'
 
-const supported = isNativeApp || typeof Notification !== 'undefined'
+/** Browsers only show notifications for https pages (and localhost). */
+const insecurePage = !isNativeApp && !window.isSecureContext
+const supported =
+  isNativeApp || (typeof Notification !== 'undefined' && !insecurePage)
 
 type Permission = 'granted' | 'denied' | 'default'
 
@@ -41,7 +44,9 @@ export function NotificationToggle({
   if (!supported) {
     return (
       <span className="notif-status">
-        This browser can't show notifications
+        {insecurePage
+          ? 'Notifications need an https page'
+          : "This browser can't show notifications"}
       </span>
     )
   }

@@ -55,7 +55,7 @@ public class PhoneServerService extends Service {
         }
         if (server == null) {
             try {
-                server = new HttpServer(PORT, new SyncStore(this), token);
+                server = new HttpServer(PORT, new SyncStore(this), getAssets(), token);
                 serverToken = token;
                 lastError = null;
             } catch (Exception e) {

@@ -84,6 +84,24 @@ exported in the app opens the share sheet, so it can be saved to Files or Drive
 or sent anywhere, and Import picks a backup file from the phone. Sync with a
 server is optional.
 
+### The phone as the server
+
+The phone can also be the sync server for your other devices, with no computer
+running anything. Open **Sync off** and tap **Use this phone as the server**.
+The app makes a random token, starts a small server inside the app and shows
+the phone's address on the Wi-Fi, such as `http://192.168.1.20:8787`, along
+with the token. On a laptop, open that address in a browser to get the app
+straight from the phone, then turn on sync there with the token. The server
+keeps running in the background, with a quiet notification while it is on, and
+starts again whenever the app is opened. Turning sync off on the phone stops
+it.
+
+This works while the phone and the other devices are on the same network.
+Because the phone serves the app over plain http, a browser treats the page as
+not secure and won't show notifications for it, so alerts on the laptop only
+show in the page while it is open. The phone's server keeps its data in the
+app, separate from the calendar itself, and sends no web push.
+
 Building it needs Java 21 or newer and the Android SDK, either from Android
 Studio or the command-line tools. Point to the SDK with the `ANDROID_HOME`
 environment variable, or with `sdk.dir` in `android/local.properties`.
@@ -121,7 +139,8 @@ it is allowed.
 - [x] ~~The Android app works fully on its own, with its data kept safe on the
       phone~~
 - [x] ~~Export and import the calendar as a file, for backups~~
-- [ ] Run the sync server inside the Android app, so the phone is the server
+- [x] ~~Run the sync server inside the Android app, so the phone is the
+      server~~
 - [ ] Choose where the server runs and set it up with https
 - [ ] A document that explains how the code works
 
@@ -165,8 +184,15 @@ quiet-calendar/
 │       ├── merge.ts            # what to send, how to apply what comes back
 │       ├── api.ts              # talks to the server, stores the token
 │       ├── useSync.ts          # when to sync and the sync status
+│       ├── usePhoneServer.ts   # runs the phone's server while in use
 │       └── SyncPanel.tsx       # the sync button and its settings
 ├── android/                    # the Android app (Capacitor project)
+│   └── app/src/main/java/app/quietcalendar/server/
+│       ├── SyncStore.java      # the phone server's SQLite storage
+│       ├── SyncRequest.java    # checks sync requests
+│       ├── HttpServer.java     # HTTP server, sync API and web app
+│       ├── PhoneServerService.java  # keeps it running in the background
+│       └── PhoneServerPlugin.java   # start and stop it from the app
 ├── capacitor.config.ts         # Android app settings
 ├── server/                     # the sync server
 │   ├── main.ts                 # HTTP server, token check, routes

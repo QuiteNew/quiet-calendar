@@ -12,17 +12,20 @@ the [README](README.md#roadmap).
 
 ## Open decisions
 
-The phone comes first: the Android app works fully on its own, and the next
-step is to run the sync server inside the app, so the phone itself is the
-server the other devices sync with. Where else the server could run (a cheap
-VPS, Fly.io, Render or a home PC) is decided after that.
+The phone came first: the Android app works fully on its own and can be the
+sync server for the other devices on the same network. Whether the Node server
+should also run somewhere reachable from anywhere (a cheap VPS, Fly.io, Render
+or a home PC), which would bring https and web push to the other devices, is
+still open.
 
 ## Decisions
 
 Syncing goes through our own small Node server with SQLite, with no Google,
 Firebase, Supabase or other third-party services. The phone version is a native
 Android app only, not iOS, built with Capacitor so it shares all of its code
-with the web app. Notifications for the closed web app use standard web push,
+with the web app. The server inside the Android app is written in Java on
+Android's own SQLite and speaks the same API as the Node server, rather than
+embedding Node in the app. Notifications for the closed web app use standard web push,
 which passes through the browser maker's push service; the messages are
 encrypted end to end and the server needs no account or key from anyone.
 Everything should stay simple and easy to organize.

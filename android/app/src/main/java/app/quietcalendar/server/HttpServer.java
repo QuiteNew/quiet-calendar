@@ -1,12 +1,15 @@
 package app.quietcalendar.server;
 
+import android.content.res.AssetManager;
 import java.io.ByteArrayOutputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -19,8 +22,10 @@ import org.json.JSONObject;
 
 /**
  * A small HTTP server with the same API as the Node sync server: GET
- * /api/health and POST /api/sync with the token in a Bearer header. It answers
- * one request per connection, which is all the apps need.
+ * /api/health and POST /api/sync with the token in a Bearer header. Like the
+ * Node server it also serves the web app, here from the copy built into the
+ * Android app, so another device only needs a browser. It answers one request
+ * per connection, which is all the apps need.
  */
 public class HttpServer {
 
@@ -29,11 +34,14 @@ public class HttpServer {
 
     private final ServerSocket socket;
     private final SyncStore store;
+    private final AssetManager assets;
     private final byte[] tokenDigest;
     private final ExecutorService workers = Executors.newFixedThreadPool(4);
 
-    public HttpServer(int port, SyncStore store, String token) throws IOException {
+    public HttpServer(int port, SyncStore store, AssetManager assets, String token)
+            throws IOException {
         this.store = store;
+        this.assets = assets;
         this.tokenDigest = sha256(token);
         this.socket = new ServerSocket(port, 50, InetAddress.getByName("0.0.0.0"));
         Thread accept = new Thread(this::acceptLoop, "sync-server");
@@ -65,6 +73,8 @@ public class HttpServer {
         final int status;
         final String type;
         final byte[] body;
+        String cache = "no-store";
+        boolean headOnly = false;
 
         Response(int status, String type, byte[] body) {
             this.status = status;
@@ -147,7 +157,57 @@ public class HttpServer {
             byte[] body = in.readNBytes((int) length);
             return sync(new String(body, StandardCharsets.UTF_8));
         }
-        return Response.error(404, "Not found.");
+        if (path.startsWith("/api/")) return Response.error(404, "Not found.");
+        return file(method, path);
+    }
+
+    /** Serves the web app built into the Android app. Paths that aren't a file get index.html. */
+    private Response file(String method, String path) {
+        if (!method.equals("GET") && !method.equals("HEAD")) return Response.error(405, "Use GET.");
+        String decoded;
+        try {
+            decoded = URLDecoder.decode(path.replace("+", "%2B"), "UTF-8");
+        } catch (Exception e) {
+            return Response.error(400, "Bad request.");
+        }
+        String name = decoded.replaceAll("^/+", "");
+        // Never serve anything outside the web app.
+        for (String part : name.split("/")) {
+            if (part.equals("..") || part.equals(".")) return Response.error(404, "Not found.");
+        }
+        byte[] body = name.isEmpty() ? null : readAsset("public/" + name);
+        if (body == null) {
+            name = "index.html";
+            body = readAsset("public/index.html");
+        }
+        if (body == null) return Response.error(404, "Not found.");
+        Response r = new Response(200, typeOf(name), body);
+        // Built files have a hash in their name, so they can be kept forever.
+        r.cache = name.startsWith("assets/") ? "public, max-age=31536000, immutable" : "no-cache";
+        r.headOnly = method.equals("HEAD");
+        return r;
+    }
+
+    private byte[] readAsset(String name) {
+        try (InputStream in = assets.open(name)) {
+            return in.readAllBytes();
+        } catch (FileNotFoundException e) {
+            return null;
+        } catch (IOException e) {
+            // A folder, or a file that can't be read.
+            return null;
+        }
+    }
+
+    private static String typeOf(String name) {
+        String n = name.toLowerCase(Locale.ROOT);
+        if (n.endsWith(".html")) return "text/html; charset=utf-8";
+        if (n.endsWith(".js")) return "text/javascript; charset=utf-8";
+        if (n.endsWith(".css")) return "text/css; charset=utf-8";
+        if (n.endsWith(".svg")) return "image/svg+xml";
+        if (n.endsWith(".png")) return "image/png";
+        if (n.endsWith(".json")) return "application/json";
+        return "application/octet-stream";
     }
 
     private Response sync(String body) {
@@ -197,7 +257,7 @@ public class HttpServer {
         head.append("HTTP/1.1 ").append(r.status).append(' ').append(reason(r.status)).append("\r\n");
         if (r.type != null) head.append("Content-Type: ").append(r.type).append("\r\n");
         head.append("Content-Length: ").append(r.body.length).append("\r\n");
-        head.append("Cache-Control: no-store\r\n");
+        head.append("Cache-Control: ").append(r.cache).append("\r\n");
         // Other devices' pages call this server from another origin. The token
         // travels in a header, not a cookie, so a page without it gets nothing.
         head.append("Access-Control-Allow-Origin: *\r\n");
@@ -206,7 +266,7 @@ public class HttpServer {
         head.append("Access-Control-Max-Age: 86400\r\n");
         head.append("Connection: close\r\n\r\n");
         out.write(head.toString().getBytes(StandardCharsets.ISO_8859_1));
-        out.write(r.body);
+        if (!r.headOnly) out.write(r.body);
         out.flush();
     }
 
