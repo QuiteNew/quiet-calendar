@@ -19,9 +19,11 @@ for titles and descriptions. Clicking an entry in either view opens it for
 editing.
 
 Notifications appear as system notifications once you allow them, and as a
-banner at the top of the page either way. They only work while the app is open
-in a tab. Alerts missed while it was closed show when you open it again, unless
-they are more than a day old.
+banner at the top of the page either way. With sync turned on, the sync server
+also sends them as web push messages, so they arrive even when every tab is
+closed. Without sync they only work while the app is open, and alerts missed
+while it was closed show when you open it again, unless they are more than a
+day old.
 
 Entries are saved in the browser. When sync is turned on, every change is also
 sent to your server and the other devices pick it up within half a minute. If
@@ -46,9 +48,22 @@ token is the only password, so keep it long and private, and put the server
 behind HTTPS when it is reachable from the internet.
 
 The settings in `.env` are `QC_TOKEN` (required, at least 16 characters),
-`PORT` (default 8787), `QC_DB` (default `data/quiet-calendar.db`) and
-`QC_WEB_ROOT` (default `dist`). To back up your calendar, copy the database
-file.
+`PORT` (default 8787), `QC_DB` (default `data/quiet-calendar.db`),
+`QC_WEB_ROOT` (default `dist`), `TZ` and `QC_PUSH_CONTACT`. To back up your
+calendar, copy the database file.
+
+### Push notifications
+
+The server pushes every alert to each browser that has sync and notifications
+turned on, and works out what is due on its own, so it needs to know your time
+zone for repeating reminders. It uses the computer's time zone unless `TZ` is
+set, such as `TZ=Europe/Berlin`. Push works in browsers on secure pages, so the
+server must be opened through https or as `localhost`. The messages travel
+through the push service of the browser's maker, such as Google's for Chrome or
+Mozilla's for Firefox, which is how web push works in every browser. They are
+encrypted for your browser before they leave the server, so the push service
+cannot read them. Safari also wants a contact address for the server's owner,
+which `QC_PUSH_CONTACT` sets, for example `mailto:you@example.com`.
 
 ## Android app
 
@@ -79,7 +94,23 @@ it is allowed.
 
 ## Roadmap
 
-What is done, what comes next and the decisions behind it are in
+- [x] ~~Week view with time blocks and reminders~~
+- [x] ~~Browser notifications and a banner for due reminders~~
+- [x] ~~Custom reminders with a description, repeat days and sending again~~
+- [x] ~~Alerts for time blocks~~
+- [x] ~~Overlapping blocks side by side, and the week opening at the current
+      time~~
+- [x] ~~Editing entries, and a list view with search~~
+- [x] ~~Sync server with SQLite, and syncing in the web app~~
+- [x] ~~The sync server also serves the web app~~
+- [x] ~~Android app that syncs and gets notifications while closed~~
+- [x] ~~Phone layout with a one-day view and a folded add form~~
+- [x] ~~Push notifications for the web app while it is closed~~
+- [ ] Choose where the server runs and set it up with https
+- [ ] Export and import the calendar as a file, for backups
+- [ ] A document that explains how the code works
+
+The decisions behind the project and the conventions for working on it are in
 [ROADMAP.md](ROADMAP.md).
 
 ## Project structure
@@ -87,7 +118,9 @@ What is done, what comes next and the decisions behind it are in
 ```
 quiet-calendar/
 ├── index.html                  # page shell
-├── public/                     # static files (favicon)
+├── public/
+│   ├── favicon.svg
+│   └── sw.js                   # service worker, shows pushed alerts
 ├── src/                        # the web app
 │   ├── main.tsx                # React entry point
 │   ├── App.tsx                 # toolbar, views, form, banner, sync
@@ -106,7 +139,8 @@ quiet-calendar/
 │   │   ├── useReminderNotifications.ts  # checks every 10 s, shows alerts
 │   │   ├── NotificationToggle.tsx       # asks for notification permission
 │   │   ├── DueBanner.tsx       # in-page list of alerts that went off
-│   │   └── useNativeNotifications.ts    # schedules alerts on Android
+│   │   ├── useNativeNotifications.ts    # schedules alerts on Android
+│   │   └── usePushSubscription.ts       # subscribes the browser to push
 │   └── sync/
 │       ├── merge.ts            # what to send, how to apply what comes back
 │       ├── api.ts              # talks to the server, stores the token
@@ -119,6 +153,8 @@ quiet-calendar/
 │   ├── store.ts                # SQLite storage, newer edit wins
 │   ├── validate.ts             # checks sync requests
 │   ├── static.ts               # serves the built web app
+│   ├── push.ts                 # web push: keys, encryption, sending
+│   ├── alerts.ts               # pushes alerts as they come due
 │   └── *.test.ts               # tests (npm test)
 ├── .env.example                # server settings to copy into .env
 ├── ROADMAP.md                  # plan, decisions and conventions

@@ -3,27 +3,12 @@
 Quiet Calendar is a private calendar for reminders and time blocks, with
 notifications. It syncs between your own devices through a small server you run
 yourself, and never with Google or any other calendar service. This file holds
-the plan, the decisions behind it and the conventions for working on it.
+the decisions behind it and the conventions for working on it.
 
-## Done
+## Progress
 
-- [x] Week view with time blocks and reminders
-- [x] Browser notifications and a banner for due reminders
-- [x] Custom reminders: description, repeat days, send again
-- [x] Alerts for time blocks
-- [x] Week view fixes: overlapping blocks side by side, opens at the current
-      time
-- [x] Editing entries and a list view with search
-- [x] Sync server with SQLite, and syncing in the web app
-- [x] The sync server also serves the web app
-- [x] Android app with Capacitor: syncs with the server and schedules
-      notifications that arrive while the app is closed
-- [x] Phone layout: compact toolbar, one-day view with a day picker, the add
-      form folded behind a button, and list rows that fit a narrow screen
-
-## Next
-
-1. [ ] **Notifications while the web app is closed**: web push from the server.
+The checklist of what is done and what comes next is in the Roadmap section of
+the [README](README.md#roadmap).
 
 ## Open decisions
 
@@ -35,7 +20,10 @@ all work, since the server needs nothing but Node.js 24.
 Syncing goes through our own small Node server with SQLite, with no Google,
 Firebase, Supabase or other third-party services. The phone version is a native
 Android app only, not iOS, built with Capacitor so it shares all of its code
-with the web app. Everything should stay simple and easy to organize.
+with the web app. Notifications for the closed web app use standard web push,
+which passes through the browser maker's push service; the messages are
+encrypted end to end and the server needs no account or key from anyone.
+Everything should stay simple and easy to organize.
 
 ## Conventions
 
