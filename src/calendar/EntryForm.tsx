@@ -127,11 +127,11 @@ export function EntryForm({
       className={editing ? 'entry-form editing' : 'entry-form'}
       onSubmit={handleSubmit}
     >
-      {editing && (
-        <p className="editing-note">
-          Editing <strong>{editing.entry.title}</strong>
-        </p>
-      )}
+      <h2 className="sheet-title">
+        {editing
+          ? `Edit “${editing.entry.title}”`
+          : 'New reminder or time block'}
+      </h2>
       <fieldset className="kind" disabled={!!editing}>
         <legend className="visually-hidden">Type</legend>
         <label>
@@ -160,7 +160,7 @@ export function EntryForm({
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            autoFocus={!!editing || !!onClose}
+            data-autofocus
             placeholder={kind === 'block' ? 'Deep work' : 'Take a break'}
           />
         </label>
@@ -266,7 +266,7 @@ export function EntryForm({
         )}
         {!editing && onClose && (
           <button type="button" onClick={onClose}>
-            Close
+            Cancel
           </button>
         )}
       </div>

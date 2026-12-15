@@ -9,7 +9,9 @@ your own devices through a small server that you run yourself.
 The app is drawn in frosted glass over a dark green gradient in dark mode and
 a pale green one in light mode, following the system setting. A sidebar on
 larger screens, or a tab bar along the bottom on phones, switches between the
-week, the list and Settings, where notifications, sync and backups live.
+week, the list and Settings, where notifications, sync and backups live. The
+**New** button and clicking an entry open a glass sheet for adding or editing,
+centred on larger screens and sliding up from the bottom on phones.
 
 Reminders have a title, an optional description that is shown in the
 notification, and a time. They can repeat weekly on chosen days and can be sent
@@ -165,6 +167,7 @@ quiet-calendar/
 │   ├── App.tsx                 # sidebar or tab bar, views, form, banner
 │   ├── Settings.tsx            # notifications, sync and backup cards
 │   ├── Icon.tsx                # line icons
+│   ├── Sheet.tsx               # the glass sheet for adding and editing
 │   ├── index.css               # all styles
 │   ├── useMediaQuery.ts        # phone or larger screen
 │   ├── nativeCopy.ts           # second copy of the data on Android

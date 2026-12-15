@@ -13,7 +13,7 @@ import { Icon, type IconName } from './Icon'
 import { Settings } from './Settings'
 import { usePhoneServer } from './sync/usePhoneServer'
 import { syncSummary, useSync } from './sync/useSync'
-import { PHONE_QUERY, useMediaQuery } from './useMediaQuery'
+import { Sheet } from './Sheet'
 
 type View = 'week' | 'list' | 'settings'
 
@@ -29,10 +29,12 @@ function App() {
   const [todayPresses, setTodayPresses] = useState(0)
   const calendar = useCalendarData()
   const [editing, setEditing] = useState<Editing | null>(null)
-  // On a phone the form stays folded away until it is needed.
-  const phone = useMediaQuery(PHONE_QUERY)
-  const [formOpen, setFormOpen] = useState(false)
-  const showForm = !phone || formOpen || editing !== null
+  // Adding and editing happen in a sheet over the calendar.
+  const [adding, setAdding] = useState(false)
+  const closeSheet = () => {
+    setAdding(false)
+    setEditing(null)
+  }
   const nativeNotifications = useNativeNotifications(
     calendar.reminders,
     calendar.blocks,
@@ -116,31 +118,39 @@ function App() {
                 ? 'All entries'
                 : 'Settings'}
           </h1>
-          {view === 'week' && (
-            <nav className="week-nav" aria-label="Week">
-              <button
-                className="icon-button"
-                aria-label="Previous week"
-                onClick={() => setWeekStart((w) => addDays(w, -7))}
-              >
-                <Icon name="left" />
+          {onCalendar && (
+            <div className="page-actions">
+              {view === 'week' && (
+                <nav className="week-nav" aria-label="Week">
+                  <button
+                    className="icon-button"
+                    aria-label="Previous week"
+                    onClick={() => setWeekStart((w) => addDays(w, -7))}
+                  >
+                    <Icon name="left" />
+                  </button>
+                  <button
+                    onClick={() => {
+                      setWeekStart(startOfWeek(new Date()))
+                      setTodayPresses((n) => n + 1)
+                    }}
+                  >
+                    Today
+                  </button>
+                  <button
+                    className="icon-button"
+                    aria-label="Next week"
+                    onClick={() => setWeekStart((w) => addDays(w, 7))}
+                  >
+                    <Icon name="right" />
+                  </button>
+                </nav>
+              )}
+              <button className="primary" onClick={() => setAdding(true)}>
+                <Icon name="plus" />
+                New
               </button>
-              <button
-                onClick={() => {
-                  setWeekStart(startOfWeek(new Date()))
-                  setTodayPresses((n) => n + 1)
-                }}
-              >
-                Today
-              </button>
-              <button
-                className="icon-button"
-                aria-label="Next week"
-                onClick={() => setWeekStart((w) => addDays(w, 7))}
-              >
-                <Icon name="right" />
-              </button>
-            </nav>
+            </div>
           )}
         </header>
 
@@ -166,29 +176,28 @@ function App() {
           />
         ) : null}
 
-        {onCalendar &&
-          (showForm ? (
-            <EntryForm
-              key={editing ? editing.entry.id : 'new'}
-              editing={editing}
-              onAddReminder={(r) => {
-                calendar.addReminder(r)
-                setFormOpen(false)
-              }}
-              onAddBlock={(b) => {
-                calendar.addBlock(b)
-                setFormOpen(false)
-              }}
-              onUpdateReminder={calendar.updateReminder}
-              onUpdateBlock={calendar.updateBlock}
-              onDoneEditing={() => setEditing(null)}
-              onClose={phone ? () => setFormOpen(false) : undefined}
-            />
-          ) : (
-            <button className="new-entry" onClick={() => setFormOpen(true)}>
-              <Icon name="plus" /> New reminder or time block
-            </button>
-          ))}
+        <Sheet
+          open={adding || editing !== null}
+          onClose={closeSheet}
+          label={editing ? 'Edit entry' : 'New entry'}
+        >
+          <EntryForm
+            key={editing ? editing.entry.id : 'new'}
+            editing={editing}
+            onAddReminder={(r) => {
+              calendar.addReminder(r)
+              closeSheet()
+            }}
+            onAddBlock={(b) => {
+              calendar.addBlock(b)
+              closeSheet()
+            }}
+            onUpdateReminder={calendar.updateReminder}
+            onUpdateBlock={calendar.updateBlock}
+            onDoneEditing={closeSheet}
+            onClose={closeSheet}
+          />
+        </Sheet>
 
         {view === 'week' && (
           <WeekView
