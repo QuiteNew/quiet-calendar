@@ -111,14 +111,178 @@ body::before {
   background: var(--background);
 }
 
-main {
-  max-width: 76rem;
+/* Shell: a glass sidebar beside the page, or a tab bar on phones. */
+
+.app {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 1.25rem;
+  max-width: 90rem;
   margin: 0 auto;
   /* The Android app draws under the status and navigation bars. */
   padding: max(1.25rem, env(safe-area-inset-top))
     max(1.25rem, env(safe-area-inset-right))
     max(1.25rem, env(safe-area-inset-bottom))
     max(1.25rem, env(safe-area-inset-left));
+}
+
+main {
+  min-width: 0;
+}
+
+.app-nav {
+  position: sticky;
+  top: max(1.25rem, env(safe-area-inset-top));
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-height: calc(100vh - 2.5rem);
+  box-sizing: border-box;
+  padding: 1.1rem 0.8rem;
+  border-radius: var(--radius-lg);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.4rem;
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+
+.brand img {
+  border-radius: 9px;
+  box-shadow: 0 4px 12px var(--shadow);
+}
+
+.app-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.95rem;
+  color: var(--muted);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.nav-item:hover {
+  color: var(--text);
+  background: var(--today-bg);
+}
+
+.nav-item[aria-current='page'] {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--selected);
+  box-shadow: 0 4px 14px var(--shadow);
+}
+
+.sync-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: transparent;
+  justify-content: flex-start;
+}
+
+.sync-chip.problem {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.icon {
+  width: 1.25em;
+  height: 1.25em;
+  flex-shrink: 0;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.4rem 0 1.25rem;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.week-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+}
+
+/* Settings */
+
+/* Cards flow into columns, so a short card doesn't leave a gap. */
+.settings {
+  columns: 22rem;
+  column-gap: 1rem;
+}
+
+.card {
+  break-inside: avoid;
+  margin-bottom: 1rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--radius-lg);
+  font-size: 0.92rem;
+  animation: rise var(--slow) var(--spring) backwards;
+}
+
+.card:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.card:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.card h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.card p {
+  margin: 0 0 0.75rem;
+}
+
+.card-note {
+  color: var(--muted);
 }
 
 ::selection {
@@ -131,11 +295,11 @@ main {
 }
 
 /* Glass: every panel shares this surface. */
+.app-nav,
+.card,
 .week,
 .entry-form,
 .list-view ul,
-.sync-panel,
-.backup-panel,
 .due-banner li {
   background: var(--glass);
   -webkit-backdrop-filter: var(--blur);
@@ -219,65 +383,6 @@ input[type='radio'] {
 
 input::placeholder {
   color: var(--muted);
-}
-
-/* Toolbar */
-
-.toolbar {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1rem;
-  margin-bottom: 1.25rem;
-}
-
-.toolbar h1 {
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin: 0;
-}
-
-.toolbar nav {
-  display: flex;
-  gap: 0.35rem;
-}
-
-.range {
-  color: var(--muted);
-  font-weight: 500;
-}
-
-.view-switch {
-  display: flex;
-  padding: 3px;
-  gap: 2px;
-  border-radius: 999px;
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
-}
-
-.view-switch button {
-  border: none;
-  background: transparent;
-  box-shadow: none;
-  padding: 0.3rem 0.9rem;
-}
-
-.view-switch button[aria-pressed='true'] {
-  background: var(--selected);
-  box-shadow: 0 2px 8px var(--shadow);
-  font-weight: 600;
-}
-
-.toolbar-end {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
 }
 
 .notif-status {
@@ -515,6 +620,10 @@ input::placeholder {
 }
 
 .new-entry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   width: 100%;
   margin-bottom: 1rem;
   padding: 0.75rem;
@@ -651,49 +760,19 @@ input::placeholder {
   margin-bottom: 0.5rem;
 }
 
-/* Sync and backup panels */
+/* Sync and backup settings */
 
-.sync,
-.backup {
-  position: relative;
+.backup-settings .sync-actions + p {
+  margin: 0.75rem 0 0;
 }
 
-.sync-button.problem {
-  border-color: var(--danger);
-  color: var(--danger);
-}
-
-.sync-panel,
-.backup-panel {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 0.5rem);
-  z-index: 10;
-  width: 21rem;
-  padding: 1rem;
-  border-radius: var(--radius-lg);
-  background: var(--glass-strong);
-  font-size: 0.9rem;
-  transform-origin: top right;
-  animation: pop var(--slow) var(--spring);
-}
-
-.sync-panel p,
-.backup-panel p {
-  margin: 0 0 0.7rem;
-}
-
-.backup-panel .sync-actions + p {
-  margin: 0.7rem 0 0;
-}
-
-.sync-panel form {
+.sync-settings form {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
 }
 
-.sync-panel label {
+.sync-settings label {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -701,7 +780,7 @@ input::placeholder {
   color: var(--muted);
 }
 
-.sync-panel .sync-or {
+.sync-settings .sync-or {
   margin: 0.4rem 0 0;
   color: var(--muted);
 }
@@ -833,42 +912,54 @@ input::placeholder {
     box-shadow: 0 2px 8px var(--shadow);
   }
 
-  .toolbar {
-    gap: 0.5rem;
+  /* The sidebar becomes a tab bar along the bottom. */
+  .app {
+    display: block;
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
 
-  .toolbar h1 {
+  .app-nav {
+    position: fixed;
+    z-index: 20;
+    top: auto;
+    left: max(0.75rem, env(safe-area-inset-left));
+    right: max(0.75rem, env(safe-area-inset-right));
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    min-height: 0;
+    padding: 0.35rem;
+    border-radius: 999px;
+    background: var(--glass-strong);
+  }
+
+  .brand,
+  .sync-chip {
+    display: none;
+  }
+
+  .app-nav ul {
+    flex-direction: row;
+  }
+
+  .app-nav li {
     flex: 1;
-    font-size: 1.3rem;
   }
 
-  .toolbar nav {
-    order: 1;
+  .nav-item {
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.4rem 0;
+    border-radius: 999px;
+    font-size: 0.72rem;
   }
 
-  .range {
-    order: 2;
-    font-size: 0.9rem;
+  .nav-item .icon {
+    width: 1.5rem;
+    height: 1.5rem;
   }
 
-  .toolbar-end {
-    order: 3;
-    width: 100%;
-    margin-left: 0;
-    justify-content: space-between;
-  }
-
-  /* Open the sync and backup panels across the whole width, under the toolbar. */
-  .sync,
-  .backup {
-    position: static;
-  }
-
-  .sync-panel,
-  .backup-panel {
-    left: 0;
-    right: 0;
-    width: auto;
-    transform-origin: top center;
+  .page-header h1 {
+    font-size: 1.35rem;
   }
 }

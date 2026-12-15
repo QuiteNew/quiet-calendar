@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { formatTime } from '../calendar/dates'
 import type { CalendarData } from '../calendar/types'
 import {
   SyncError,
@@ -153,5 +154,21 @@ export function useSync(
     connect,
     disconnect,
     syncNow,
+  }
+}
+
+/** A few words on how syncing is going, for the sidebar. */
+export function syncSummary(status: SyncStatus, pending: number) {
+  switch (status.state) {
+    case 'off':
+      return 'Sync off'
+    case 'syncing':
+      return 'Syncing…'
+    case 'error':
+      return 'Sync problem'
+    case 'ok':
+      return pending > 0
+        ? `${pending} change${pending === 1 ? '' : 's'} waiting`
+        : `Synced ${formatTime(new Date(status.at))}`
   }
 }

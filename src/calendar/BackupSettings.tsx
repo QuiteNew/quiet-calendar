@@ -36,15 +36,14 @@ async function saveBackup(data: CalendarData) {
 
 const plural = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`
 
-/** A toolbar button with a panel to export the calendar to a file and import it back. */
-export function BackupPanel({
+/** Export the calendar to a file and import it back. */
+export function BackupSettings({
   data,
   updateAll,
 }: {
   data: CalendarData
   updateAll: (change: (d: CalendarData) => CalendarData) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
@@ -83,36 +82,29 @@ export function BackupPanel({
   }
 
   return (
-    <div className="backup">
-      <button aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        Backup
-      </button>
-      {open && (
-        <div className="backup-panel">
-          <p>
-            Save every reminder and time block to a file, or bring them back
-            from one. Importing adds what is missing and keeps everything else.
-          </p>
-          <div className="sync-actions">
-            <button onClick={handleExport}>Export to file</button>
-            <button onClick={() => fileInput.current?.click()}>
-              Import from file
-            </button>
-          </div>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".json,application/json"
-            hidden
-            onChange={handleImport}
-          />
-          {message && <p role="status">{message}</p>}
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
-        </div>
+    <div className="backup-settings">
+      <p>
+        Save every reminder and time block to a file, or bring them back from
+        one. Importing adds what is missing and keeps everything else.
+      </p>
+      <div className="sync-actions">
+        <button onClick={handleExport}>Export to file</button>
+        <button onClick={() => fileInput.current?.click()}>
+          Import from file
+        </button>
+      </div>
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={handleImport}
+      />
+      {message && <p role="status">{message}</p>}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
       )}
     </div>
   )

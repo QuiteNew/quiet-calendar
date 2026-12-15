@@ -6,6 +6,11 @@ your own devices through a small server that you run yourself.
 
 ## Features
 
+The app is drawn in frosted glass over a dark green gradient in dark mode and
+a pale green one in light mode, following the system setting. A sidebar on
+larger screens, or a tab bar along the bottom on phones, switches between the
+week, the list and Settings, where notifications, sync and backups live.
+
 Reminders have a title, an optional description that is shown in the
 notification, and a time. They can repeat weekly on chosen days and can be sent
 again every few minutes, a set number of times. Time blocks reserve a stretch of
@@ -29,7 +34,7 @@ Entries are saved in the browser. When sync is turned on, every change is also
 sent to your server and the other devices pick it up within half a minute. If
 the same entry was edited on two devices, the newer edit wins.
 
-The **Backup** button saves every reminder and time block to a file and brings
+**Backup** in Settings saves every reminder and time block to a file and brings
 them back from one. Importing adds what is missing, including entries deleted
 since the backup was made, and replaces an entry only when the file has a newer
 version, so it never throws anything away.
@@ -47,7 +52,7 @@ npm run build            # builds the web app into dist/
 npm run server           # starts the server on http://localhost:8787
 ```
 
-Open the address in a browser, click **Sync off** in the toolbar and enter the
+Open the address in a browser, open **Settings** and enter the
 token from `.env`. Do the same on every device you want to keep in step. The
 token is the only password, so keep it long and private, and put the server
 behind HTTPS when it is reachable from the internet.
@@ -87,7 +92,7 @@ server is optional.
 ### The phone as the server
 
 The phone can also be the sync server for your other devices, with no computer
-running anything. Open **Sync off** and tap **Use this phone as the server**.
+running anything. Open **Settings** and tap **Use this phone as the server**.
 The app makes a random token, starts a small server inside the app and shows
 the phone's address on the Wi-Fi, such as `http://192.168.1.20:8787`, along
 with the token. On a laptop, open that address in a browser to get the app
@@ -114,8 +119,8 @@ cd android
 
 The app ends up in `android/app/build/outputs/apk/debug/app-debug.apk`. Copy it
 to the phone and open it to install, or install it over USB with
-`adb install app-debug.apk`. On first start, tap **Turn on notifications**,
-then **Sync off**, and enter your server's address and token. A server on your
+`adb install app-debug.apk`. On first start, open **Settings**, tap **Turn on
+notifications** and enter your server's address and token. A server on your
 home network can use a plain http address such as `http://192.168.1.20:8787`;
 a server reachable from the internet should use https. On Android 17 and newer
 the app also asks to find and connect to nearby devices: that is Android's
@@ -157,7 +162,9 @@ quiet-calendar/
 │   └── sw.js                   # service worker, shows pushed alerts
 ├── src/                        # the web app
 │   ├── main.tsx                # React entry point
-│   ├── App.tsx                 # toolbar, views, form, banner, sync
+│   ├── App.tsx                 # sidebar or tab bar, views, form, banner
+│   ├── Settings.tsx            # notifications, sync and backup cards
+│   ├── Icon.tsx                # line icons
 │   ├── index.css               # all styles
 │   ├── useMediaQuery.ts        # phone or larger screen
 │   ├── nativeCopy.ts           # second copy of the data on Android
@@ -168,7 +175,7 @@ quiet-calendar/
 │   │   ├── dates.ts            # date helpers (week start, formatting)
 │   │   ├── recurrence.ts       # when repeating reminders go off
 │   │   ├── backup.ts           # backup file: make, read, import
-│   │   ├── BackupPanel.tsx     # export and import buttons
+│   │   ├── BackupSettings.tsx  # export and import buttons
 │   │   ├── EntryForm.tsx       # form to add and edit entries
 │   │   ├── WeekView.tsx        # the week grid
 │   │   └── ListView.tsx        # every entry in a searchable list
@@ -185,7 +192,7 @@ quiet-calendar/
 │       ├── api.ts              # talks to the server, stores the token
 │       ├── useSync.ts          # when to sync and the sync status
 │       ├── usePhoneServer.ts   # runs the phone's server while in use
-│       └── SyncPanel.tsx       # the sync button and its settings
+│       └── SyncSettings.tsx    # connect, phone server, turn off
 ├── android/                    # the Android app (Capacitor project)
 │   └── app/src/main/java/app/quietcalendar/server/
 │       ├── SyncStore.java      # the phone server's SQLite storage

@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { BackupPanel } from './calendar/BackupPanel'
 import { EntryForm, type Editing } from './calendar/EntryForm'
 import { ListView } from './calendar/ListView'
 import { WeekView } from './calendar/WeekView'
@@ -7,16 +6,22 @@ import { addDays, startOfWeek } from './calendar/dates'
 import type { Reminder, TimeBlock } from './calendar/types'
 import { useCalendarData } from './calendar/useCalendarData'
 import { DueBanner } from './notifications/DueBanner'
-import { NotificationToggle } from './notifications/NotificationToggle'
 import { useNativeNotifications } from './notifications/useNativeNotifications'
 import { usePushSubscription } from './notifications/usePushSubscription'
 import { useReminderNotifications } from './notifications/useReminderNotifications'
-import { SyncPanel } from './sync/SyncPanel'
+import { Icon, type IconName } from './Icon'
+import { Settings } from './Settings'
 import { usePhoneServer } from './sync/usePhoneServer'
-import { useSync } from './sync/useSync'
+import { syncSummary, useSync } from './sync/useSync'
 import { PHONE_QUERY, useMediaQuery } from './useMediaQuery'
 
-type View = 'week' | 'list'
+type View = 'week' | 'list' | 'settings'
+
+const VIEWS: { view: View; label: string; icon: IconName }[] = [
+  { view: 'week', label: 'Week', icon: 'week' },
+  { view: 'list', label: 'List', icon: 'list' },
+  { view: 'settings', label: 'Settings', icon: 'settings' },
+]
 
 function App() {
   const [view, setView] = useState<View>('week')
@@ -67,29 +72,58 @@ function App() {
     onEditBlock: (entry: TimeBlock) => setEditing({ kind: 'block', entry }),
   }
 
+  const onCalendar = view !== 'settings'
+
   return (
-    <main>
-      <header className="toolbar">
-        <h1>Quiet Calendar</h1>
-        <div className="view-switch" role="group" aria-label="View">
-          <button
-            aria-pressed={view === 'week'}
-            onClick={() => setView('week')}
-          >
-            Week
-          </button>
-          <button
-            aria-pressed={view === 'list'}
-            onClick={() => setView('list')}
-          >
-            List
-          </button>
+    <div className="app">
+      {/* A sidebar on larger screens, a tab bar at the bottom on phones. */}
+      <nav className="app-nav" aria-label="Main">
+        <div className="brand">
+          <img src="/favicon.svg" alt="" width="32" height="32" />
+          <span>Quiet Calendar</span>
         </div>
-        {view === 'week' && (
-          <>
-            <nav>
-              <button onClick={() => setWeekStart((w) => addDays(w, -7))}>
-                ‹ Previous
+        <ul>
+          {VIEWS.map((v) => (
+            <li key={v.view}>
+              <button
+                className="nav-item"
+                aria-current={view === v.view ? 'page' : undefined}
+                onClick={() => setView(v.view)}
+              >
+                <Icon name={v.icon} />
+                <span>{v.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button
+          className={
+            sync.status.state === 'error' ? 'sync-chip problem' : 'sync-chip'
+          }
+          onClick={() => setView('settings')}
+        >
+          <Icon name="sync" />
+          {syncSummary(sync.status, sync.pending)}
+        </button>
+      </nav>
+
+      <main>
+        <header className="page-header">
+          <h1>
+            {view === 'week'
+              ? range
+              : view === 'list'
+                ? 'All entries'
+                : 'Settings'}
+          </h1>
+          {view === 'week' && (
+            <nav className="week-nav" aria-label="Week">
+              <button
+                className="icon-button"
+                aria-label="Previous week"
+                onClick={() => setWeekStart((w) => addDays(w, -7))}
+              >
+                <Icon name="left" />
               </button>
               <button
                 onClick={() => {
@@ -99,68 +133,73 @@ function App() {
               >
                 Today
               </button>
-              <button onClick={() => setWeekStart((w) => addDays(w, 7))}>
-                Next ›
+              <button
+                className="icon-button"
+                aria-label="Next week"
+                onClick={() => setWeekStart((w) => addDays(w, 7))}
+              >
+                <Icon name="right" />
               </button>
             </nav>
-            <span className="range">{range}</span>
-          </>
-        )}
-        <div className="toolbar-end">
-          <BackupPanel data={calendar.data} updateAll={calendar.updateAll} />
-          <SyncPanel
-            status={sync.status}
-            pending={sync.pending}
-            serverUrl={sync.serverUrl}
-            onConnect={sync.connect}
-            onDisconnect={sync.disconnect}
-            onSyncNow={sync.syncNow}
-            phoneServer={phoneServer}
-          />
-          <NotificationToggle
-            onGranted={() => {
-              nativeNotifications.rescheduleNow()
-              push.refresh()
+          )}
+        </header>
+
+        <DueBanner due={notifications.due} onDismiss={notifications.dismiss} />
+
+        {view === 'settings' ? (
+          <Settings
+            notifications={{
+              onGranted: () => {
+                nativeNotifications.rescheduleNow()
+                push.refresh()
+              },
             }}
+            sync={{
+              status: sync.status,
+              serverUrl: sync.serverUrl,
+              onConnect: sync.connect,
+              onDisconnect: sync.disconnect,
+              onSyncNow: sync.syncNow,
+              phoneServer,
+            }}
+            backup={{ data: calendar.data, updateAll: calendar.updateAll }}
           />
-        </div>
-      </header>
+        ) : null}
 
-      <DueBanner due={notifications.due} onDismiss={notifications.dismiss} />
+        {onCalendar &&
+          (showForm ? (
+            <EntryForm
+              key={editing ? editing.entry.id : 'new'}
+              editing={editing}
+              onAddReminder={(r) => {
+                calendar.addReminder(r)
+                setFormOpen(false)
+              }}
+              onAddBlock={(b) => {
+                calendar.addBlock(b)
+                setFormOpen(false)
+              }}
+              onUpdateReminder={calendar.updateReminder}
+              onUpdateBlock={calendar.updateBlock}
+              onDoneEditing={() => setEditing(null)}
+              onClose={phone ? () => setFormOpen(false) : undefined}
+            />
+          ) : (
+            <button className="new-entry" onClick={() => setFormOpen(true)}>
+              <Icon name="plus" /> New reminder or time block
+            </button>
+          ))}
 
-      {showForm ? (
-        <EntryForm
-          key={editing ? editing.entry.id : 'new'}
-          editing={editing}
-          onAddReminder={(r) => {
-            calendar.addReminder(r)
-            setFormOpen(false)
-          }}
-          onAddBlock={(b) => {
-            calendar.addBlock(b)
-            setFormOpen(false)
-          }}
-          onUpdateReminder={calendar.updateReminder}
-          onUpdateBlock={calendar.updateBlock}
-          onDoneEditing={() => setEditing(null)}
-          onClose={phone ? () => setFormOpen(false) : undefined}
-        />
-      ) : (
-        <button className="new-entry" onClick={() => setFormOpen(true)}>
-          + New reminder or time block
-        </button>
-      )}
-
-      {view === 'week' ? (
-        <WeekView
-          weekStart={weekStart}
-          todayPresses={todayPresses}
-          {...entryActions}
-        />
-      ) : (
-        <ListView {...entryActions} />
-      )}
-    </main>
+        {view === 'week' && (
+          <WeekView
+            weekStart={weekStart}
+            todayPresses={todayPresses}
+            {...entryActions}
+          />
+        )}
+        {view === 'list' && <ListView {...entryActions} />}
+      </main>
+    </div>
   )
 }
 
