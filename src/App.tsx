@@ -12,6 +12,7 @@ import { useNativeNotifications } from './notifications/useNativeNotifications'
 import { usePushSubscription } from './notifications/usePushSubscription'
 import { useReminderNotifications } from './notifications/useReminderNotifications'
 import { SyncPanel } from './sync/SyncPanel'
+import { usePhoneServer } from './sync/usePhoneServer'
 import { useSync } from './sync/useSync'
 import { PHONE_QUERY, useMediaQuery } from './useMediaQuery'
 
@@ -33,6 +34,7 @@ function App() {
   )
   const sync = useSync(calendar.data, calendar.updateAll)
   const push = usePushSubscription(sync.serverUrl, sync.token)
+  const phoneServer = usePhoneServer(sync.serverUrl, sync.token)
   const notifications = useReminderNotifications(
     calendar.reminders,
     calendar.blocks,
@@ -113,6 +115,7 @@ function App() {
             onConnect={sync.connect}
             onDisconnect={sync.disconnect}
             onSyncNow={sync.syncNow}
+            phoneServer={phoneServer}
           />
           <NotificationToggle
             onGranted={() => {

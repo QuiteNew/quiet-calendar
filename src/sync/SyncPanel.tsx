@@ -1,6 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { formatTime } from '../calendar/dates'
 import { cleanServerUrl, needsServerUrl } from './api'
+import {
+  PHONE_SERVER_URL,
+  canRunPhoneServer,
+  newToken,
+  type usePhoneServer,
+} from './usePhoneServer'
 import type { SyncStatus } from './useSync'
 
 interface Props {
@@ -10,6 +16,7 @@ interface Props {
   onConnect: (serverUrl: string, token: string) => void
   onDisconnect: () => void
   onSyncNow: () => void
+  phoneServer: ReturnType<typeof usePhoneServer>
 }
 
 function summary(status: SyncStatus, pending: number) {
@@ -35,6 +42,7 @@ export function SyncPanel({
   onConnect,
   onDisconnect,
   onSyncNow,
+  phoneServer,
 }: Props) {
   const [open, setOpen] = useState(false)
   const [token, setToken] = useState('')
@@ -104,6 +112,20 @@ export function SyncPanel({
                 </p>
               )}
               <button type="submit">Connect</button>
+              {canRunPhoneServer && (
+                <>
+                  <p className="sync-or">
+                    Or let this phone be the server, so your other devices on
+                    the same Wi-Fi sync with it.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onConnect(PHONE_SERVER_URL, newToken())}
+                  >
+                    Use this phone as the server
+                  </button>
+                </>
+              )}
             </form>
           ) : (
             <>
@@ -112,13 +134,17 @@ export function SyncPanel({
                   {status.message}
                 </p>
               )}
-              <p>
-                {status.state === 'ok'
-                  ? `Last synced at ${formatTime(new Date(status.at))}${serverUrl ? ` with ${serverUrl}` : ''}.`
-                  : status.state === 'syncing'
-                    ? 'Syncing now.'
-                    : 'Will try again in a moment.'}
-              </p>
+              {phoneServer.on ? (
+                <PhoneServerInfo phoneServer={phoneServer} />
+              ) : (
+                <p>
+                  {status.state === 'ok'
+                    ? `Last synced at ${formatTime(new Date(status.at))}${serverUrl ? ` with ${serverUrl}` : ''}.`
+                    : status.state === 'syncing'
+                      ? 'Syncing now.'
+                      : 'Will try again in a moment.'}
+                </p>
+              )}
               <div className="sync-actions">
                 <button onClick={onSyncNow}>Sync now</button>
                 <button
@@ -135,5 +161,43 @@ export function SyncPanel({
         </div>
       )}
     </div>
+  )
+}
+
+/** What other devices need to sync with this phone. */
+function PhoneServerInfo({
+  phoneServer,
+}: {
+  phoneServer: ReturnType<typeof usePhoneServer>
+}) {
+  const { status, token } = phoneServer
+  if (!status) return <p>Starting the server on this phone…</p>
+  if (!status.running) {
+    return (
+      <p className="form-error" role="alert">
+        The server on this phone isn't running. {status.error ?? ''}
+      </p>
+    )
+  }
+  return (
+    <>
+      <p>
+        This phone is the server. On your other devices, turn on sync and enter:
+      </p>
+      <dl className="phone-server">
+        <dt>Server address</dt>
+        {status.addresses.length > 0 ? (
+          status.addresses.map((a) => (
+            <dd key={a}>
+              http://{a}:{status.port}
+            </dd>
+          ))
+        ) : (
+          <dd>Connect the phone to Wi-Fi to see it.</dd>
+        )}
+        <dt>Token</dt>
+        <dd>{token}</dd>
+      </dl>
+    </>
   )
 }

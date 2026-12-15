@@ -456,6 +456,26 @@ button {
   font: inherit;
 }
 
+.sync-panel .sync-or {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+}
+
+.phone-server {
+  margin: 0 0 0.6rem;
+}
+
+.phone-server dt {
+  color: var(--muted);
+}
+
+.phone-server dd {
+  margin: 0 0 0.4rem;
+  font-family: ui-monospace, monospace;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
 .sync-actions {
   display: flex;
   gap: 0.5rem;

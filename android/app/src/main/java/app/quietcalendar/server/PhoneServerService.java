@@ -25,6 +25,7 @@ public class PhoneServerService extends Service {
     private static final String CHANNEL = "phone-server";
 
     private static volatile HttpServer server;
+    private static volatile String serverToken;
     private static volatile String lastError;
 
     static boolean isRunning() {
@@ -47,9 +48,15 @@ public class PhoneServerService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        // A new token means a fresh start with it.
+        if (server != null && !token.equals(serverToken)) {
+            server.stop();
+            server = null;
+        }
         if (server == null) {
             try {
                 server = new HttpServer(PORT, new SyncStore(this), token);
+                serverToken = token;
                 lastError = null;
             } catch (Exception e) {
                 Log.e("PhoneServer", "Couldn't start the server", e);
