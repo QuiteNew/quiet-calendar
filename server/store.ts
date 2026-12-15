@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
+import type { PushSubscriptionData } from './push.ts'
 
 export type EntryKind = 'reminder' | 'block'
 
@@ -18,6 +19,14 @@ export interface Store {
   apply(changes: Change[]): void
   /** Everything changed after `seq`, and the latest `seq` to ask from next time. */
   changesSince(seq: number): { seq: number; changes: Change[] }
+  /** A stored server setting, such as the push keys. */
+  getSetting(key: string): string | undefined
+  setSetting(key: string, value: string): void
+  /** Browsers that want push notifications. */
+  subscriptions(): PushSubscriptionData[]
+  /** Saves a subscription, replacing one with the same endpoint. */
+  addSubscription(subscription: PushSubscriptionData): void
+  removeSubscription(endpoint: string): void
   close(): void
 }
 
@@ -48,6 +57,15 @@ export function openStore(path: string): Store {
       seq INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS entries_seq ON entries (seq);
+    CREATE TABLE IF NOT EXISTS settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS push_subscriptions (
+      endpoint TEXT PRIMARY KEY,
+      p256dh TEXT NOT NULL,
+      auth TEXT NOT NULL
+    );
   `)
 
   const latestSeq = db.prepare(
@@ -66,6 +84,19 @@ export function openStore(path: string): Store {
   `)
   const since = db.prepare(
     'SELECT id, kind, data, updated_at, deleted, seq FROM entries WHERE seq > ? ORDER BY seq',
+  )
+  const getSetting = db.prepare('SELECT value FROM settings WHERE key = ?')
+  const setSetting = db.prepare(
+    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+  )
+  const allSubscriptions = db.prepare(
+    'SELECT endpoint, p256dh, auth FROM push_subscriptions',
+  )
+  const addSubscription = db.prepare(
+    'INSERT INTO push_subscriptions (endpoint, p256dh, auth) VALUES (?, ?, ?) ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth',
+  )
+  const removeSubscription = db.prepare(
+    'DELETE FROM push_subscriptions WHERE endpoint = ?',
   )
 
   const currentSeq = () => (latestSeq.get() as { seq: number }).seq
@@ -109,6 +140,32 @@ export function openStore(path: string): Store {
           deleted: r.deleted === 1,
         })),
       }
+    },
+
+    getSetting(key) {
+      const row = getSetting.get(key) as { value: string } | undefined
+      return row?.value
+    },
+
+    setSetting(key, value) {
+      setSetting.run(key, value)
+    },
+
+    subscriptions() {
+      const rows = allSubscriptions.all() as unknown as PushSubscriptionData[]
+      return rows.map(({ endpoint, p256dh, auth }) => ({
+        endpoint,
+        p256dh,
+        auth,
+      }))
+    },
+
+    addSubscription({ endpoint, p256dh, auth }) {
+      addSubscription.run(endpoint, p256dh, auth)
+    },
+
+    removeSubscription(endpoint) {
+      removeSubscription.run(endpoint)
     },
 
     close() {

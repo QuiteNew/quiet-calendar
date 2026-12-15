@@ -81,3 +81,17 @@ test('an older edit cannot bring back a deleted entry', () => {
   store.apply([reminder('a', 'Tea', 3)])
   assert.equal(store.changesSince(0).changes[0].deleted, true)
 })
+
+test('push subscriptions are kept once per endpoint and can be removed', () => {
+  const store = openStore(':memory:')
+  const sub = {
+    endpoint: 'https://push.example.com/a',
+    p256dh: 'k1',
+    auth: 'a1',
+  }
+  store.addSubscription(sub)
+  store.addSubscription({ ...sub, p256dh: 'k2' })
+  assert.deepEqual(store.subscriptions(), [{ ...sub, p256dh: 'k2' }])
+  store.removeSubscription(sub.endpoint)
+  assert.deepEqual(store.subscriptions(), [])
+})

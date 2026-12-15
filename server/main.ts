@@ -6,9 +6,10 @@ import {
   type ServerResponse,
 } from 'node:http'
 import { dirname } from 'node:path'
+import { createVapidKeys, type VapidKeys } from './push.ts'
 import { createStaticHandler } from './static.ts'
 import { openStore } from './store.ts'
-import { parseSyncRequest } from './validate.ts'
+import { parsePushSubscription, parseSyncRequest } from './validate.ts'
 
 const PORT = Number(process.env.PORT ?? 8787)
 const TOKEN = process.env.QC_TOKEN ?? ''
@@ -26,6 +27,16 @@ if (TOKEN.length < 16) {
 mkdirSync(dirname(DB_PATH), { recursive: true })
 const store = openStore(DB_PATH)
 const serveWebApp = createStaticHandler(WEB_ROOT)
+
+/** Made on the first start and kept, since browsers subscribe with them. */
+function loadVapidKeys(): VapidKeys {
+  const saved = store.getSetting('vapid')
+  if (saved) return JSON.parse(saved)
+  const keys = createVapidKeys()
+  store.setSetting('vapid', JSON.stringify(keys))
+  return keys
+}
+const vapidKeys = loadVapidKeys()
 
 const digest = (s: string) => createHash('sha256').update(s).digest()
 const tokenDigest = digest(TOKEN)
@@ -55,23 +66,60 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
-async function handleSync(req: IncomingMessage, res: ServerResponse) {
-  if (!isAuthorized(req)) return send(res, 401, { error: 'Wrong token.' })
+type Handler = (body: unknown, res: ServerResponse) => void
 
-  let body: unknown
-  try {
-    body = await readJson(req)
-  } catch (error) {
-    return error instanceof RangeError
-      ? send(res, 413, { error: 'Request is too large.' })
-      : send(res, 400, { error: 'Body is not valid JSON.' })
+/** Wraps a POST route that needs the token and a JSON body. */
+function authorizedPost(handle: Handler) {
+  return async (req: IncomingMessage, res: ServerResponse) => {
+    if (req.method !== 'POST') return send(res, 405, { error: 'Use POST.' })
+    if (!isAuthorized(req)) return send(res, 401, { error: 'Wrong token.' })
+
+    let body: unknown
+    try {
+      body = await readJson(req)
+    } catch (error) {
+      return error instanceof RangeError
+        ? send(res, 413, { error: 'Request is too large.' })
+        : send(res, 400, { error: 'Body is not valid JSON.' })
+    }
+    handle(body, res)
   }
+}
 
-  const request = parseSyncRequest(body)
-  if (typeof request === 'string') return send(res, 400, { error: request })
+const routes: Record<
+  string,
+  (req: IncomingMessage, res: ServerResponse) => Promise<void> | void
+> = {
+  '/api/health': (_req, res) => send(res, 200, { ok: true }),
 
-  store.apply(request.changes)
-  send(res, 200, store.changesSince(request.since))
+  '/api/sync': authorizedPost((body, res) => {
+    const request = parseSyncRequest(body)
+    if (typeof request === 'string') return send(res, 400, { error: request })
+    store.apply(request.changes)
+    send(res, 200, store.changesSince(request.since))
+  }),
+
+  // The public key browsers need to subscribe to push from this server.
+  '/api/push/key': (_req, res) =>
+    send(res, 200, { publicKey: vapidKeys.publicKey }),
+
+  '/api/push/subscribe': authorizedPost((body, res) => {
+    const subscription = parsePushSubscription(body)
+    if (typeof subscription === 'string') {
+      return send(res, 400, { error: subscription })
+    }
+    store.addSubscription(subscription)
+    send(res, 200, { ok: true })
+  }),
+
+  '/api/push/unsubscribe': authorizedPost((body, res) => {
+    const { endpoint } = (body ?? {}) as Record<string, unknown>
+    if (typeof endpoint !== 'string') {
+      return send(res, 400, { error: '"endpoint" is missing.' })
+    }
+    store.removeSubscription(endpoint)
+    send(res, 200, { ok: true })
+  }),
 }
 
 /**
@@ -93,10 +141,9 @@ const server = createServer((req, res) => {
     allowOtherOrigins(res)
     if (req.method === 'OPTIONS') return res.writeHead(204).end()
   }
-  if (pathname === '/api/health') return send(res, 200, { ok: true })
-  if (pathname === '/api/sync') {
-    if (req.method !== 'POST') return send(res, 405, { error: 'Use POST.' })
-    handleSync(req, res).catch((error) => {
+  const route = Object.hasOwn(routes, pathname) ? routes[pathname] : undefined
+  if (route) {
+    Promise.resolve(route(req, res)).catch((error) => {
       console.error(error)
       send(res, 500, { error: 'Something went wrong on the server.' })
     })

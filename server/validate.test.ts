@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { MAX_CHANGES, parseSyncRequest } from './validate.ts'
+import {
+  MAX_CHANGES,
+  parsePushSubscription,
+  parseSyncRequest,
+} from './validate.ts'
 
 const ok = {
   id: 'a',
@@ -41,4 +45,27 @@ test('rejects bad requests with a message', () => {
   for (const body of bad) {
     assert.equal(typeof parseSyncRequest(body), 'string', JSON.stringify(body))
   }
+})
+
+const subscription = {
+  endpoint: 'https://push.example.com/abc',
+  expirationTime: null,
+  keys: { p256dh: 'BKx-y_z', auth: 'q1w2' },
+}
+
+test('accepts a push subscription as the browser gives it', () => {
+  assert.deepEqual(parsePushSubscription(subscription), {
+    endpoint: 'https://push.example.com/abc',
+    p256dh: 'BKx-y_z',
+    auth: 'q1w2',
+  })
+})
+
+test('rejects a push subscription that is not https or lacks keys', () => {
+  const plainHttp = { ...subscription, endpoint: 'http://push.example.com/a' }
+  assert.equal(typeof parsePushSubscription(plainHttp), 'string')
+  assert.equal(
+    typeof parsePushSubscription({ ...subscription, keys: { auth: 'q1w2' } }),
+    'string',
+  )
 })

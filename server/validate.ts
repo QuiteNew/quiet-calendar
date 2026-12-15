@@ -1,3 +1,4 @@
+import type { PushSubscriptionData } from './push.ts'
 import type { Change } from './store.ts'
 
 export const MAX_CHANGES = 1000
@@ -41,4 +42,35 @@ function checkChange(c: unknown): string | null {
     return '"data" must be an object unless the entry was deleted.'
   }
   return null
+}
+
+const BASE64URL = /^[A-Za-z0-9_-]+$/
+
+/**
+ * Checks a push subscription as the browser's PushSubscription.toJSON() gives
+ * it. Returns the parts the server keeps, or an error message.
+ */
+export function parsePushSubscription(
+  body: unknown,
+): PushSubscriptionData | string {
+  if (typeof body !== 'object' || body === null)
+    return 'Expected a JSON object.'
+  const { endpoint, keys } = body as Record<string, unknown>
+  if (typeof endpoint !== 'string' || endpoint.length > 1000) {
+    return '"endpoint" must be an address.'
+  }
+  try {
+    if (new URL(endpoint).protocol !== 'https:') {
+      return '"endpoint" must be an https address.'
+    }
+  } catch {
+    return '"endpoint" must be an address.'
+  }
+  const { p256dh, auth } = (keys ?? {}) as Record<string, unknown>
+  for (const key of [p256dh, auth]) {
+    if (typeof key !== 'string' || key.length > 200 || !BASE64URL.test(key)) {
+      return '"keys" must hold "p256dh" and "auth" in base64url.'
+    }
+  }
+  return { endpoint, p256dh: p256dh as string, auth: auth as string }
 }
