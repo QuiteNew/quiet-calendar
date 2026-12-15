@@ -1,68 +1,294 @@
+/*
+ * Quiet Calendar's look: frosted glass panels over a soft gradient, light or
+ * dark with the system setting.
+ *
+ * Colours come from the palette variables below. Everything else is built
+ * from them, so a different palette only needs to change these few values.
+ */
 :root {
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
   color-scheme: light dark;
-  --border: #d8d8dc;
-  --muted: #6b6b75;
-  --accent: #3b6fd8;
-  --block-bg: rgba(59, 111, 216, 0.15);
-  --today-bg: rgba(59, 111, 216, 0.08);
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI',
+    Roboto, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+
+  /* Palette: dark green */
+  --tint-1: #2f8f5f;
+  --tint-2: #1d6b55;
+  --tint-3: #7cc29a;
+  --accent: #1f7a4d;
+  --accent-soft: rgba(31, 122, 77, 0.14);
+  --on-accent: #ffffff;
+
+  /* Light mode */
+  --base: #eef5f0;
+  --text: #0f241a;
+  --muted: rgba(15, 36, 26, 0.6);
+  --line: rgba(15, 36, 26, 0.1);
+  --glass: rgba(255, 255, 255, 0.55);
+  --glass-strong: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.8);
+  --glass-highlight: rgba(255, 255, 255, 0.9);
+  /* The chosen item in a group, like the current view or day. */
+  --selected: rgba(255, 255, 255, 0.95);
+  --shadow: rgba(20, 60, 40, 0.12);
+  --danger: #b3261e;
+  --now: #e0533d;
+  --background:
+    radial-gradient(60% 50% at 10% 0%, rgba(124, 194, 154, 0.45), transparent),
+    radial-gradient(50% 45% at 95% 20%, rgba(47, 143, 95, 0.25), transparent),
+    radial-gradient(60% 50% at 50% 100%, rgba(29, 107, 85, 0.2), transparent),
+    var(--base);
+
+  /* Shape and motion */
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 24px;
+  --blur: blur(24px) saturate(170%);
+  --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --fast: 160ms;
+  --slow: 320ms;
+
+  /* Kept for the components that use them. */
+  --border: var(--line);
+  --block-bg: var(--accent-soft);
+  --today-bg: rgba(255, 255, 255, 0.35);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --border: #34343c;
-    --muted: #9a9aa5;
-    --accent: #7aa2f7;
-    --block-bg: rgba(122, 162, 247, 0.2);
-    --today-bg: rgba(122, 162, 247, 0.1);
+    --accent: #5fd39a;
+    --accent-soft: rgba(95, 211, 154, 0.18);
+    --on-accent: #03140b;
+
+    --base: #04100a;
+    --text: #e9f5ee;
+    --muted: rgba(233, 245, 238, 0.62);
+    --line: rgba(255, 255, 255, 0.09);
+    --glass: rgba(255, 255, 255, 0.07);
+    --glass-strong: rgba(20, 44, 32, 0.82);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --glass-highlight: rgba(255, 255, 255, 0.22);
+    --selected: rgba(255, 255, 255, 0.2);
+    --shadow: rgba(0, 0, 0, 0.45);
+    --danger: #ff8a80;
+    --now: #ff7a66;
+    --background:
+      radial-gradient(70% 55% at 15% 0%, rgba(47, 143, 95, 0.55), transparent),
+      radial-gradient(55% 50% at 100% 30%, rgba(29, 107, 85, 0.5), transparent),
+      radial-gradient(
+        70% 60% at 40% 110%,
+        rgba(124, 194, 154, 0.22),
+        transparent
+      ),
+      linear-gradient(160deg, #07170f, #0b2419 50%, #03100a);
+    --today-bg: rgba(255, 255, 255, 0.05);
   }
+}
+
+/* Base */
+
+html {
+  min-height: 100%;
+  background: var(--base);
 }
 
 body {
   margin: 0;
+  min-height: 100vh;
+  color: var(--text);
+}
+
+/* The gradient stays put while the page scrolls over it. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--background);
 }
 
 main {
-  max-width: 72rem;
+  max-width: 76rem;
   margin: 0 auto;
   /* The Android app draws under the status and navigation bars. */
-  padding: max(1rem, env(safe-area-inset-top))
-    max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
-    max(1rem, env(safe-area-inset-left));
+  padding: max(1.25rem, env(safe-area-inset-top))
+    max(1.25rem, env(safe-area-inset-right))
+    max(1.25rem, env(safe-area-inset-bottom))
+    max(1.25rem, env(safe-area-inset-left));
 }
+
+::selection {
+  background: var(--accent-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Glass: every panel shares this surface. */
+.week,
+.entry-form,
+.list-view ul,
+.sync-panel,
+.backup-panel,
+.due-banner li {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 12px 32px var(--shadow);
+}
+
+/* Controls */
 
 button {
   font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text);
+  padding: 0.45rem 0.95rem;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
   cursor: pointer;
+  transition:
+    transform var(--fast) var(--spring),
+    background var(--fast) var(--ease),
+    box-shadow var(--fast) var(--ease);
 }
+
+button:hover {
+  background: var(--glass-strong);
+}
+
+button:active {
+  transform: scale(0.96);
+}
+
+button[type='submit'] {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+button[type='submit']:hover {
+  background: var(--accent);
+  box-shadow: 0 6px 18px var(--accent-soft);
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--text);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--glass-strong);
+  transition:
+    border-color var(--fast) var(--ease),
+    box-shadow var(--fast) var(--ease);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+  width: 1.05rem;
+  height: 1.05rem;
+  padding: 0;
+}
+
+input::placeholder {
+  color: var(--muted);
+}
+
+/* Toolbar */
 
 .toolbar {
   position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
 }
 
 .toolbar h1 {
-  font-size: 1.4rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   margin: 0;
 }
 
 .toolbar nav {
   display: flex;
-  gap: 0.25rem;
+  gap: 0.35rem;
 }
 
 .range {
   color: var(--muted);
+  font-weight: 500;
 }
 
+.view-switch {
+  display: flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+
+.view-switch button {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  padding: 0.3rem 0.9rem;
+}
+
+.view-switch button[aria-pressed='true'] {
+  background: var(--selected);
+  box-shadow: 0 2px 8px var(--shadow);
+  font-weight: 600;
+}
+
+.toolbar-end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.notif-status {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* Week view */
+
 .week {
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 
@@ -73,13 +299,14 @@ button {
 }
 
 .week-header {
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 
 .day-name {
-  padding: 0.4rem;
+  padding: 0.6rem 0.4rem;
   text-align: center;
   font-weight: 600;
+  font-size: 0.9rem;
 }
 
 .day-name.today {
@@ -89,6 +316,7 @@ button {
 .week-body {
   max-height: 70vh;
   overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .hours,
@@ -98,15 +326,16 @@ button {
 
 .hour-label {
   position: absolute;
-  right: 0.4rem;
-  font-size: 0.75rem;
+  right: 0.5rem;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
   transform: translateY(-0.5em);
 }
 
 .day-column {
-  border-left: 1px solid var(--border);
-  background-image: linear-gradient(var(--border) 1px, transparent 1px);
+  border-left: 1px solid var(--line);
+  background-image: linear-gradient(var(--line) 1px, transparent 1px);
   background-size: 100% 48px;
 }
 
@@ -114,27 +343,42 @@ button {
 .reminder {
   box-sizing: border-box;
   position: absolute;
-  left: 2px;
-  right: 2px;
+  left: 3px;
+  right: 3px;
   display: flex;
   align-items: flex-start;
   gap: 0.25rem;
-  padding: 0 0.3rem;
-  font-size: 0.8rem;
-  border-radius: 4px;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
   overflow: hidden;
+  cursor: pointer;
+  transition:
+    transform var(--fast) var(--spring),
+    box-shadow var(--fast) var(--ease);
 }
 
 .block {
-  background: var(--block-bg);
-  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 3px 0 0 var(--accent);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
 }
 
 .reminder {
   z-index: 1;
-  background: Canvas;
-  border: 1px solid var(--accent);
   line-height: 1.4;
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 4px 12px var(--shadow);
+}
+
+.block:hover,
+.reminder:hover {
+  transform: scale(1.02);
+  z-index: 3;
 }
 
 .item-title {
@@ -147,6 +391,7 @@ button {
 .remove {
   border: none;
   background: none;
+  box-shadow: none;
   padding: 0;
   color: var(--muted);
   visibility: hidden;
@@ -158,11 +403,25 @@ button {
   visibility: visible;
 }
 
+.now-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  border-top: 2px solid var(--now);
+  box-shadow: 0 0 10px var(--now);
+  pointer-events: none;
+}
+
+/* Entry form */
+
 .entry-form {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  margin-bottom: 1rem;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-lg);
 }
 
 .form-row {
@@ -180,16 +439,15 @@ button {
 .entry-form label {
   display: flex;
   flex-direction: column;
-  font-size: 0.85rem;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 500;
   color: var(--muted);
-}
-
-.entry-form input {
-  font: inherit;
 }
 
 .entry-form fieldset {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
   border: none;
@@ -200,13 +458,19 @@ button {
 .entry-form fieldset legend {
   float: left;
   margin-right: 0.25rem;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 500;
   color: var(--muted);
 }
 
 .entry-form .days label {
   flex-direction: row;
   align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
   color: inherit;
 }
 
@@ -221,14 +485,24 @@ button {
 .entry-form .kind label {
   flex-direction: row;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.3rem;
+  font-size: 0.9rem;
   color: inherit;
+}
+
+.entry-form.editing {
+  border-color: var(--accent);
+}
+
+.editing-note {
+  margin: 0;
+  font-size: 0.9rem;
 }
 
 .form-error {
   width: 100%;
   margin: 0;
-  color: #c0392b;
+  color: var(--danger);
   font-size: 0.85rem;
 }
 
@@ -240,18 +514,22 @@ button {
   clip: rect(0 0 0 0);
 }
 
-.notif-status {
-  font-size: 0.85rem;
-  color: var(--muted);
+.new-entry {
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  font-weight: 600;
 }
+
+/* Alerts that went off */
 
 .due-banner {
   list-style: none;
-  margin: 0 0 1rem;
+  margin: 0 0 1.25rem;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 
 .due-banner li {
@@ -259,10 +537,13 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--accent);
-  border-radius: 6px;
-  background: var(--block-bg);
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius);
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    inset 0 1px 0 var(--glass-highlight),
+    0 12px 32px var(--shadow);
+  animation: rise var(--slow) var(--spring);
 }
 
 .due-body {
@@ -271,62 +552,26 @@ button {
   color: var(--muted);
 }
 
-.now-line {
-  position: absolute;
-  left: 0;
-  right: 0;
-  z-index: 2;
-  border-top: 2px solid #d9534f;
-  pointer-events: none;
-}
-
-.entry-form.editing {
-  padding: 0.75rem;
-  border: 1px solid var(--accent);
-  border-radius: 6px;
-}
-
-.editing-note {
-  margin: 0;
-  font-size: 0.9rem;
-}
-
-.block,
-.reminder {
-  cursor: pointer;
-}
-
-.block:focus-visible,
-.reminder:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.view-switch {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.view-switch button[aria-pressed='true'] {
-  font-weight: 600;
-  border-color: var(--accent);
-}
+/* List view */
 
 .list-view {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.25rem;
 }
 
 .list-search {
-  font: inherit;
-  padding: 0.35rem 0.5rem;
   max-width: 24rem;
+  border-radius: 999px;
+  padding: 0.55rem 1rem;
 }
 
 .list-view h2 {
-  font-size: 0.95rem;
-  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 0 0 0.5rem 0.25rem;
   color: var(--muted);
 }
 
@@ -334,14 +579,14 @@ button {
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
+  overflow: hidden;
 }
 
 .list-view li {
   display: flex;
   align-items: center;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 
 .list-view li:first-child {
@@ -354,15 +599,22 @@ button {
   grid-template-columns: 10rem 9rem 1fr;
   align-items: baseline;
   gap: 0.15rem 0.75rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.65rem 0.9rem;
   text-align: left;
   border: none;
+  border-radius: 0;
   background: none;
+  box-shadow: none;
   color: inherit;
+  font-weight: 400;
 }
 
 .list-open:hover {
   background: var(--today-bg);
+}
+
+.list-open:active {
+  transform: none;
 }
 
 .list-time {
@@ -385,8 +637,8 @@ button {
 }
 
 .list-remove {
-  margin-right: 0.5rem;
-  font-size: 0.85rem;
+  margin-right: 0.6rem;
+  font-size: 0.8rem;
 }
 
 .list-empty {
@@ -399,12 +651,7 @@ button {
   margin-bottom: 0.5rem;
 }
 
-.toolbar-end {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
+/* Sync and backup panels */
 
 .sync,
 .backup {
@@ -412,48 +659,46 @@ button {
 }
 
 .sync-button.problem {
-  border-color: #c0392b;
-  color: #c0392b;
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 .sync-panel,
 .backup-panel {
   position: absolute;
   right: 0;
-  top: calc(100% + 0.4rem);
+  top: calc(100% + 0.5rem);
   z-index: 10;
-  width: 20rem;
-  padding: 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: Canvas;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  width: 21rem;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--glass-strong);
   font-size: 0.9rem;
+  transform-origin: top right;
+  animation: pop var(--slow) var(--spring);
 }
 
 .sync-panel p,
 .backup-panel p {
-  margin: 0 0 0.6rem;
+  margin: 0 0 0.7rem;
 }
 
 .backup-panel .sync-actions + p {
-  margin: 0.6rem 0 0;
+  margin: 0.7rem 0 0;
 }
 
 .sync-panel form {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.6rem;
 }
 
 .sync-panel label {
   display: flex;
   flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8rem;
   color: var(--muted);
-}
-
-.sync-panel input {
-  font: inherit;
 }
 
 .sync-panel .sync-or {
@@ -462,27 +707,60 @@ button {
 }
 
 .phone-server {
-  margin: 0 0 0.6rem;
+  margin: 0 0 0.7rem;
 }
 
 .phone-server dt {
+  font-size: 0.8rem;
   color: var(--muted);
 }
 
 .phone-server dd {
-  margin: 0 0 0.4rem;
-  font-family: ui-monospace, monospace;
+  margin: 0 0 0.5rem;
+  font-family: ui-monospace, 'SF Mono', Consolas, monospace;
   user-select: all;
   overflow-wrap: anywhere;
 }
 
 .sync-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
+/* Motion */
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(-6px);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
 /* Phones */
+
 @media (max-width: 640px) {
+  main {
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+  }
+
   /* List rows: title on top, then time and type, then the description. */
   .list-open {
     grid-template-columns: auto 1fr;
@@ -522,7 +800,9 @@ button {
   .day-picker {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    border-bottom: 1px solid var(--border);
+    gap: 2px;
+    padding: 4px;
+    border-bottom: 1px solid var(--line);
   }
 
   .day-picker button {
@@ -531,14 +811,16 @@ button {
     align-items: center;
     padding: 0.35rem 0;
     border: none;
+    border-radius: var(--radius-sm);
     background: none;
+    box-shadow: none;
     color: inherit;
     font-weight: 600;
   }
 
   .day-picker button span {
-    font-size: 0.75rem;
-    font-weight: 400;
+    font-size: 0.72rem;
+    font-weight: 500;
     color: var(--muted);
   }
 
@@ -547,13 +829,8 @@ button {
   }
 
   .day-picker button[aria-pressed='true'] {
-    background: var(--block-bg);
-    box-shadow: inset 0 -3px 0 var(--accent);
-  }
-
-  main {
-    padding-left: max(0.75rem, env(safe-area-inset-left));
-    padding-right: max(0.75rem, env(safe-area-inset-right));
+    background: var(--selected);
+    box-shadow: 0 2px 8px var(--shadow);
   }
 
   .toolbar {
@@ -562,7 +839,7 @@ button {
 
   .toolbar h1 {
     flex: 1;
-    font-size: 1.2rem;
+    font-size: 1.3rem;
   }
 
   .toolbar nav {
@@ -592,12 +869,6 @@ button {
     left: 0;
     right: 0;
     width: auto;
+    transform-origin: top center;
   }
-}
-
-.new-entry {
-  width: 100%;
-  margin-bottom: 1rem;
-  padding: 0.6rem;
-  font-weight: 600;
 }
