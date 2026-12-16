@@ -35,7 +35,8 @@ The week view shows Monday to Sunday by hour. It opens at the current time,
 marks the current time with a line, and places overlapping time blocks side by
 side. The list view shows every entry in one place, with repeating reminders
 first, then upcoming entries by day and past ones folded away, and a search box
-for titles and descriptions. Clicking an entry in either view opens it for
+for titles and descriptions. Its rows look like the ones in Today, and
+entries from earlier today are dimmed. Clicking an entry in either view opens it for
 editing, and the edit sheet is also where it can be deleted. Times follow the
 device's own 12 or 24 hour setting.
 
@@ -204,6 +205,7 @@ quiet-calendar/
 │   │   ├── BackupSettings.tsx  # export and import buttons
 │   │   ├── EntryForm.tsx       # form to add and edit entries
 │   │   ├── TodayView.tsx       # now, next, and the rest of the day
+│   │   ├── AgendaRow.tsx       # one entry row, shared by Today and List
 │   │   ├── WeekView.tsx        # the week grid
 │   │   └── ListView.tsx        # every entry in a searchable list
 │   ├── notifications/

@@ -1,8 +1,7 @@
-import { Icon } from '../Icon'
 import { useNow } from '../useNow'
+import { AgendaRow } from './AgendaRow'
 import { addDays, formatTime } from './dates'
 import { formatDuration, isAhead, itemsOn, type DayItem } from './day'
-import { isRepeating } from './recurrence'
 import type { Reminder, TimeBlock } from './types'
 
 interface Props {
@@ -40,31 +39,14 @@ export function TodayView({
   const open = (item: DayItem) =>
     item.kind === 'block' ? onEditBlock(item.entry) : onEditReminder(item.entry)
 
-  function row(item: DayItem) {
-    const done = !isAhead(item, now)
-    return (
-      <li key={`${item.kind}-${item.entry.id}`}>
-        <button
-          className={done ? 'agenda-row done' : 'agenda-row'}
-          onClick={() => open(item)}
-        >
-          <span className="agenda-time">
-            {formatTime(item.at)}
-            {item.kind === 'block' && <small>{formatTime(item.end)}</small>}
-          </span>
-          <span className="agenda-mark" data-kind={item.kind} aria-hidden>
-            {item.kind === 'reminder' && (
-              <Icon name={isRepeating(item.entry) ? 'repeat' : 'bell'} />
-            )}
-          </span>
-          <span className="agenda-text">
-            <span className="agenda-title">{item.entry.title}</span>
-            {meta(item) && <span className="agenda-meta">{meta(item)}</span>}
-          </span>
-        </button>
-      </li>
-    )
-  }
+  const row = (item: DayItem) => (
+    <AgendaRow
+      key={`${item.kind}-${item.entry.id}`}
+      item={item}
+      done={!isAhead(item, now)}
+      onOpen={open}
+    />
+  )
 
   return (
     <div className="today">
@@ -133,15 +115,4 @@ export function TodayView({
       )}
     </div>
   )
-}
-
-/** The small line under a title: how long a block runs, or a repeat. */
-function meta(item: DayItem): string {
-  if (item.kind === 'block') {
-    const alert = item.entry.alertMinutesBefore
-    const length = formatDuration(minutesBetween(item.at, item.end))
-    return alert == null ? length : `${length}, alert ${alert} min before`
-  }
-  if (isRepeating(item.entry)) return 'Repeats weekly'
-  return item.entry.description ?? ''
 }

@@ -1,5 +1,5 @@
 import { DAY_MS, startOfDay } from './dates.ts'
-import { occurrenceOn } from './recurrence.ts'
+import { isRepeating, occurrenceOn } from './recurrence.ts'
 import type { Reminder, TimeBlock } from './types.ts'
 
 /** One thing on a given day: a reminder going off, or a block of time. */
@@ -43,4 +43,16 @@ export function formatDuration(minutes: number): string {
   const rest = m % 60
   if (h === 0) return `${rest} min`
   return rest === 0 ? `${h} h` : `${h} h ${rest} min`
+}
+
+/** The short line under a title: how long a block runs, or a description. */
+export function entryMeta(item: DayItem): string {
+  if (item.kind === 'block') {
+    const minutes = (item.end.getTime() - item.at.getTime()) / 60_000
+    const alert = item.entry.alertMinutesBefore
+    const length = formatDuration(minutes)
+    return alert == null ? length : `${length}, alert ${alert} min before`
+  }
+  if (isRepeating(item.entry)) return 'Repeats weekly'
+  return item.entry.description ?? ''
 }

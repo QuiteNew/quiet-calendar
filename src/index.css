@@ -308,7 +308,6 @@ button.primary {
 .agenda,
 .week,
 .sheet,
-.list-view ul,
 .due-banner li {
   background: var(--glass);
   -webkit-backdrop-filter: var(--blur);
@@ -1014,98 +1013,22 @@ input::placeholder {
 .list-view {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.5rem;
+  max-width: 44rem;
 }
 
 .list-search {
-  max-width: 24rem;
   border-radius: 999px;
   padding: 0.55rem 1rem;
 }
 
-.list-view h2 {
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin: 0 0 0.5rem 0.25rem;
-  color: var(--muted);
-}
-
-.list-view ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-
-.list-view li {
-  display: flex;
-  align-items: center;
-  border-top: 1px solid var(--line);
-}
-
-.list-view li:first-child {
-  border-top: none;
-}
-
-.list-open {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 10rem 9rem 1fr;
-  align-items: baseline;
-  gap: 0.15rem 0.75rem;
-  padding: 0.65rem 0.9rem;
-  text-align: left;
-  border: none;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  color: inherit;
-  font-weight: 400;
-}
-
-.list-open:hover {
-  background: var(--hover);
-}
-
-.list-open:active {
-  transform: none;
-}
-
-.list-time {
-  font-variant-numeric: tabular-nums;
-}
-
-.list-tag {
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-
-.list-title {
-  font-weight: 600;
-}
-
-.list-desc {
-  grid-column: 2 / -1;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.list-remove {
-  margin-right: 0.6rem;
-  font-size: 0.8rem;
-}
-
 .list-empty {
+  margin: 0;
   color: var(--muted);
 }
 
-.list-view details summary {
-  cursor: pointer;
-  color: var(--muted);
-  margin-bottom: 0.5rem;
+.earlier > section + section {
+  margin-top: 1.25rem;
 }
 
 /* Sync and backup settings */
@@ -1205,37 +1128,6 @@ input::placeholder {
   main {
     padding-left: max(0.75rem, env(safe-area-inset-left));
     padding-right: max(0.75rem, env(safe-area-inset-right));
-  }
-
-  /* List rows: title on top, then time and type, then the description. */
-  .list-open {
-    grid-template-columns: auto 1fr;
-    grid-template-areas:
-      'title title'
-      'time tag'
-      'desc desc';
-    min-width: 0;
-  }
-
-  .list-title {
-    grid-area: title;
-  }
-
-  .list-time {
-    grid-area: time;
-    font-size: 0.9rem;
-  }
-
-  .list-tag {
-    grid-area: tag;
-  }
-
-  .list-desc {
-    grid-area: desc;
-  }
-
-  .list-remove {
-    flex-shrink: 0;
   }
 
   .week.single-day .week-header,

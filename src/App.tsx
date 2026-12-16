@@ -59,22 +59,9 @@ function App() {
     year: 'numeric',
   })}`
 
-  // Shared by the week and list views.
-  const entryActions = {
-    reminders: calendar.reminders,
-    blocks: calendar.blocks,
-    onRemoveReminder: (id: string) => {
-      if (editing?.entry.id === id) setEditing(null)
-      calendar.removeReminder(id)
-    },
-    onRemoveBlock: (id: string) => {
-      if (editing?.entry.id === id) setEditing(null)
-      calendar.removeBlock(id)
-    },
-    onEditReminder: (entry: Reminder) =>
-      setEditing({ kind: 'reminder', entry }),
-    onEditBlock: (entry: TimeBlock) => setEditing({ kind: 'block', entry }),
-  }
+  const editReminder = (entry: Reminder) =>
+    setEditing({ kind: 'reminder', entry })
+  const editBlock = (entry: TimeBlock) => setEditing({ kind: 'block', entry })
 
   const onCalendar = view !== 'settings'
 
@@ -213,12 +200,14 @@ function App() {
             onDelete={() => {
               if (!editing) return
               const { kind, entry } = editing
-              if (kind === 'block') entryActions.onRemoveBlock(entry.id)
+              if (kind === 'block') calendar.removeBlock(entry.id)
               else if (
                 !entry.days?.length ||
                 confirm(`Delete every repeat of “${entry.title}”?`)
               )
-                entryActions.onRemoveReminder(entry.id)
+                calendar.removeReminder(entry.id)
+              else return
+              closeSheet()
             }}
             onClose={closeSheet}
           />
@@ -228,8 +217,8 @@ function App() {
           <TodayView
             reminders={calendar.reminders}
             blocks={calendar.blocks}
-            onEditReminder={entryActions.onEditReminder}
-            onEditBlock={entryActions.onEditBlock}
+            onEditReminder={editReminder}
+            onEditBlock={editBlock}
           />
         )}
         {view === 'week' && (
@@ -238,11 +227,18 @@ function App() {
             todayPresses={todayPresses}
             reminders={calendar.reminders}
             blocks={calendar.blocks}
-            onEditReminder={entryActions.onEditReminder}
-            onEditBlock={entryActions.onEditBlock}
+            onEditReminder={editReminder}
+            onEditBlock={editBlock}
           />
         )}
-        {view === 'list' && <ListView {...entryActions} />}
+        {view === 'list' && (
+          <ListView
+            reminders={calendar.reminders}
+            blocks={calendar.blocks}
+            onEditReminder={editReminder}
+            onEditBlock={editBlock}
+          />
+        )}
       </main>
     </div>
   )

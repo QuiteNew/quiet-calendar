@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { WEEKDAY_LABELS, formatTime, startOfDay } from './dates'
+import { AgendaRow } from './AgendaRow'
+import { addDays, isSameDay, startOfDay } from './dates'
+import { isAhead, type DayItem } from './day'
 import { isRepeating } from './recurrence'
 import type { Reminder, TimeBlock } from './types'
 
@@ -8,30 +10,27 @@ interface Props {
   blocks: TimeBlock[]
   onEditReminder: (r: Reminder) => void
   onEditBlock: (b: TimeBlock) => void
-  onRemoveReminder: (id: string) => void
-  onRemoveBlock: (id: string) => void
 }
 
-/** One row in the list: a one-off reminder or a time block. */
-type Dated =
-  | { kind: 'reminder'; r: Reminder; at: Date }
-  | { kind: 'block'; b: TimeBlock; at: Date }
-
-const formatDay = (d: Date) =>
-  d.toLocaleDateString(undefined, {
+function formatDay(d: Date) {
+  const date = d.toLocaleDateString(undefined, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   })
+  if (isSameDay(d, new Date())) return `Today, ${date}`
+  if (isSameDay(d, addDays(new Date(), 1))) return `Tomorrow, ${date}`
+  return date
+}
 
 function matches(query: string, ...texts: (string | undefined)[]) {
   const q = query.trim().toLowerCase()
   return !q || texts.some((t) => t?.toLowerCase().includes(q))
 }
 
-/** Groups dated entries by day, keeping their order. */
-function byDay(items: Dated[]) {
-  const groups: { day: Date; items: Dated[] }[] = []
+/** Groups entries by day, keeping their order. */
+function byDay(items: DayItem[]) {
+  const groups: { day: Date; items: DayItem[] }[] = []
   for (const item of items) {
     const day = startOfDay(item.at)
     const last = groups.at(-1)
@@ -39,6 +38,21 @@ function byDay(items: Dated[]) {
     else groups.push({ day, items: [item] })
   }
   return groups
+}
+
+/** "Every day", "Weekdays", "Weekends", or the day names: "Mon and Wed". */
+function daysLabel(days: number[]) {
+  const key = [...days].sort().join('')
+  if (key === '0123456') return 'Every day'
+  if (key === '01234') return 'Weekdays'
+  if (key === '56') return 'Weekends'
+  // 1 January 2024 was a Monday, so day `d` of the week is 1 + d.
+  const names = [...days].sort().map((d) =>
+    new Date(2024, 0, 1 + d).toLocaleDateString(undefined, {
+      weekday: 'short',
+    }),
+  )
+  return new Intl.ListFormat(undefined).format(names)
 }
 
 /**
@@ -51,76 +65,57 @@ export function ListView({
   blocks,
   onEditReminder,
   onEditBlock,
-  onRemoveReminder,
-  onRemoveBlock,
 }: Props) {
   const [query, setQuery] = useState('')
   const today = startOfDay(new Date()).getTime()
 
-  const repeating = reminders
+  const timeOfDay = (d: Date) => d.getHours() * 60 + d.getMinutes()
+  const repeating: DayItem[] = reminders
     .filter((r) => isRepeating(r) && matches(query, r.title, r.description))
-    .sort((a, b) => timeOfDay(a.at) - timeOfDay(b.at))
+    .map((r) => ({ kind: 'reminder' as const, entry: r, at: new Date(r.at) }))
+    .sort((x, y) => timeOfDay(x.at) - timeOfDay(y.at))
 
-  const dated: Dated[] = [
+  const dated: DayItem[] = [
     ...reminders
       .filter((r) => !isRepeating(r) && matches(query, r.title, r.description))
-      .map((r) => ({ kind: 'reminder' as const, r, at: new Date(r.at) })),
+      .map((r) => ({
+        kind: 'reminder' as const,
+        entry: r,
+        at: new Date(r.at),
+      })),
     ...blocks
       .filter((b) => matches(query, b.title))
-      .map((b) => ({ kind: 'block' as const, b, at: new Date(b.start) })),
+      .map((b) => ({
+        kind: 'block' as const,
+        entry: b,
+        at: new Date(b.start),
+        end: new Date(b.end),
+      })),
   ].sort((x, y) => x.at.getTime() - y.at.getTime())
 
   const upcoming = dated.filter((x) => x.at.getTime() >= today)
   const past = dated.filter((x) => x.at.getTime() < today).reverse()
 
-  function row(item: Dated) {
-    if (item.kind === 'reminder') {
-      const { r } = item
-      return (
-        <li key={r.id}>
-          <button className="list-open" onClick={() => onEditReminder(r)}>
-            <span className="list-time">{formatTime(item.at)}</span>
-            <span className="list-tag">Reminder</span>
-            <span className="list-title">{r.title}</span>
-            {r.description && (
-              <span className="list-desc">{r.description}</span>
-            )}
-          </button>
-          <button
-            className="list-remove"
-            aria-label={`Delete ${r.title}`}
-            onClick={() => onRemoveReminder(r.id)}
-          >
-            Delete
-          </button>
-        </li>
-      )
-    }
-    const { b } = item
-    return (
-      <li key={b.id}>
-        <button className="list-open" onClick={() => onEditBlock(b)}>
-          <span className="list-time">
-            {formatTime(item.at)}–{formatTime(new Date(b.end))}
-          </span>
-          <span className="list-tag">Time block</span>
-          <span className="list-title">{b.title}</span>
-          {b.alertMinutesBefore != null && (
-            <span className="list-desc">
-              Alert {b.alertMinutesBefore} min before
-            </span>
-          )}
-        </button>
-        <button
-          className="list-remove"
-          aria-label={`Delete ${b.title}`}
-          onClick={() => onRemoveBlock(b.id)}
-        >
-          Delete
-        </button>
-      </li>
-    )
-  }
+  const open = (item: DayItem) =>
+    item.kind === 'block' ? onEditBlock(item.entry) : onEditReminder(item.entry)
+
+  const now = new Date()
+  const days = (items: DayItem[]) =>
+    byDay(items).map(({ day, items }) => (
+      <section key={day.getTime()}>
+        <h2 className="section-title">{formatDay(day)}</h2>
+        <ul className="agenda">
+          {items.map((item) => (
+            <AgendaRow
+              key={`${item.kind}-${item.entry.id}`}
+              item={item}
+              done={!isAhead(item, now)}
+              onOpen={open}
+            />
+          ))}
+        </ul>
+      </section>
+    ))
 
   const empty = repeating.length === 0 && dated.length === 0
 
@@ -143,71 +138,28 @@ export function ListView({
 
       {repeating.length > 0 && (
         <section>
-          <h2>Repeating reminders</h2>
-          <ul>
-            {repeating.map((r) => (
-              <li key={r.id}>
-                <button className="list-open" onClick={() => onEditReminder(r)}>
-                  <span className="list-time">
-                    {formatTime(new Date(r.at))}
-                  </span>
-                  <span className="list-tag">{daysLabel(r.days!)}</span>
-                  <span className="list-title">{r.title}</span>
-                  {r.description && (
-                    <span className="list-desc">{r.description}</span>
-                  )}
-                </button>
-                <button
-                  className="list-remove"
-                  aria-label={`Delete ${r.title}`}
-                  onClick={() => {
-                    if (confirm(`Delete every repeat of "${r.title}"?`))
-                      onRemoveReminder(r.id)
-                  }}
-                >
-                  Delete
-                </button>
-              </li>
+          <h2 className="section-title">Repeating</h2>
+          <ul className="agenda">
+            {repeating.map((item) => (
+              <AgendaRow
+                key={item.entry.id}
+                item={item}
+                meta={daysLabel((item.entry as Reminder).days!)}
+                onOpen={open}
+              />
             ))}
           </ul>
         </section>
       )}
 
-      {byDay(upcoming).map(({ day, items }) => (
-        <section key={day.getTime()}>
-          <h2>{formatDay(day)}</h2>
-          <ul>{items.map(row)}</ul>
-        </section>
-      ))}
+      {days(upcoming)}
 
       {past.length > 0 && (
-        <details>
+        <details className="earlier">
           <summary>Past ({past.length})</summary>
-          {byDay(past).map(({ day, items }) => (
-            <section key={day.getTime()}>
-              <h2>{formatDay(day)}</h2>
-              <ul>{items.map(row)}</ul>
-            </section>
-          ))}
+          {days(past)}
         </details>
       )}
     </div>
   )
-}
-
-/** "Every day", "Weekdays", "Weekends" or the short day names. */
-function daysLabel(days: number[]) {
-  const key = [...days].sort().join('')
-  if (key === '0123456') return 'Every day'
-  if (key === '01234') return 'Weekdays'
-  if (key === '56') return 'Weekends'
-  return [...days]
-    .sort()
-    .map((d) => WEEKDAY_LABELS[d])
-    .join(' ')
-}
-
-function timeOfDay(iso: string) {
-  const d = new Date(iso)
-  return d.getHours() * 60 + d.getMinutes()
 }
