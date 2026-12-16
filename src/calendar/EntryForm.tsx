@@ -19,7 +19,7 @@ interface Props {
   onDoneEditing: () => void
   /** Deletes the entry being edited. */
   onDelete?: () => void
-  /** When set, a Close button folds the form away (used on phones). */
+  /** Closes the form without adding anything. */
   onClose?: () => void
 }
 
@@ -126,74 +126,75 @@ export function EntryForm({
     setError('')
   }
 
+  const kindLabel = kind === 'block' ? 'time block' : 'reminder'
+
   return (
-    <form
-      className={editing ? 'entry-form editing' : 'entry-form'}
-      onSubmit={handleSubmit}
-    >
-      <h2 className="sheet-title">
-        {editing
-          ? `Edit “${editing.entry.title}”`
-          : 'New reminder or time block'}
-      </h2>
-      <fieldset className="kind" disabled={!!editing}>
-        <legend className="visually-hidden">Type</legend>
-        <label>
-          <input
-            type="radio"
-            name="kind"
-            checked={kind === 'reminder'}
-            onChange={() => setKind('reminder')}
-          />
-          Reminder
-        </label>
-        <label>
-          <input
-            type="radio"
-            name="kind"
-            checked={kind === 'block'}
-            onChange={() => setKind('block')}
-          />
-          Time block
-        </label>
-      </fieldset>
-
-      <div className="form-row">
-        <label>
-          Title
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            data-autofocus
-            placeholder={kind === 'block' ? 'Deep work' : 'Take a break'}
-          />
-        </label>
-
-        {kind === 'reminder' && (
-          <label className="grow">
-            Description
-            <input
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Optional, shown in the notification"
-            />
-          </label>
+    <form className="entry-form" onSubmit={handleSubmit}>
+      <header className="form-head">
+        <h2 className="sheet-title">
+          {editing ? `Edit ${kindLabel}` : `New ${kindLabel}`}
+        </h2>
+        {!editing && (
+          <fieldset className="segmented">
+            <legend className="visually-hidden">Type</legend>
+            <label>
+              <input
+                type="radio"
+                name="kind"
+                checked={kind === 'reminder'}
+                onChange={() => setKind('reminder')}
+              />
+              Reminder
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="kind"
+                checked={kind === 'block'}
+                onChange={() => setKind('block')}
+              />
+              Time block
+            </label>
+          </fieldset>
         )}
-      </div>
+      </header>
 
-      <div className="form-row">
-        <label>
-          {kind === 'block' ? 'Start' : days.length > 0 ? 'Starting' : 'At'}
+      <label className="field">
+        <span>Title</span>
+        <input
+          className="title-input"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          data-autofocus
+          placeholder={kind === 'block' ? 'Deep work' : 'Take a break'}
+        />
+      </label>
+
+      {kind === 'reminder' && (
+        <label className="field">
+          <span>Description</span>
+          <input
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Optional, shown in the notification"
+          />
+        </label>
+      )}
+
+      <div className="field-pair">
+        <label className="field">
+          <span>
+            {kind === 'block' ? 'Starts' : days.length > 0 ? 'First on' : 'At'}
+          </span>
           <input
             type="datetime-local"
             value={start}
             onChange={(e) => setStart(e.target.value)}
           />
         </label>
-
         {kind === 'block' && (
-          <label>
-            End
+          <label className="field">
+            <span>Ends</span>
             <input
               type="datetime-local"
               value={end}
@@ -201,10 +202,58 @@ export function EntryForm({
             />
           </label>
         )}
+      </div>
 
-        {kind === 'block' && (
-          <fieldset className="again">
-            <legend>Notify me</legend>
+      {kind === 'reminder' && (
+        <fieldset className="field">
+          <legend>Repeat on</legend>
+          <div className="weekdays">
+            {WEEKDAY_LABELS.map((label, i) => (
+              <label key={label}>
+                <input
+                  type="checkbox"
+                  checked={days.includes(i as Weekday)}
+                  onChange={() => toggleDay(i as Weekday)}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {kind === 'reminder' ? (
+        <fieldset className="field">
+          <legend>Send again</legend>
+          <p className="sentence">
+            Every
+            <input
+              type="number"
+              min="0"
+              inputMode="numeric"
+              aria-label="Minutes between follow-ups"
+              value={againEvery}
+              onChange={(e) => setAgainEvery(e.target.value)}
+              placeholder="0"
+            />
+            min,
+            <input
+              type="number"
+              min="1"
+              max="10"
+              inputMode="numeric"
+              aria-label="Number of follow-ups"
+              value={againTimes}
+              onChange={(e) => setAgainTimes(e.target.value)}
+              disabled={!toInt(againEvery)}
+            />
+            more {againTimes === '1' ? 'time' : 'times'}
+          </p>
+        </fieldset>
+      ) : (
+        <fieldset className="field">
+          <legend>Notify me</legend>
+          <p className="sentence">
             <input
               type="number"
               min="0"
@@ -214,78 +263,34 @@ export function EntryForm({
               onChange={(e) => setBlockAlert(e.target.value)}
               placeholder="–"
             />
-            min before (empty for none)
-          </fieldset>
-        )}
-
-        {kind === 'reminder' && (
-          <>
-            <fieldset className="days">
-              <legend>Repeat on</legend>
-              {WEEKDAY_LABELS.map((label, i) => (
-                <label key={label}>
-                  <input
-                    type="checkbox"
-                    checked={days.includes(i as Weekday)}
-                    onChange={() => toggleDay(i as Weekday)}
-                  />
-                  {label}
-                </label>
-              ))}
-            </fieldset>
-
-            <fieldset className="again">
-              <legend>Send again</legend>
-              every
-              <input
-                type="number"
-                min="0"
-                inputMode="numeric"
-                aria-label="Minutes between follow-ups"
-                value={againEvery}
-                onChange={(e) => setAgainEvery(e.target.value)}
-                placeholder="–"
-              />
-              min,
-              <input
-                type="number"
-                min="1"
-                max="10"
-                inputMode="numeric"
-                aria-label="Number of follow-ups"
-                value={againTimes}
-                onChange={(e) => setAgainTimes(e.target.value)}
-                disabled={!toInt(againEvery)}
-              />
-              times
-            </fieldset>
-          </>
-        )}
-
-        <button type="submit">{editing ? 'Save changes' : 'Add'}</button>
-        {editing && (
-          <button type="button" onClick={onDoneEditing}>
-            Cancel
-          </button>
-        )}
-        {editing && onDelete && (
-          <button type="button" className="danger" onClick={onDelete}>
-            <Icon name="trash" />
-            Delete
-          </button>
-        )}
-        {!editing && onClose && (
-          <button type="button" onClick={onClose}>
-            Cancel
-          </button>
-        )}
-      </div>
+            min before it starts
+          </p>
+          <small className="field-hint">Leave it empty for no alert.</small>
+        </fieldset>
+      )}
 
       {error && (
         <p className="form-error" role="alert">
           {error}
         </p>
       )}
+
+      <footer className="form-actions">
+        {editing && onDelete && (
+          <button type="button" className="danger" onClick={onDelete}>
+            <Icon name="trash" />
+            Delete
+          </button>
+        )}
+        <button
+          type="button"
+          className="push-right"
+          onClick={editing ? onDoneEditing : onClose}
+        >
+          Cancel
+        </button>
+        <button type="submit">{editing ? 'Save' : 'Add'}</button>
+      </footer>
     </form>
   )
 }
