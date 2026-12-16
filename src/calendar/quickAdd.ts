@@ -1,0 +1,246 @@
+import { addDays, startOfDay, weekdayOf } from './dates.ts'
+import type { Weekday } from './types.ts'
+
+/** What a typed line like "dentist tue 4pm" turns into. */
+export type QuickEntry =
+  | { kind: 'reminder'; title: string; at: Date; days?: Weekday[] }
+  | { kind: 'block'; title: string; start: Date; end: Date }
+
+const DAY_NAMES = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+]
+const MONTH_NAMES = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+]
+
+/** Index of the name that `word` starts, at least three letters long. */
+function nameIndex(names: string[], word: string): number | null {
+  if (word.length < 3) return null
+  const i = names.findIndex((name) => name.startsWith(word))
+  return i === -1 ? null : i
+}
+
+const weekday = (word: string) => nameIndex(DAY_NAMES, word) as Weekday | null
+const month = (word: string) => nameIndex(MONTH_NAMES, word)
+
+/**
+ * Minutes after midnight for "4pm", "4:30pm", "16:30" or "9.00". A bare "4"
+ * only counts when `bare` is set, as in the "9-11" of a range, so numbers in
+ * titles are left alone.
+ */
+function clock(text: string, bare = false): number | null {
+  const m = /^(\d{1,2})(?:[:.](\d{2}))?(am|pm)?$/.exec(text)
+  if (!m) return null
+  const [, h, min, ampm] = m
+  if (!bare && !ampm && min === undefined) return null
+  let hour = Number(h)
+  const minute = Number(min ?? 0)
+  if (minute > 59) return null
+  if (ampm) {
+    if (hour < 1 || hour > 12) return null
+    hour = (hour % 12) + (ampm === 'pm' ? 12 : 0)
+  } else if (hour > 23) return null
+  return hour * 60 + minute
+}
+
+/** Start and end for "9-11", "7-8pm", "9:30-11" or "2pm-4pm". */
+function range(text: string): [number, number] | null {
+  const parts = text.split(/[-–]/)
+  if (parts.length !== 2) return null
+  const end = clock(parts[1], true)
+  let start = clock(parts[0], true)
+  if (start === null || end === null) return null
+  // In "7-8pm" the 7 is in the evening too.
+  const pm = /pm$/.test(parts[1]) && !/[ap]m$/.test(parts[0])
+  if (pm && start < 12 * 60 && start + 12 * 60 < end) start += 12 * 60
+  return [start, end]
+}
+
+/** The next `day` of `month` from today on, this year or next. */
+function calendarDate(month: number, day: number, now: Date): Date | null {
+  for (const year of [now.getFullYear(), now.getFullYear() + 1]) {
+    const d = new Date(year, month, day)
+    if (d.getMonth() !== month) return null
+    if (d >= startOfDay(now)) return d
+  }
+  return null
+}
+
+const atTime = (day: Date, minutes: number) => {
+  const d = new Date(day)
+  d.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0)
+  return d
+}
+
+/** Small words that belong to a date or time next to them, not the title. */
+const LINKS = new Set([
+  'at',
+  'on',
+  'for',
+  'from',
+  'to',
+  'until',
+  'till',
+  '-',
+  '–',
+])
+
+/**
+ * Reads a short line like "dentist tue 4pm", "pilates every mon wed 8am" or
+ * "deep work tomorrow 9-11" and returns the entry it describes, or null when
+ * it has no title or no time. The words it understands are taken out and the
+ * rest becomes the title.
+ */
+export function parseQuickEntry(
+  text: string,
+  now = new Date(),
+): QuickEntry | null {
+  const words = text.trim().split(/\s+/).filter(Boolean)
+  const lower = words.map((w) => w.toLowerCase().replace(/,$/, ''))
+  const used = new Set<number>()
+  const take = (...at: number[]) => at.forEach((i) => used.add(i))
+
+  let day: Date | null = null
+  let repeat: Weekday[] = []
+  let start: number | null = null
+  let end: number | null = null
+  let inMinutes: number | null = null
+
+  for (let i = 0; i < lower.length; i++) {
+    const w = lower[i]
+    const next = lower[i + 1] ?? ''
+
+    if (w === 'today' || w === 'tonight') {
+      day = startOfDay(now)
+      take(i)
+    } else if (w === 'tomorrow') {
+      day = addDays(startOfDay(now), 1)
+      take(i)
+    } else if (w === 'daily' || (w === 'every' && next === 'day')) {
+      repeat = [0, 1, 2, 3, 4, 5, 6]
+      take(i, w === 'every' ? i + 1 : i)
+    } else if (w === 'weekdays' || (w === 'every' && next === 'weekday')) {
+      repeat = [0, 1, 2, 3, 4]
+      take(i, w === 'every' ? i + 1 : i)
+    } else if (w === 'every' && next === 'weekend') {
+      repeat = [5, 6]
+      take(i, i + 1)
+    } else if (w === 'every') {
+      // "every mon wed", "every mon and thu", "every mon, wed"
+      let k = i + 1
+      const days: Weekday[] = []
+      for (; k < lower.length; k++) {
+        const d = weekday(lower[k])
+        if (d !== null) days.push(d)
+        else if (lower[k] !== 'and' || days.length === 0) break
+      }
+      if (days.length > 0) {
+        repeat = [...new Set(days)].sort()
+        for (let x = i; x < k; x++) take(x)
+      }
+    } else if (weekday(w) !== null) {
+      const ahead = (weekday(w)! - weekdayOf(now) + 7) % 7
+      day = addDays(
+        startOfDay(now),
+        ahead === 0 && lower[i - 1] === 'next' ? 7 : ahead,
+      )
+      take(i, ...(lower[i - 1] === 'next' ? [i - 1] : []))
+    } else if (month(w) !== null && /^\d{1,2}$/.test(next)) {
+      day = calendarDate(month(w)!, Number(next), now) ?? day
+      take(i, i + 1)
+    } else if (/^\d{1,2}$/.test(w) && month(next) !== null) {
+      day = calendarDate(month(next)!, Number(w), now) ?? day
+      take(i, i + 1)
+    } else if (w === 'in' && /^\d+$/.test(next)) {
+      const unit = lower[i + 2] ?? ''
+      const scale = /^(min|mins|minutes?)$/.test(unit)
+        ? 1
+        : /^(h|hrs?|hours?)$/.test(unit)
+          ? 60
+          : 0
+      if (scale) {
+        inMinutes = Number(next) * scale
+        take(i, i + 1, i + 2)
+      }
+    } else if (range(w)) {
+      ;[start, end] = range(w)!
+      take(i)
+    } else {
+      // "4pm" or "16:30", or "4 pm" written apart.
+      const apart = /^(am|pm)$/.test(next) ? clock(w + next) : null
+      const time = clock(w) ?? apart
+      if (time === null) continue
+      let last = apart !== null ? i + 1 : i
+      take(i, last)
+      if (start === null) start = time
+      else end ??= time
+      // "9am to 11am", "2pm - 4"
+      const after = lower[last + 2] ?? ''
+      const until = /^(to|until|till|-|–)$/.test(lower[last + 1] ?? '')
+        ? (clock(after) ?? clock(after, true))
+        : null
+      if (until !== null) {
+        end = until
+        take(last + 1, last + 2)
+        last += 2
+      }
+      i = last
+    }
+  }
+
+  // Link words go with the date or time beside them: "at 4pm", "for fri".
+  lower.forEach((w, i) => {
+    if (LINKS.has(w) && (used.has(i + 1) || used.has(i - 1))) used.add(i)
+  })
+
+  const rest = words.filter((_, i) => !used.has(i)).join(' ')
+  const title = rest.charAt(0).toUpperCase() + rest.slice(1)
+  if (!title) return null
+
+  if (inMinutes !== null) {
+    const at = new Date(now.getTime() + inMinutes * 60_000)
+    at.setSeconds(0, 0)
+    return { kind: 'reminder', title, at }
+  }
+  if (start === null) return null
+
+  if (repeat.length > 0) {
+    return {
+      kind: 'reminder',
+      title,
+      at: atTime(startOfDay(now), start),
+      days: repeat,
+    }
+  }
+
+  // With no day given, the time is the next one to come: today or tomorrow.
+  let base = day ?? startOfDay(now)
+  if (!day && atTime(base, start) <= now) base = addDays(base, 1)
+
+  if (end !== null) {
+    // "2pm to 4" means 4pm, and "10-2" ends at 2pm.
+    if (end <= start && end < 12 * 60 && end + 12 * 60 > start) end += 12 * 60
+    const from = atTime(base, start)
+    let to = atTime(base, end)
+    if (to <= from) to = addDays(to, 1)
+    return { kind: 'block', title, start: from, end: to }
+  }
+  return { kind: 'reminder', title, at: atTime(base, start) }
+}

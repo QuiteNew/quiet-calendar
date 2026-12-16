@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
-import { WEEKDAY_LABELS, toLocalInputValue } from './dates'
+import { WEEKDAY_LABELS, formatTime, toLocalInputValue } from './dates'
+import { parseQuickEntry, type QuickEntry } from './quickAdd'
 import type { Reminder, TimeBlock, Weekday } from './types'
 
 type Kind = 'reminder' | 'block'
@@ -28,6 +29,30 @@ function nextFullHour(): Date {
   d.setMinutes(0, 0, 0)
   d.setHours(d.getHours() + 1)
   return d
+}
+
+/** A line under the quick add field saying what it understood. */
+function describe(entry: QuickEntry): string {
+  const date = (d: Date) =>
+    d.toLocaleDateString(undefined, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    })
+  if (entry.kind === 'block') {
+    return `Time block on ${date(entry.start)}, ${formatTime(entry.start)} – ${formatTime(entry.end)}`
+  }
+  if (entry.days) {
+    // 1 January 2024 was a Monday, so day `d` of the week is 1 + d.
+    const names = entry.days.map((d) =>
+      new Date(2024, 0, 1 + d).toLocaleDateString(undefined, {
+        weekday: 'short',
+      }),
+    )
+    const days = new Intl.ListFormat(undefined).format(names)
+    return `Reminder every ${days} at ${formatTime(entry.at)}`
+  }
+  return `Reminder on ${date(entry.at)} at ${formatTime(entry.at)}`
 }
 
 /** Parses a whole number input; empty or invalid gives 0. */
@@ -74,6 +99,25 @@ export function EntryForm({
     block?.alertMinutesBefore != null ? String(block.alertMinutesBefore) : '',
   )
   const [error, setError] = useState('')
+  const [quick, setQuick] = useState('')
+  const [understood, setUnderstood] = useState<QuickEntry | null>(null)
+
+  // Typing a line like "gym fri 7-8pm" fills in the fields below as you go.
+  function typeQuick(text: string) {
+    setQuick(text)
+    const entry = parseQuickEntry(text)
+    setUnderstood(entry)
+    if (!entry) return
+    setKind(entry.kind)
+    setTitle(entry.title)
+    if (entry.kind === 'block') {
+      setStart(toLocalInputValue(entry.start))
+      setEnd(toLocalInputValue(entry.end))
+    } else {
+      setStart(toLocalInputValue(entry.at))
+      setDays(entry.days ?? [])
+    }
+  }
 
   function toggleDay(day: Weekday) {
     setDays((d) =>
@@ -84,7 +128,11 @@ export function EntryForm({
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
     const name = title.trim()
-    if (!name) return setError('Give it a title.')
+    if (!name) {
+      return setError(
+        quick ? 'Add a time to that line, like 4pm.' : 'Give it a title.',
+      )
+    }
     const startDate = new Date(start)
     if (Number.isNaN(startDate.getTime())) return setError('Pick a time.')
 
@@ -116,14 +164,8 @@ export function EntryForm({
       if (block) onUpdateBlock(block.id, fields)
       else onAddBlock(fields)
     }
-    if (editing) return onDoneEditing()
-    setTitle('')
-    setDescription('')
-    setDays([])
-    setAgainEvery('')
-    setAgainTimes('1')
-    setBlockAlert('')
-    setError('')
+    // Adding closes the sheet from outside; editing closes it here.
+    if (editing) onDoneEditing()
   }
 
   const kindLabel = kind === 'block' ? 'time block' : 'reminder'
@@ -159,13 +201,40 @@ export function EntryForm({
         )}
       </header>
 
+      {!editing && (
+        <div className="field quick">
+          <label htmlFor="quick-add">Type it in one line</label>
+          <input
+            id="quick-add"
+            value={quick}
+            onChange={(e) => typeQuick(e.target.value)}
+            data-autofocus
+            autoComplete="off"
+            enterKeyHint="done"
+            placeholder="dentist tue 4pm, gym fri 7-8pm"
+            aria-describedby="quick-add-result"
+          />
+          <small
+            id="quick-add-result"
+            className="field-hint"
+            aria-live="polite"
+          >
+            {!quick
+              ? 'Or fill in the fields below.'
+              : understood
+                ? describe(understood)
+                : 'Add a time, like 4pm, 18:30 or 9-11.'}
+          </small>
+        </div>
+      )}
+
       <label className="field">
         <span>Title</span>
         <input
           className="title-input"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          data-autofocus
+          data-autofocus={editing ? true : undefined}
           placeholder={kind === 'block' ? 'Deep work' : 'Take a break'}
         />
       </label>

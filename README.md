@@ -13,6 +13,14 @@ week, the list and Settings, where notifications, sync and backups live. The
 **New** button and clicking an entry open a glass sheet for adding or editing,
 centred on larger screens and sliding up from the bottom on phones.
 
+When adding, the first field takes the whole entry as one line of text, such as
+"dentist tue 4pm", "pilates every mon wed 8am" or "deep work tomorrow 9-11".
+The fields below fill in as you type and a line underneath says what was
+understood, so it can be checked or corrected before pressing Enter. It knows
+today, tomorrow, weekday names, dates like "dec 24", times like 4pm or 18:30,
+ranges like 9-11 or 7-8pm, "in 20 min", and "every" with days, "day",
+"weekday" or "weekend".
+
 Reminders have a title, an optional description that is shown in the
 notification, and a time. They can repeat weekly on chosen days and can be sent
 again every few minutes, a set number of times. Time blocks reserve a stretch of
@@ -149,6 +157,12 @@ it is allowed.
 - [x] ~~Export and import the calendar as a file, for backups~~
 - [x] ~~Run the sync server inside the Android app, so the phone is the
       server~~
+- [x] ~~Glass redesign: sidebar and tab bar, Settings page, the sheet, a
+      tidier form and week grid~~
+- [x] ~~Quick add by typing a line like "dentist tue 4pm"~~
+- [ ] A Today view with the day's entries and what is next
+- [ ] A month view, and sliding between weeks and days
+- [ ] Pick the colour palette in Settings
 - [ ] Choose where the server runs and set it up with https
 - [ ] A document that explains how the code works
 
@@ -178,6 +192,7 @@ quiet-calendar/
 │   │   ├── useCalendarData.ts  # React state, tracks unsynced changes
 │   │   ├── dates.ts            # date helpers (week start, formatting)
 │   │   ├── recurrence.ts       # when repeating reminders go off
+│   │   ├── quickAdd.ts         # reads "dentist tue 4pm" into an entry
 │   │   ├── backup.ts           # backup file: make, read, import
 │   │   ├── BackupSettings.tsx  # export and import buttons
 │   │   ├── EntryForm.tsx       # form to add and edit entries

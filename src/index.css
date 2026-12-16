@@ -653,6 +653,7 @@ input::placeholder {
 }
 
 .field > span,
+.field > label,
 .field > legend {
   font-size: 0.8rem;
   font-weight: 500;
@@ -662,6 +663,16 @@ input::placeholder {
 .field > legend {
   padding: 0;
   margin-bottom: 0.4rem;
+}
+
+/* Quick add sits apart from the fields it fills in. */
+.quick {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.quick .field-hint {
+  margin-top: 0.1rem;
 }
 
 .title-input {
