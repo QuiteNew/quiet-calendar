@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { Icon } from '../Icon'
 import { PHONE_QUERY, useMediaQuery } from '../useMediaQuery'
 import { isRepeating, occurrenceOn } from './recurrence'
 import type { Reminder, TimeBlock } from './types'
 import {
   DAY_MS,
   addDays,
+  formatHour,
   formatTime,
   isSameDay,
   minutesIntoDay,
@@ -20,8 +22,6 @@ interface Props {
   todayPresses?: number
   reminders: Reminder[]
   blocks: TimeBlock[]
-  onRemoveReminder: (id: string) => void
-  onRemoveBlock: (id: string) => void
   onEditReminder: (r: Reminder) => void
   onEditBlock: (b: TimeBlock) => void
 }
@@ -114,8 +114,6 @@ export function WeekView({
   todayPresses = 0,
   reminders,
   blocks,
-  onRemoveReminder,
-  onRemoveBlock,
   onEditReminder,
   onEditBlock,
 }: Props) {
@@ -182,113 +180,89 @@ export function WeekView({
             key={day.toISOString()}
             className={isSameDay(day, now) ? 'day-name today' : 'day-name'}
           >
-            {day.toLocaleDateString(undefined, {
-              weekday: phone ? 'long' : 'short',
-              day: 'numeric',
-              ...(phone && { month: 'long' }),
-            })}
+            {phone ? (
+              day.toLocaleDateString(undefined, {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              })
+            ) : (
+              <>
+                <span className="day-weekday">
+                  {day.toLocaleDateString(undefined, { weekday: 'short' })}
+                </span>
+                <span className="day-number">{day.getDate()}</span>
+              </>
+            )}
           </div>
         ))}
       </div>
 
       <div className="week-body" ref={body}>
         <div className="hours" style={{ height: 24 * HOUR_PX }}>
-          {HOURS.map((h) => (
+          {HOURS.slice(1).map((h) => (
             <div key={h} className="hour-label" style={{ top: h * HOUR_PX }}>
-              {String(h).padStart(2, '0')}:00
+              {formatHour(h)}
             </div>
           ))}
         </div>
 
-        {shownDays.map((day) => {
-          return (
-            <div
-              key={day.toISOString()}
-              className="day-column"
-              style={{ height: 24 * HOUR_PX }}
-            >
-              {isSameDay(day, now) && (
-                <div
-                  className="now-line"
-                  style={{ top: toPx(minutesIntoDay(now)) }}
-                  aria-hidden
-                />
-              )}
+        {shownDays.map((day) => (
+          <div
+            key={day.toISOString()}
+            className="day-column"
+            style={{ height: 24 * HOUR_PX }}
+          >
+            {isSameDay(day, now) && (
+              <div
+                className="now-line"
+                style={{ top: toPx(minutesIntoDay(now)) }}
+                aria-hidden
+              />
+            )}
 
-              {placeBlocks(blocks, day.getTime()).map(
-                ({ b, top, height, column, columns }) => {
-                  return (
-                    <div
-                      key={b.id}
-                      className="block"
-                      {...clickable(() => onEditBlock(b))}
-                      style={{
-                        top,
-                        height,
-                        left: `calc(${(column / columns) * 100}% + 2px)`,
-                        width: `calc(${100 / columns}% - 4px)`,
-                        right: 'auto',
-                      }}
-                      title={`${b.title}\n${formatTime(new Date(b.start))}–${formatTime(new Date(b.end))}`}
-                    >
-                      <span className="item-title">
-                        {b.alertMinutesBefore != null && '🔔 '}
-                        {b.title}
-                      </span>
-                      <button
-                        className="remove"
-                        aria-label={`Delete ${b.title}`}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          onRemoveBlock(b.id)
-                        }}
-                      >
-                        ×
-                      </button>
-                    </div>
-                  )
-                },
-              )}
-
-              {placeReminders(reminders, day).map(({ r, at, top }) => {
+            {placeBlocks(blocks, day.getTime()).map(
+              ({ b, top, height, column, columns }) => {
+                const times = `${formatTime(new Date(b.start))} – ${formatTime(new Date(b.end))}`
                 return (
                   <div
-                    key={r.id}
-                    className="reminder"
-                    {...clickable(() => onEditReminder(r))}
-                    style={{ top, height: REMINDER_PX }}
-                    title={[
-                      r.title,
-                      formatTime(at),
-                      r.description,
-                      isRepeating(r) ? 'Repeats weekly' : '',
-                    ]
-                      .filter(Boolean)
-                      .join('\n')}
+                    key={b.id}
+                    className="block"
+                    {...clickable(() => onEditBlock(b))}
+                    aria-label={`${b.title}, ${times}`}
+                    style={{
+                      top,
+                      height,
+                      left: `calc(${(column / columns) * 100}% + 2px)`,
+                      width: `calc(${100 / columns}% - 4px)`,
+                    }}
                   >
                     <span className="item-title">
-                      {isRepeating(r) ? '↻' : '🔔'} {formatTime(at)} {r.title}
+                      {b.title}
+                      {b.alertMinutesBefore != null && <Icon name="bell" />}
                     </span>
-                    <button
-                      className="remove"
-                      aria-label={`Delete ${r.title}`}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        if (
-                          !isRepeating(r) ||
-                          confirm(`Delete every repeat of "${r.title}"?`)
-                        )
-                          onRemoveReminder(r.id)
-                      }}
-                    >
-                      ×
-                    </button>
+                    {height >= 40 && <span className="item-time">{times}</span>}
                   </div>
                 )
-              })}
-            </div>
-          )
-        })}
+              },
+            )}
+
+            {placeReminders(reminders, day).map(({ r, at, top }) => (
+              <div
+                key={r.id}
+                className="reminder"
+                {...clickable(() => onEditReminder(r))}
+                aria-label={`${r.title}, ${formatTime(at)}`}
+                style={{ top, height: REMINDER_PX }}
+                title={r.description}
+              >
+                <Icon name={isRepeating(r) ? 'repeat' : 'bell'} />
+                <span className="item-title">{r.title}</span>
+                <span className="item-time">{formatTime(at)}</span>
+              </div>
+            ))}
+          </div>
+        ))}
       </div>
     </div>
   )

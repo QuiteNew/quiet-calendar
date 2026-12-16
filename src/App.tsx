@@ -195,6 +195,16 @@ function App() {
             onUpdateReminder={calendar.updateReminder}
             onUpdateBlock={calendar.updateBlock}
             onDoneEditing={closeSheet}
+            onDelete={() => {
+              if (!editing) return
+              const { kind, entry } = editing
+              if (kind === 'block') entryActions.onRemoveBlock(entry.id)
+              else if (
+                !entry.days?.length ||
+                confirm(`Delete every repeat of “${entry.title}”?`)
+              )
+                entryActions.onRemoveReminder(entry.id)
+            }}
             onClose={closeSheet}
           />
         </Sheet>
@@ -203,7 +213,10 @@ function App() {
           <WeekView
             weekStart={weekStart}
             todayPresses={todayPresses}
-            {...entryActions}
+            reminders={calendar.reminders}
+            blocks={calendar.blocks}
+            onEditReminder={entryActions.onEditReminder}
+            onEditBlock={entryActions.onEditBlock}
           />
         )}
         {view === 'list' && <ListView {...entryActions} />}

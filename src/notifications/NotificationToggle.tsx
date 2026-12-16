@@ -51,7 +51,7 @@ export function NotificationToggle({
     )
   }
   if (permission === 'granted') {
-    return <span className="notif-status">🔔 Notifications on</span>
+    return <span className="notif-status">Notifications are on</span>
   }
   if (permission === 'denied') {
     return (

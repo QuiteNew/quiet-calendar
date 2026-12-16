@@ -47,15 +47,13 @@
   --radius: 16px;
   --radius-lg: 24px;
   --blur: blur(24px) saturate(170%);
-  --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --spring: cubic-bezier(0.3, 1.25, 0.6, 1);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --fast: 160ms;
   --slow: 320ms;
 
-  /* Kept for the components that use them. */
-  --border: var(--line);
-  --block-bg: var(--accent-soft);
-  --today-bg: rgba(255, 255, 255, 0.35);
+  /* A faint fill behind rows and links under the pointer. */
+  --hover: rgba(255, 255, 255, 0.35);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -85,7 +83,7 @@
         transparent
       ),
       linear-gradient(160deg, #07170f, #0b2419 50%, #03100a);
-    --today-bg: rgba(255, 255, 255, 0.05);
+    --hover: rgba(255, 255, 255, 0.05);
   }
 }
 
@@ -184,7 +182,7 @@ main {
 
 .nav-item:hover {
   color: var(--text);
-  background: var(--today-bg);
+  background: var(--hover);
 }
 
 .nav-item[aria-current='page'] {
@@ -273,15 +271,6 @@ button.primary {
   padding: 1.1rem 1.2rem;
   border-radius: var(--radius-lg);
   font-size: 0.92rem;
-  animation: rise var(--slow) var(--spring) backwards;
-}
-
-.card:nth-child(2) {
-  animation-delay: 40ms;
-}
-
-.card:nth-child(3) {
-  animation-delay: 80ms;
 }
 
 .card h2 {
@@ -349,7 +338,14 @@ button:hover {
 }
 
 button:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
+}
+
+button.danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--danger);
 }
 
 button[type='submit'],
@@ -423,14 +419,40 @@ input::placeholder {
 }
 
 .day-name {
-  padding: 0.6rem 0.4rem;
-  text-align: center;
-  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.55rem 0.4rem 0.5rem;
   font-size: 0.9rem;
+  font-weight: 600;
 }
 
-.day-name.today {
+.day-weekday {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.day-number {
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  font-size: 1.15rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-name.today .day-weekday {
   color: var(--accent);
+}
+
+.day-name.today .day-number {
+  color: var(--on-accent);
+  background: var(--accent);
+  font-weight: 600;
 }
 
 .week-body {
@@ -447,10 +469,11 @@ input::placeholder {
 .hour-label {
   position: absolute;
   right: 0.5rem;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--muted);
-  transform: translateY(-0.5em);
+  transform: translateY(-0.55em);
 }
 
 .day-column {
@@ -465,72 +488,103 @@ input::placeholder {
   position: absolute;
   left: 3px;
   right: 3px;
-  display: flex;
-  align-items: flex-start;
-  gap: 0.25rem;
-  padding: 0.1rem 0.45rem;
   font-size: 0.78rem;
-  font-weight: 500;
-  border-radius: var(--radius-sm);
+  line-height: 1.3;
+  border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
-  transition:
-    transform var(--fast) var(--spring),
-    box-shadow var(--fast) var(--ease);
+  transition: background var(--fast) var(--ease);
 }
 
 .block {
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem 0.45rem 0.25rem 0.6rem;
   background: var(--accent-soft);
-  border: 1px solid var(--glass-border);
   box-shadow: inset 3px 0 0 var(--accent);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
+}
+
+.block .item-title {
+  font-weight: 600;
+}
+
+.block .item-title .icon {
+  width: 0.95em;
+  height: 0.95em;
+  margin-left: 0.3em;
+  vertical-align: -0.12em;
+  color: var(--muted);
 }
 
 .reminder {
   z-index: 1;
-  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 0.4rem;
   background: var(--glass-strong);
-  border: 1px solid var(--glass-border);
-  box-shadow: 0 4px 12px var(--shadow);
+  border: 1px solid var(--line);
+}
+
+.reminder > .icon {
+  width: 0.95em;
+  height: 0.95em;
+  color: var(--accent);
+}
+
+.block:hover {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.reminder:hover {
+  background: var(--selected);
 }
 
 .block:hover,
-.reminder:hover {
-  transform: scale(1.02);
+.reminder:hover,
+.block:focus-visible,
+.reminder:focus-visible {
   z-index: 3;
 }
 
 .item-title {
-  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.remove {
-  border: none;
-  background: none;
-  box-shadow: none;
-  padding: 0;
+.reminder .item-title {
+  flex: 1;
+  font-weight: 500;
+}
+
+.item-time {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--muted);
-  visibility: hidden;
 }
 
-.block:hover .remove,
-.reminder:hover .remove,
-.remove:focus-visible {
-  visibility: visible;
-}
-
+/* The current time: a line across today with a dot where it starts. */
 .now-line {
   position: absolute;
   left: 0;
   right: 0;
   z-index: 2;
   border-top: 2px solid var(--now);
-  box-shadow: 0 0 10px var(--now);
   pointer-events: none;
+}
+
+.now-line::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--now);
 }
 
 /* Entry form */
@@ -667,6 +721,12 @@ input::placeholder {
   gap: 0.5rem;
 }
 
+.due-banner .icon {
+  margin-right: 0.4rem;
+  vertical-align: -0.2em;
+  color: var(--accent);
+}
+
 .due-banner li {
   display: flex;
   align-items: center;
@@ -745,7 +805,7 @@ input::placeholder {
 }
 
 .list-open:hover {
-  background: var(--today-bg);
+  background: var(--hover);
 }
 
 .list-open:active {
@@ -938,6 +998,8 @@ input::placeholder {
     border-radius: var(--radius-sm);
     background: none;
     box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     color: inherit;
     font-weight: 600;
   }

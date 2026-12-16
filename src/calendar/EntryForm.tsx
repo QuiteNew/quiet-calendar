@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Icon } from '../Icon'
 import { WEEKDAY_LABELS, toLocalInputValue } from './dates'
 import type { Reminder, TimeBlock, Weekday } from './types'
 
@@ -16,6 +17,8 @@ interface Props {
   onUpdateReminder: (id: string, r: Omit<Reminder, 'id'>) => void
   onUpdateBlock: (id: string, b: Omit<TimeBlock, 'id'>) => void
   onDoneEditing: () => void
+  /** Deletes the entry being edited. */
+  onDelete?: () => void
   /** When set, a Close button folds the form away (used on phones). */
   onClose?: () => void
 }
@@ -41,6 +44,7 @@ export function EntryForm({
   onUpdateReminder,
   onUpdateBlock,
   onDoneEditing,
+  onDelete,
   onClose,
 }: Props) {
   const reminder = editing?.kind === 'reminder' ? editing.entry : undefined
@@ -262,6 +266,12 @@ export function EntryForm({
         {editing && (
           <button type="button" onClick={onDoneEditing}>
             Cancel
+          </button>
+        )}
+        {editing && onDelete && (
+          <button type="button" className="danger" onClick={onDelete}>
+            <Icon name="trash" />
+            Delete
           </button>
         )}
         {!editing && onClose && (

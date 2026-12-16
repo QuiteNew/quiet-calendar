@@ -39,10 +39,18 @@ export function toLocalInputValue(date: Date): string {
   )
 }
 
+/** "9:30" or "9:30 AM", whichever the device uses. */
 export function formatTime(date: Date): string {
   return date.toLocaleTimeString(undefined, {
-    hour: '2-digit',
+    hour: 'numeric',
     minute: '2-digit',
+  })
+}
+
+/** An hour on its own, for the side of the grid: "9" or "9 AM". */
+export function formatHour(hour: number): string {
+  return new Date(2000, 0, 1, hour).toLocaleTimeString(undefined, {
+    hour: 'numeric',
   })
 }
 

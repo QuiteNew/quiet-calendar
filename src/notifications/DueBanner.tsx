@@ -1,3 +1,4 @@
+import { Icon } from '../Icon'
 import { formatTime } from '../calendar/dates'
 import type { Alert } from './schedule'
 
@@ -14,7 +15,8 @@ export function DueBanner({ due, onDismiss }: Props) {
       {due.map((a) => (
         <li key={a.key}>
           <span>
-            🔔 <strong>{a.title}</strong> · {formatTime(new Date(a.at))}
+            <Icon name="bell" />
+            <strong>{a.title}</strong> · {formatTime(new Date(a.at))}
             <span className="due-body">{a.body}</span>
           </span>
           <button onClick={() => onDismiss(a.key)}>Dismiss</button>

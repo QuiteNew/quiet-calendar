@@ -23,7 +23,8 @@ marks the current time with a line, and places overlapping time blocks side by
 side. The list view shows every entry in one place, with repeating reminders
 first, then upcoming entries by day and past ones folded away, and a search box
 for titles and descriptions. Clicking an entry in either view opens it for
-editing.
+editing, and the edit sheet is also where it can be deleted. Times follow the
+device's own 12 or 24 hour setting.
 
 Notifications appear as system notifications once you allow them, and as a
 banner at the top of the page either way. With sync turned on, the sync server
