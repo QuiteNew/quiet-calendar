@@ -9,7 +9,7 @@ your own devices through a small server that you run yourself.
 The app is drawn in frosted glass over a dark green gradient in dark mode and
 a pale green one in light mode, following the system setting. A sidebar on
 larger screens, or a tab bar along the bottom on phones, switches between
-Today, the week, the list and Settings, where notifications, sync and backups live. The
+Today, the week, the month, the list and Settings, where notifications, sync and backups live. The
 **New** button and clicking an entry open a glass sheet for adding or editing,
 centred on larger screens and sliding up from the bottom on phones.
 
@@ -30,6 +30,10 @@ The app opens on Today. At the top it shows what is on now and how long is left,
 or what comes next and how soon, then the rest of the day and tomorrow as a
 simple list with times on the left. What has already happened today is folded
 away under Earlier today.
+
+The month view shows the month as weeks from Monday, with each day's first few
+entries in the grid, or a dot for each on a phone. Picking a day lists
+everything on it underneath, and the arrows in the header move by a month.
 
 The week view shows Monday to Sunday by hour. It opens at the current time,
 marks the current time with a line, and places overlapping time blocks side by
@@ -167,7 +171,8 @@ it is allowed.
       tidier form and week grid~~
 - [x] ~~Quick add by typing a line like "dentist tue 4pm"~~
 - [x] ~~A Today view with the day's entries and what is next~~
-- [ ] A month view, and sliding between weeks and days
+- [x] ~~A month view~~
+- [ ] Sliding between weeks and days
 - [ ] Pick the colour palette in Settings
 - [ ] Choose where the server runs and set it up with https
 - [ ] A document that explains how the code works
@@ -207,6 +212,7 @@ quiet-calendar/
 │   │   ├── TodayView.tsx       # now, next, and the rest of the day
 │   │   ├── AgendaRow.tsx       # one entry row, shared by Today and List
 │   │   ├── WeekView.tsx        # the week grid
+│   │   ├── MonthView.tsx       # the month grid and the picked day
 │   │   └── ListView.tsx        # every entry in a searchable list
 │   ├── notifications/
 │   │   ├── schedule.ts         # which alerts are due in a time window

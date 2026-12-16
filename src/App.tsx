@@ -4,6 +4,7 @@ import { ListView } from './calendar/ListView'
 import { TodayView } from './calendar/TodayView'
 import { WeekView } from './calendar/WeekView'
 import { addDays, startOfWeek } from './calendar/dates'
+import { MonthView } from './calendar/MonthView'
 import type { Reminder, TimeBlock } from './calendar/types'
 import { useCalendarData } from './calendar/useCalendarData'
 import { DueBanner } from './notifications/DueBanner'
@@ -16,19 +17,23 @@ import { usePhoneServer } from './sync/usePhoneServer'
 import { syncSummary, useSync } from './sync/useSync'
 import { Sheet } from './Sheet'
 
-type View = 'today' | 'week' | 'list' | 'settings'
+type View = 'today' | 'week' | 'month' | 'list' | 'settings'
 
 const VIEWS: { view: View; label: string; icon: IconName }[] = [
   { view: 'today', label: 'Today', icon: 'today' },
   { view: 'week', label: 'Week', icon: 'week' },
+  { view: 'month', label: 'Month', icon: 'month' },
   { view: 'list', label: 'List', icon: 'list' },
   { view: 'settings', label: 'Settings', icon: 'settings' },
 ]
+
+const firstOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1)
 
 function App() {
   const [view, setView] = useState<View>('today')
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
   const [todayPresses, setTodayPresses] = useState(0)
+  const [month, setMonth] = useState(() => firstOfMonth(new Date()))
   const calendar = useCalendarData()
   const [editing, setEditing] = useState<Editing | null>(null)
   // Adding and editing happen in a sheet over the calendar.
@@ -62,6 +67,14 @@ function App() {
   const editReminder = (entry: Reminder) =>
     setEditing({ kind: 'reminder', entry })
   const editBlock = (entry: TimeBlock) => setEditing({ kind: 'block', entry })
+
+  // The arrows in the header move by a week or a month.
+  const unit = view === 'month' ? 'month' : 'week'
+  const step = (by: number) => {
+    if (view === 'month') {
+      setMonth((m) => new Date(m.getFullYear(), m.getMonth() + by, 1))
+    } else setWeekStart((w) => addDays(w, 7 * by))
+  }
 
   const onCalendar = view !== 'settings'
 
@@ -106,9 +119,14 @@ function App() {
                 ? 'Today'
                 : view === 'week'
                   ? range
-                  : view === 'list'
-                    ? 'All entries'
-                    : 'Settings'}
+                  : view === 'month'
+                    ? month.toLocaleDateString(undefined, {
+                        month: 'long',
+                        year: 'numeric',
+                      })
+                    : view === 'list'
+                      ? 'All entries'
+                      : 'Settings'}
             </h1>
             {view === 'today' && (
               <p className="page-sub">
@@ -122,18 +140,19 @@ function App() {
           </div>
           {onCalendar && (
             <div className="page-actions">
-              {view === 'week' && (
-                <nav className="week-nav" aria-label="Week">
+              {(view === 'week' || view === 'month') && (
+                <nav className="week-nav" aria-label={unit}>
                   <button
                     className="icon-button"
-                    aria-label="Previous week"
-                    onClick={() => setWeekStart((w) => addDays(w, -7))}
+                    aria-label={`Previous ${unit}`}
+                    onClick={() => step(-1)}
                   >
                     <Icon name="left" />
                   </button>
                   <button
                     onClick={() => {
                       setWeekStart(startOfWeek(new Date()))
+                      setMonth(firstOfMonth(new Date()))
                       setTodayPresses((n) => n + 1)
                     }}
                   >
@@ -141,8 +160,8 @@ function App() {
                   </button>
                   <button
                     className="icon-button"
-                    aria-label="Next week"
-                    onClick={() => setWeekStart((w) => addDays(w, 7))}
+                    aria-label={`Next ${unit}`}
+                    onClick={() => step(1)}
                   >
                     <Icon name="right" />
                   </button>
@@ -215,6 +234,16 @@ function App() {
 
         {view === 'today' && (
           <TodayView
+            reminders={calendar.reminders}
+            blocks={calendar.blocks}
+            onEditReminder={editReminder}
+            onEditBlock={editBlock}
+          />
+        )}
+        {view === 'month' && (
+          <MonthView
+            key={`${month.getTime()}-${todayPresses}`}
+            month={month}
             reminders={calendar.reminders}
             blocks={calendar.blocks}
             onEditReminder={editReminder}
