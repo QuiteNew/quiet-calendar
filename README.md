@@ -8,8 +8,8 @@ your own devices through a small server that you run yourself.
 
 The app is drawn in frosted glass over a dark green gradient in dark mode and
 a pale green one in light mode, following the system setting. A sidebar on
-larger screens, or a tab bar along the bottom on phones, switches between the
-week, the list and Settings, where notifications, sync and backups live. The
+larger screens, or a tab bar along the bottom on phones, switches between
+Today, the week, the list and Settings, where notifications, sync and backups live. The
 **New** button and clicking an entry open a glass sheet for adding or editing,
 centred on larger screens and sliding up from the bottom on phones.
 
@@ -25,6 +25,11 @@ Reminders have a title, an optional description that is shown in the
 notification, and a time. They can repeat weekly on chosen days and can be sent
 again every few minutes, a set number of times. Time blocks reserve a stretch of
 time and can alert you a chosen number of minutes before they start.
+
+The app opens on Today. At the top it shows what is on now and how long is left,
+or what comes next and how soon, then the rest of the day and tomorrow as a
+simple list with times on the left. What has already happened today is folded
+away under Earlier today.
 
 The week view shows Monday to Sunday by hour. It opens at the current time,
 marks the current time with a line, and places overlapping time blocks side by
@@ -160,7 +165,7 @@ it is allowed.
 - [x] ~~Glass redesign: sidebar and tab bar, Settings page, the sheet, a
       tidier form and week grid~~
 - [x] ~~Quick add by typing a line like "dentist tue 4pm"~~
-- [ ] A Today view with the day's entries and what is next
+- [x] ~~A Today view with the day's entries and what is next~~
 - [ ] A month view, and sliding between weeks and days
 - [ ] Pick the colour palette in Settings
 - [ ] Choose where the server runs and set it up with https
@@ -185,6 +190,7 @@ quiet-calendar/
 │   ├── Sheet.tsx               # the glass sheet for adding and editing
 │   ├── index.css               # all styles
 │   ├── useMediaQuery.ts        # phone or larger screen
+│   ├── useNow.ts               # the time, updated every minute
 │   ├── nativeCopy.ts           # second copy of the data on Android
 │   ├── calendar/
 │   │   ├── types.ts            # Reminder, TimeBlock and stored data
@@ -193,9 +199,11 @@ quiet-calendar/
 │   │   ├── dates.ts            # date helpers (week start, formatting)
 │   │   ├── recurrence.ts       # when repeating reminders go off
 │   │   ├── quickAdd.ts         # reads "dentist tue 4pm" into an entry
+│   │   ├── day.ts              # one day's entries in time order
 │   │   ├── backup.ts           # backup file: make, read, import
 │   │   ├── BackupSettings.tsx  # export and import buttons
 │   │   ├── EntryForm.tsx       # form to add and edit entries
+│   │   ├── TodayView.tsx       # now, next, and the rest of the day
 │   │   ├── WeekView.tsx        # the week grid
 │   │   └── ListView.tsx        # every entry in a searchable list
 │   ├── notifications/

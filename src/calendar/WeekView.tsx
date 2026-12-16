@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../Icon'
 import { PHONE_QUERY, useMediaQuery } from '../useMediaQuery'
+import { useNow } from '../useNow'
 import { isRepeating, occurrenceOn } from './recurrence'
 import type { Reminder, TimeBlock } from './types'
 import {
@@ -118,7 +119,7 @@ export function WeekView({
   onEditBlock,
 }: Props) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
-  const [now, setNow] = useState(() => new Date())
+  const now = useNow()
 
   // On a phone only one day fits. The picked day belongs to the week it was
   // picked in and is forgotten when Today is pressed; otherwise the view shows
@@ -138,12 +139,6 @@ export function WeekView({
         : 0
   const shownDays = phone ? [days[pickedDay]] : days
   const body = useRef<HTMLDivElement>(null)
-
-  // Keep the current-time line moving.
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 60_000)
-    return () => clearInterval(timer)
-  }, [])
 
   // Open scrolled to an hour before now, so the rest of the day is in view.
   useEffect(() => {

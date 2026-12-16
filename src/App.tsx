@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { EntryForm, type Editing } from './calendar/EntryForm'
 import { ListView } from './calendar/ListView'
+import { TodayView } from './calendar/TodayView'
 import { WeekView } from './calendar/WeekView'
 import { addDays, startOfWeek } from './calendar/dates'
 import type { Reminder, TimeBlock } from './calendar/types'
@@ -15,16 +16,17 @@ import { usePhoneServer } from './sync/usePhoneServer'
 import { syncSummary, useSync } from './sync/useSync'
 import { Sheet } from './Sheet'
 
-type View = 'week' | 'list' | 'settings'
+type View = 'today' | 'week' | 'list' | 'settings'
 
 const VIEWS: { view: View; label: string; icon: IconName }[] = [
+  { view: 'today', label: 'Today', icon: 'today' },
   { view: 'week', label: 'Week', icon: 'week' },
   { view: 'list', label: 'List', icon: 'list' },
   { view: 'settings', label: 'Settings', icon: 'settings' },
 ]
 
 function App() {
-  const [view, setView] = useState<View>('week')
+  const [view, setView] = useState<View>('today')
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
   const [todayPresses, setTodayPresses] = useState(0)
   const calendar = useCalendarData()
@@ -111,13 +113,26 @@ function App() {
 
       <main>
         <header className="page-header">
-          <h1>
-            {view === 'week'
-              ? range
-              : view === 'list'
-                ? 'All entries'
-                : 'Settings'}
-          </h1>
+          <div>
+            <h1>
+              {view === 'today'
+                ? 'Today'
+                : view === 'week'
+                  ? range
+                  : view === 'list'
+                    ? 'All entries'
+                    : 'Settings'}
+            </h1>
+            {view === 'today' && (
+              <p className="page-sub">
+                {new Date().toLocaleDateString(undefined, {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                })}
+              </p>
+            )}
+          </div>
           {onCalendar && (
             <div className="page-actions">
               {view === 'week' && (
@@ -209,6 +224,14 @@ function App() {
           />
         </Sheet>
 
+        {view === 'today' && (
+          <TodayView
+            reminders={calendar.reminders}
+            blocks={calendar.blocks}
+            onEditReminder={entryActions.onEditReminder}
+            onEditBlock={entryActions.onEditBlock}
+          />
+        )}
         {view === 'week' && (
           <WeekView
             weekStart={weekStart}
