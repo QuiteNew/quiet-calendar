@@ -49,8 +49,9 @@ The week view shows Monday to Sunday by hour. It opens at the current time,
 marks the current time with a line, and places overlapping time blocks side by
 side. Clicking or tapping an empty spot opens a new time block starting at that
 half hour, with the cursor in the title. A block can be dragged with the mouse
-or a pen to another time, or to another day, and lands on the quarter hour;
-Escape while dragging puts it back. On a phone it shows one day, and a
+or a pen to another time, or to another day, and its bottom edge can be dragged
+to change when it ends. Both land on the quarter hour, and Escape while
+dragging puts the block back. On a phone it shows one day, and a
 swipe to the side moves to the next or previous day, into the next week at
 Sunday, and so do the arrow keys in its day picker; on a larger touch screen a
 swipe moves by a week. The new days slide in from the side they come from. The
@@ -238,7 +239,7 @@ quiet-calendar/
 │   │   ├── TodayView.tsx       # now, next, and the rest of the day
 │   │   ├── AgendaRow.tsx       # one entry row, shared by Today and List
 │   │   ├── WeekView.tsx        # the week grid
-│   │   ├── useBlockDrag.ts     # dragging blocks to another time
+│   │   ├── useBlockDrag.ts     # dragging blocks to a new time or length
 │   │   ├── MonthView.tsx       # the month grid and the picked day
 │   │   └── ListView.tsx        # every entry in a searchable list
 │   ├── notifications/

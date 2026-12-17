@@ -741,6 +741,35 @@ input::placeholder {
   user-select: none;
 }
 
+/* The bottom edge of a block, dragged to change when it ends. */
+.block-resize {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7px;
+  cursor: ns-resize;
+}
+
+.block-resize::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 1.5rem;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity var(--fast) var(--ease);
+}
+
+.block:hover .block-resize::after,
+.block.dragging .block-resize::after {
+  opacity: 0.6;
+}
+
 .block.dragging {
   z-index: 4;
   cursor: grabbing;

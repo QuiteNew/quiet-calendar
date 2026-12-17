@@ -31,7 +31,7 @@ interface Props {
   onStep: (by: 1 | -1) => void
   /** Starts a new entry at the time clicked in an empty part of a day. */
   onAddAt: (at: Date) => void
-  /** Saves a block dragged to a new time. */
+  /** Saves a block dragged to a new time or to a new length. */
   onMoveBlock: (block: TimeBlock, start: Date, end: Date) => void
 }
 
@@ -306,7 +306,7 @@ export function WeekView({
             )}
 
             {placeBlocks(shownBlocks, day.getTime()).map(
-              ({ b, top, height, column, columns }) => {
+              ({ b, end, top, height, column, columns }) => {
                 const times = `${formatTime(new Date(b.start))} – ${formatTime(new Date(b.end))}`
                 return (
                   <div
@@ -333,6 +333,15 @@ export function WeekView({
                     >
                       {times}
                     </span>
+                    {/* Dragging the bottom edge changes when it ends, on the
+                        day it ends. */}
+                    {end === Date.parse(b.end) && (
+                      <span
+                        className="block-resize"
+                        aria-hidden
+                        onPointerDown={(e) => drag.startDrag(e, b, 'end')}
+                      />
+                    )}
                   </div>
                 )
               },
