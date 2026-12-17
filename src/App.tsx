@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { EntryForm, type Editing } from './calendar/EntryForm'
 import { ListView } from './calendar/ListView'
 import { TodayView } from './calendar/TodayView'
@@ -16,6 +16,7 @@ import { Settings } from './Settings'
 import { usePhoneServer } from './sync/usePhoneServer'
 import { syncSummary, useSync } from './sync/useSync'
 import { Sheet } from './Sheet'
+import { UndoBar } from './UndoBar'
 import { useShortcuts } from './useShortcuts'
 
 type View = 'today' | 'week' | 'month' | 'list' | 'settings'
@@ -44,6 +45,17 @@ function App() {
     setAdding(null)
     setEditing(null)
   }
+
+  // The entry deleted last can be put back for a few seconds, longer while
+  // the pointer or focus is on the undo bar.
+  const [deleted, setDeleted] = useState<Editing | null>(null)
+  const [holdUndo, setHoldUndo] = useState(false)
+  useEffect(() => {
+    if (!deleted || holdUndo) return
+    const timer = setTimeout(() => setDeleted(null), 8000)
+    return () => clearTimeout(timer)
+  }, [deleted, holdUndo])
+
   const nativeNotifications = useNativeNotifications(
     calendar.reminders,
     calendar.blocks,
@@ -239,17 +251,26 @@ function App() {
               if (!editing) return
               const { kind, entry } = editing
               if (kind === 'block') calendar.removeBlock(entry.id)
-              else if (
-                !entry.days?.length ||
-                confirm(`Delete every repeat of “${entry.title}”?`)
-              )
-                calendar.removeReminder(entry.id)
-              else return
+              else calendar.removeReminder(entry.id)
+              setDeleted(editing)
+              setHoldUndo(false)
               closeSheet()
             }}
             onClose={closeSheet}
           />
         </Sheet>
+
+        {deleted && (
+          <UndoBar
+            key={deleted.entry.id}
+            message={`Deleted “${deleted.entry.title}”`}
+            onUndo={() => {
+              calendar.restore(deleted.kind, deleted.entry)
+              setDeleted(null)
+            }}
+            onHold={setHoldUndo}
+          />
+        )}
 
         {view === 'today' && (
           <TodayView

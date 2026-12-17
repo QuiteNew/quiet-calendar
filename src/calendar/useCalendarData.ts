@@ -4,6 +4,7 @@ import type { CalendarData, EntryKind, Reminder, TimeBlock } from './types'
 
 type ReminderFields = Omit<Reminder, 'id' | 'updatedAt'>
 type BlockFields = Omit<TimeBlock, 'id' | 'updatedAt'>
+type Entry = Reminder | TimeBlock
 
 /**
  * A random id for a new entry. crypto.randomUUID only exists on secure pages,
@@ -36,6 +37,30 @@ function deleteEntry(d: CalendarData, kind: EntryKind, id: string) {
       ...d.deleted.filter((x) => x.id !== id),
       { id, kind, updatedAt: Date.now() },
     ],
+  }
+}
+
+/**
+ * Puts back an entry deleted here, under its old id. It counts as a new
+ * change, so it also wins over the deletion if a sync already sent that.
+ */
+function restoreEntry(d: CalendarData, kind: EntryKind, entry: Entry) {
+  const restored = { ...entry, updatedAt: Date.now() }
+  return {
+    ...d,
+    reminders:
+      kind === 'reminder'
+        ? [
+            ...d.reminders.filter((r) => r.id !== entry.id),
+            restored as Reminder,
+          ]
+        : d.reminders,
+    blocks:
+      kind === 'block'
+        ? [...d.blocks.filter((b) => b.id !== entry.id), restored as TimeBlock]
+        : d.blocks,
+    unsynced: markUnsynced(d, entry.id),
+    deleted: d.deleted.filter((x) => x.id !== entry.id),
   }
 }
 
@@ -97,5 +122,7 @@ export function useCalendarData() {
     removeReminder: (id: string) =>
       setData((d) => deleteEntry(d, 'reminder', id)),
     removeBlock: (id: string) => setData((d) => deleteEntry(d, 'block', id)),
+    restore: (kind: EntryKind, entry: Entry) =>
+      setData((d) => restoreEntry(d, kind, entry)),
   }
 }

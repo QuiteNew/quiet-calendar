@@ -48,14 +48,17 @@ List and Settings. Settings lists them in a Keyboard card.
 The week view shows Monday to Sunday by hour. It opens at the current time,
 marks the current time with a line, and places overlapping time blocks side by
 side. Clicking or tapping an empty spot opens a new time block starting at that
-half hour, with the cursor in the title. On a phone it shows one day, and a swipe to the side moves to the next or
-previous day, into the next week at Sunday, and so do the arrow keys in its
-day picker; on a larger touch screen a swipe moves by a week. The new days slide in from the side they come from. The list view shows every entry in one place, with repeating reminders
-first, then upcoming entries by day and past ones folded away, and a search box
-for titles and descriptions. Its rows look like the ones in Today, and
-entries from earlier today are dimmed. Clicking an entry in either view opens it for
-editing, and the edit sheet is also where it can be deleted. Times follow the
-device's own 12 or 24 hour setting.
+half hour, with the cursor in the title. On a phone it shows one day, and a
+swipe to the side moves to the next or previous day, into the next week at
+Sunday, and so do the arrow keys in its day picker; on a larger touch screen a
+swipe moves by a week. The new days slide in from the side they come from. The
+list view shows every entry in one place, with repeating reminders first, then
+upcoming entries by day and past ones folded away, and a search box for titles
+and descriptions. Its rows look like the ones in Today, and entries from
+earlier today are dimmed. Clicking an entry in either view opens it for
+editing, and the edit sheet is also where it can be deleted. A bar at the
+bottom offers to undo a delete for a few seconds. Times follow the device's own
+12 or 24 hour setting.
 
 Notifications appear as system notifications once you allow them, and as a
 banner at the top of the page either way. With sync turned on, the sync server
@@ -211,6 +214,7 @@ quiet-calendar/
 │   ├── palette.ts              # the palettes, saved and applied
 │   ├── Icon.tsx                # line icons
 │   ├── Sheet.tsx               # the glass sheet for adding and editing
+│   ├── UndoBar.tsx             # the bar that takes a delete back
 │   ├── index.css               # all styles
 │   ├── useMediaQuery.ts        # phone or larger screen
 │   ├── useNow.ts               # the time, updated every minute

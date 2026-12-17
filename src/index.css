@@ -1049,6 +1049,33 @@ input::placeholder {
   animation: rise var(--slow) var(--spring);
 }
 
+.undo-bar {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: 0 12px 32px var(--shadow);
+  font-size: 0.9rem;
+  animation: rise var(--slow) var(--spring);
+}
+
+.undo-bar span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .due-body {
   display: block;
   font-size: 0.85rem;
@@ -1585,6 +1612,11 @@ input::placeholder {
   .brand,
   .sync-chip {
     display: none;
+  }
+
+  /* Above the tab bar. */
+  .undo-bar {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom));
   }
 
   .app-nav ul {
