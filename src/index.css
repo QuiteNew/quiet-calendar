@@ -2,9 +2,24 @@
  * Quiet Calendar's look: frosted glass panels over a soft gradient, light or
  * dark with the system setting.
  *
- * Colours come from the palette variables below. Everything else is built
- * from them, so a different palette only needs to change these few values.
+ * Every colour comes from the palette values in the first block. The light
+ * and dark blocks after it, and the rest of the file, only mix those, so a
+ * palette is just a different set of these values.
  */
+:root {
+  /* Palette: dark green */
+  --tint-1: #2f8f5f;
+  --tint-2: #1d6b55;
+  --tint-3: #7cc29a;
+  --accent-light: #1f7a4d;
+  --accent-dark: #5fd39a;
+  --ink: #0f241a;
+  --paper: #eef5f0;
+  --night-1: #07170f;
+  --night-2: #0b2419;
+  --night-3: #03100a;
+}
+
 :root {
   color-scheme: light dark;
   font-family:
@@ -14,32 +29,40 @@
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 
-  /* Palette: dark green */
-  --tint-1: #2f8f5f;
-  --tint-2: #1d6b55;
-  --tint-3: #7cc29a;
-  --accent: #1f7a4d;
-  --accent-soft: rgba(31, 122, 77, 0.14);
-  --on-accent: #ffffff;
-
   /* Light mode */
-  --base: #eef5f0;
-  --text: #0f241a;
-  --muted: rgba(15, 36, 26, 0.6);
-  --line: rgba(15, 36, 26, 0.1);
+  --accent: var(--accent-light);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --on-accent: #ffffff;
+  --base: var(--paper);
+  --text: var(--ink);
+  --muted: color-mix(in srgb, var(--ink) 60%, transparent);
+  --line: color-mix(in srgb, var(--ink) 10%, transparent);
   --glass: rgba(255, 255, 255, 0.55);
   --glass-strong: rgba(255, 255, 255, 0.78);
   --glass-border: rgba(255, 255, 255, 0.8);
   --glass-highlight: rgba(255, 255, 255, 0.9);
   /* The chosen item in a group, like the current view or day. */
   --selected: rgba(255, 255, 255, 0.95);
-  --shadow: rgba(20, 60, 40, 0.12);
+  --shadow: color-mix(in srgb, var(--tint-2) 14%, transparent);
+  --scrim: color-mix(in srgb, var(--night-3) 35%, transparent);
   --danger: #b3261e;
   --now: #e0533d;
   --background:
-    radial-gradient(60% 50% at 10% 0%, rgba(124, 194, 154, 0.45), transparent),
-    radial-gradient(50% 45% at 95% 20%, rgba(47, 143, 95, 0.25), transparent),
-    radial-gradient(60% 50% at 50% 100%, rgba(29, 107, 85, 0.2), transparent),
+    radial-gradient(
+      60% 50% at 10% 0%,
+      color-mix(in srgb, var(--tint-3) 45%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      50% 45% at 95% 20%,
+      color-mix(in srgb, var(--tint-1) 25%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      60% 50% at 50% 100%,
+      color-mix(in srgb, var(--tint-2) 20%, transparent),
+      transparent
+    ),
     var(--base);
 
   /* Shape and motion */
@@ -58,16 +81,16 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --accent: #5fd39a;
-    --accent-soft: rgba(95, 211, 154, 0.18);
-    --on-accent: #03140b;
+    --accent: var(--accent-dark);
+    --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
+    --on-accent: var(--night-3);
 
-    --base: #04100a;
-    --text: #e9f5ee;
-    --muted: rgba(233, 245, 238, 0.62);
+    --base: var(--night-3);
+    --text: var(--paper);
+    --muted: color-mix(in srgb, var(--paper) 62%, transparent);
     --line: rgba(255, 255, 255, 0.09);
     --glass: rgba(255, 255, 255, 0.07);
-    --glass-strong: rgba(20, 44, 32, 0.82);
+    --glass-strong: color-mix(in srgb, var(--night-2) 82%, transparent);
     --glass-border: rgba(255, 255, 255, 0.14);
     --glass-highlight: rgba(255, 255, 255, 0.22);
     --selected: rgba(255, 255, 255, 0.2);
@@ -75,14 +98,27 @@
     --danger: #ff8a80;
     --now: #ff7a66;
     --background:
-      radial-gradient(70% 55% at 15% 0%, rgba(47, 143, 95, 0.55), transparent),
-      radial-gradient(55% 50% at 100% 30%, rgba(29, 107, 85, 0.5), transparent),
       radial-gradient(
-        70% 60% at 40% 110%,
-        rgba(124, 194, 154, 0.22),
+        70% 55% at 15% 0%,
+        color-mix(in srgb, var(--tint-1) 55%, transparent),
         transparent
       ),
-      linear-gradient(160deg, #07170f, #0b2419 50%, #03100a);
+      radial-gradient(
+        55% 50% at 100% 30%,
+        color-mix(in srgb, var(--tint-2) 50%, transparent),
+        transparent
+      ),
+      radial-gradient(
+        70% 60% at 40% 110%,
+        color-mix(in srgb, var(--tint-3) 22%, transparent),
+        transparent
+      ),
+      linear-gradient(
+        160deg,
+        var(--night-1),
+        var(--night-2) 50%,
+        var(--night-3)
+      );
     --hover: rgba(255, 255, 255, 0.05);
   }
 }
@@ -613,7 +649,7 @@ input::placeholder {
 }
 
 .sheet::backdrop {
-  background: rgba(3, 16, 10, 0.35);
+  background: var(--scrim);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   animation: fade var(--slow) var(--ease);
