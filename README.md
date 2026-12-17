@@ -35,11 +35,14 @@ away under Earlier today.
 
 The month view shows the month as weeks from Monday, with each day's first few
 entries in the grid, or a dot for each on a phone. Picking a day lists
-everything on it underneath, and the arrows in the header move by a month.
+everything on it underneath, and the arrows in the header or a swipe to the
+side move by a month.
 
 The week view shows Monday to Sunday by hour. It opens at the current time,
 marks the current time with a line, and places overlapping time blocks side by
-side. The list view shows every entry in one place, with repeating reminders
+side. On a phone it shows one day, and a swipe to the side moves to the next or
+previous day, into the next week at Sunday; on a larger touch screen a swipe
+moves by a week. The new days slide in from the side they come from. The list view shows every entry in one place, with repeating reminders
 first, then upcoming entries by day and past ones folded away, and a search box
 for titles and descriptions. Its rows look like the ones in Today, and
 entries from earlier today are dimmed. Clicking an entry in either view opens it for
@@ -175,7 +178,7 @@ it is allowed.
 - [x] ~~A Today view with the day's entries and what is next~~
 - [x] ~~A month view~~
 - [x] ~~Pick the colour palette in Settings~~
-- [ ] Sliding between weeks and days
+- [x] ~~Sliding between weeks and days~~
 - [ ] Choose where the server runs and set it up with https
 - [ ] A document that explains how the code works
 
@@ -201,6 +204,7 @@ quiet-calendar/
 │   ├── index.css               # all styles
 │   ├── useMediaQuery.ts        # phone or larger screen
 │   ├── useNow.ts               # the time, updated every minute
+│   ├── useSwipe.ts             # sideways swipes and which way a view moved
 │   ├── nativeCopy.ts           # second copy of the data on Android
 │   ├── calendar/
 │   │   ├── types.ts            # Reminder, TimeBlock and stored data

@@ -614,6 +614,7 @@ input::placeholder {
 
 .week-body {
   max-height: 70vh;
+  overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -1360,6 +1361,41 @@ input::placeholder {
 @keyframes sheet-up {
   from {
     transform: translateY(100%);
+  }
+}
+
+/*
+ * Moving to another week, day or month slides the new days in from the side
+ * they come from. Vertical scrolling stays with the browser; sideways drags
+ * are left to the app, which turns them into swipes.
+ */
+.week,
+.week-body,
+.month {
+  touch-action: pan-y pinch-zoom;
+}
+
+.week[data-slide='next'] :is(.day-name, .day-column),
+.month[data-slide='next'] .month-row:not(.month-weekdays) {
+  animation: slide-from-right var(--slow) var(--ease);
+}
+
+.week[data-slide='prev'] :is(.day-name, .day-column),
+.month[data-slide='prev'] .month-row:not(.month-weekdays) {
+  animation: slide-from-left var(--slow) var(--ease);
+}
+
+@keyframes slide-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(2rem);
+  }
+}
+
+@keyframes slide-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-2rem);
   }
 }
 

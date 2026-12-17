@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNow } from '../useNow'
+import { useSlideDirection, useSwipe } from '../useSwipe'
 import { AgendaRow } from './AgendaRow'
 import { DAY_MS, addDays, isSameDay, startOfWeek } from './dates'
 import { isAhead, itemsOn, type DayItem } from './day'
@@ -12,6 +13,8 @@ interface Props {
   blocks: TimeBlock[]
   onEditReminder: (r: Reminder) => void
   onEditBlock: (b: TimeBlock) => void
+  /** Moves to the next month (1) or the one before (-1). */
+  onStep: (by: 1 | -1) => void
 }
 
 /** How many entries a day shows before "+2 more". */
@@ -19,8 +22,9 @@ const SHOWN = 3
 
 /**
  * The month as a grid of weeks, Monday first, with each day's first few
- * entries. Picking a day lists everything on it under the grid. Give it a
- * `key` that changes with the month so the picked day starts fresh.
+ * entries. Picking a day lists everything on it under the grid. A day
+ * picked stays picked while its month is shown; give the view a new `key` to
+ * forget it in the same month too, as Today does.
  */
 export function MonthView({
   month,
@@ -28,14 +32,22 @@ export function MonthView({
   blocks,
   onEditReminder,
   onEditBlock,
+  onStep,
 }: Props) {
   const now = useNow()
-  const [picked, setPicked] = useState(() =>
+  const [chosen, setChosen] = useState<{ month: number; day: Date } | null>(
+    null,
+  )
+  const thisMonth =
     now.getMonth() === month.getMonth() &&
     now.getFullYear() === month.getFullYear()
-      ? now
-      : month,
-  )
+  const picked =
+    chosen?.month === month.getTime() ? chosen.day : thisMonth ? now : month
+  const setPicked = (day: Date) => setChosen({ month: month.getTime(), day })
+
+  // A swipe moves by a month, and the weeks slide in from that side.
+  const swipe = useSwipe(onStep)
+  const slide = useSlideDirection(month.getTime())
 
   // Whole weeks from the Monday on or before the 1st to the end of the month.
   const first = startOfWeek(month)
@@ -53,14 +65,14 @@ export function MonthView({
 
   return (
     <div className="month-view">
-      <div className="month">
+      <div className="month" data-slide={slide} {...swipe}>
         <div className="month-row month-weekdays" aria-hidden>
           {weekdays.map((name) => (
             <span key={name}>{name}</span>
           ))}
         </div>
         {Array.from({ length: weeks }, (_, w) => (
-          <div className="month-row" key={w}>
+          <div className="month-row" key={`${month.getTime()}-${w}`}>
             {days.slice(w * 7, w * 7 + 7).map((day) => {
               const items = itemsOn(day, reminders, blocks)
               const classes = ['month-day']

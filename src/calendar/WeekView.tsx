@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../Icon'
 import { PHONE_QUERY, useMediaQuery } from '../useMediaQuery'
 import { useNow } from '../useNow'
+import { useSlideDirection, useSwipe } from '../useSwipe'
 import { isRepeating, occurrenceOn } from './recurrence'
 import type { Reminder, TimeBlock } from './types'
 import {
@@ -25,6 +26,8 @@ interface Props {
   blocks: TimeBlock[]
   onEditReminder: (r: Reminder) => void
   onEditBlock: (b: TimeBlock) => void
+  /** Moves to the next week (1) or the one before (-1). */
+  onStep: (by: 1 | -1) => void
 }
 
 const toPx = (minutes: number) => (minutes / 60) * HOUR_PX
@@ -117,6 +120,7 @@ export function WeekView({
   blocks,
   onEditReminder,
   onEditBlock,
+  onStep,
 }: Props) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
   const now = useNow()
@@ -140,6 +144,22 @@ export function WeekView({
   const shownDays = phone ? [days[pickedDay]] : days
   const body = useRef<HTMLDivElement>(null)
 
+  // A swipe moves by a day on a phone, crossing into the next or last week
+  // at the ends, and by a week on larger screens. The days slide in from the
+  // side they came from, however the view moved.
+  const swipe = useSwipe((by) => {
+    if (!phone) return onStep(by)
+    const day = pickedDay + by
+    if (day >= 0 && day < 7) {
+      setPicked({ week: weekStart.getTime(), day, todayPresses })
+      return
+    }
+    const week = addDays(weekStart, 7 * by).getTime()
+    setPicked({ week, day: by > 0 ? 0 : 6, todayPresses })
+    onStep(by)
+  })
+  const slide = useSlideDirection(shownDays[0].getTime())
+
   // Open scrolled to an hour before now, so the rest of the day is in view.
   useEffect(() => {
     const minutes = minutesIntoDay(new Date()) - 60
@@ -147,7 +167,11 @@ export function WeekView({
   }, [])
 
   return (
-    <div className={phone ? 'week single-day' : 'week'}>
+    <div
+      className={phone ? 'week single-day' : 'week'}
+      data-slide={slide}
+      {...swipe}
+    >
       {phone && (
         <div className="day-picker" role="group" aria-label="Day">
           {days.map((day, i) => (

@@ -247,12 +247,13 @@ function App() {
         )}
         {view === 'month' && (
           <MonthView
-            key={`${month.getTime()}-${todayPresses}`}
+            key={todayPresses}
             month={month}
             reminders={calendar.reminders}
             blocks={calendar.blocks}
             onEditReminder={editReminder}
             onEditBlock={editBlock}
+            onStep={step}
           />
         )}
         {view === 'week' && (
@@ -263,6 +264,7 @@ function App() {
             blocks={calendar.blocks}
             onEditReminder={editReminder}
             onEditBlock={editBlock}
+            onStep={step}
           />
         )}
         {view === 'list' && (
