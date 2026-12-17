@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Behind the launch screen and the app until the page draws: the
+         paper colour of the default green palette. -->
+    <color name="window_background">#EEF5F0</color>
+</resources>
