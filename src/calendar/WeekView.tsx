@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Icon } from '../Icon'
 import { PHONE_QUERY, useMediaQuery } from '../useMediaQuery'
 import { useNow } from '../useNow'
@@ -144,20 +144,48 @@ export function WeekView({
   const shownDays = phone ? [days[pickedDay]] : days
   const body = useRef<HTMLDivElement>(null)
 
-  // A swipe moves by a day on a phone, crossing into the next or last week
-  // at the ends, and by a week on larger screens. The days slide in from the
-  // side they came from, however the view moved.
-  const swipe = useSwipe((by) => {
-    if (!phone) return onStep(by)
+  // Picks the day `by` days away on a phone, crossing into the next or last
+  // week past either end.
+  const moveDay = (by: number) => {
     const day = pickedDay + by
     if (day >= 0 && day < 7) {
       setPicked({ week: weekStart.getTime(), day, todayPresses })
       return
     }
-    const week = addDays(weekStart, 7 * by).getTime()
-    setPicked({ week, day: by > 0 ? 0 : 6, todayPresses })
-    onStep(by)
+    const step = day < 0 ? -1 : 1
+    const week = addDays(weekStart, 7 * step).getTime()
+    setPicked({ week, day: day - 7 * step, todayPresses })
+    onStep(step)
+  }
+
+  // A swipe moves by a day on a phone and by a week on larger screens. The
+  // days slide in from the side they came from, however the view moved.
+  const swipe = useSwipe((by) => (phone ? moveDay(by) : onStep(by)))
+
+  // With a keyboard the day picker is a single stop on the picked day. The
+  // arrows move it, into the next or last week too, and Home and End go to
+  // Monday and Sunday. Focus follows the picked day once it is drawn.
+  const picker = useRef<HTMLDivElement>(null)
+  const focusPicked = useRef(false)
+  useEffect(() => {
+    if (!focusPicked.current) return
+    focusPicked.current = false
+    picker.current
+      ?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+      ?.focus()
   })
+  const onPickerKey = (e: KeyboardEvent) => {
+    const by = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      Home: -pickedDay,
+      End: 6 - pickedDay,
+    }[e.key]
+    if (by === undefined) return
+    e.preventDefault()
+    focusPicked.current = true
+    moveDay(by)
+  }
   const slide = useSlideDirection(shownDays[0].getTime())
 
   // Open scrolled to an hour before now, so the rest of the day is in view.
@@ -173,20 +201,34 @@ export function WeekView({
       {...swipe}
     >
       {phone && (
-        <div className="day-picker" role="group" aria-label="Day">
+        <div
+          className="day-picker"
+          role="group"
+          aria-label="Day"
+          ref={picker}
+          onKeyDown={onPickerKey}
+        >
           {days.map((day, i) => (
             <button
               key={day.toISOString()}
               aria-pressed={i === pickedDay}
+              tabIndex={i === pickedDay ? 0 : -1}
               className={isSameDay(day, now) ? 'today' : undefined}
               onClick={() =>
                 setPicked({ week: weekStart.getTime(), day: i, todayPresses })
               }
             >
-              <span>
+              <span aria-hidden>
                 {day.toLocaleDateString(undefined, { weekday: 'narrow' })}
               </span>
-              {day.getDate()}
+              <span aria-hidden>{day.getDate()}</span>
+              <span className="visually-hidden">
+                {day.toLocaleDateString(undefined, {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                })}
+              </span>
             </button>
           ))}
         </div>

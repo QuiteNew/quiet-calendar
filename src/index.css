@@ -1536,7 +1536,7 @@ input::placeholder {
     font-weight: 600;
   }
 
-  .day-picker button span {
+  .day-picker button span:first-child {
     font-size: 0.72rem;
     font-weight: 500;
     color: var(--muted);
