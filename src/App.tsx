@@ -205,7 +205,19 @@ function App() {
           )}
         </header>
 
-        <DueBanner due={notifications.due} onDismiss={notifications.dismiss} />
+        <DueBanner
+          due={notifications.due}
+          onDismiss={notifications.dismiss}
+          onSnooze={(alert, minutes) => {
+            // A one-off reminder, so it also comes back as a notification on
+            // the phone and through the server, not only in this page.
+            calendar.addReminder({
+              ...alert.entry,
+              at: new Date(Date.now() + minutes * 60_000).toISOString(),
+            })
+            notifications.dismiss(alert.key)
+          }}
+        />
 
         {view === 'settings' ? (
           <Settings

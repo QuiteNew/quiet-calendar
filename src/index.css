@@ -1076,6 +1076,13 @@ input::placeholder {
   white-space: nowrap;
 }
 
+.due-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
 .due-body {
   display: block;
   font-size: 0.85rem;
@@ -1612,6 +1619,17 @@ input::placeholder {
   .brand,
   .sync-chip {
     display: none;
+  }
+
+  /* The alert's buttons go in a row under its text. */
+  .due-banner li {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+  }
+
+  .due-actions {
+    justify-content: flex-start;
   }
 
   /* Above the tab bar. */

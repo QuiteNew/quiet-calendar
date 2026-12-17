@@ -9,6 +9,8 @@ export interface Alert {
   title: string
   body: string
   at: number
+  /** The entry's own title and description, for a snoozed copy. */
+  entry: { title: string; description?: string }
 }
 
 /** All alerts due in (from, to], oldest first. */
@@ -27,6 +29,7 @@ export function alertsBetween(
         title: f.followUp > 0 ? `${r.title} (again)` : r.title,
         body: r.description?.trim() || `Reminder · ${time}`,
         at: f.at,
+        entry: { title: r.title, description: r.description },
       })
     }
   }
@@ -43,6 +46,7 @@ export function alertsBetween(
             ? `Starting now · until ${formatTime(new Date(b.end))}`
             : `Starts in ${b.alertMinutesBefore} min · ${formatTime(new Date(start))}`,
         at,
+        entry: { title: b.title },
       })
     }
   }

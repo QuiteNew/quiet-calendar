@@ -65,7 +65,8 @@ banner at the top of the page either way. With sync turned on, the sync server
 also sends them as web push messages, so they arrive even when every tab is
 closed. Without sync they only work while the app is open, and alerts missed
 while it was closed show when you open it again, unless they are more than a
-day old.
+day old. **Snooze 10 min** in the banner adds a one-off reminder with the same
+title ten minutes later, so it comes back as a notification too.
 
 Entries are saved in the browser. When sync is turned on, every change is also
 sent to your server and the other devices pick it up within half a minute. If
