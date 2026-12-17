@@ -3,6 +3,7 @@ import { BackupSettings } from './calendar/BackupSettings'
 import { NotificationToggle } from './notifications/NotificationToggle'
 import { PalettePicker } from './PalettePicker'
 import { SyncSettings } from './sync/SyncSettings'
+import { PHONE_QUERY, useMediaQuery } from './useMediaQuery'
 
 interface Props {
   notifications: ComponentProps<typeof NotificationToggle>
@@ -12,6 +13,7 @@ interface Props {
 
 /** Everything that isn't the calendar itself, one glass card per topic. */
 export function Settings({ notifications, sync, backup }: Props) {
+  const phone = useMediaQuery(PHONE_QUERY)
   return (
     <div className="settings">
       <section className="card" aria-labelledby="settings-notifications">
@@ -42,6 +44,32 @@ export function Settings({ notifications, sync, backup }: Props) {
         <h2 id="settings-backup">Backup</h2>
         <BackupSettings {...backup} />
       </section>
+
+      {!phone && (
+        <section className="card" aria-labelledby="settings-keys">
+          <h2 id="settings-keys">Keyboard</h2>
+          <dl className="shortcuts">
+            <dt>
+              <kbd>N</kbd>
+            </dt>
+            <dd>New entry</dd>
+            <dt>
+              <kbd>T</kbd>
+            </dt>
+            <dd>Back to today in the week or month</dd>
+            <dt>
+              <kbd>←</kbd> <kbd>→</kbd>
+            </dt>
+            <dd>Previous or next week or month</dd>
+            <dt>
+              <kbd>1</kbd> to <kbd>5</kbd>
+            </dt>
+            <dd>Today, Week, Month, List, Settings</dd>
+            <dt>Arrow keys</dt>
+            <dd>Move the picked day while the month grid has focus</dd>
+          </dl>
+        </section>
+      )}
     </div>
   )
 }

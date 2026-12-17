@@ -16,6 +16,7 @@ import { Settings } from './Settings'
 import { usePhoneServer } from './sync/usePhoneServer'
 import { syncSummary, useSync } from './sync/useSync'
 import { Sheet } from './Sheet'
+import { useShortcuts } from './useShortcuts'
 
 type View = 'today' | 'week' | 'month' | 'list' | 'settings'
 
@@ -77,6 +78,25 @@ function App() {
   }
 
   const onCalendar = view !== 'settings'
+  const stepping = view === 'week' || view === 'month'
+  const goToToday = () => {
+    setWeekStart(startOfWeek(new Date()))
+    setMonth(firstOfMonth(new Date()))
+    setTodayPresses((n) => n + 1)
+  }
+
+  // Keys for the same things as the buttons, listed in Settings.
+  useShortcuts({
+    ...(onCalendar && { n: () => setAdding(true) }),
+    ...(stepping && {
+      t: goToToday,
+      ArrowLeft: () => step(-1),
+      ArrowRight: () => step(1),
+    }),
+    ...Object.fromEntries(
+      VIEWS.map((v, i) => [String(i + 1), () => setView(v.view)]),
+    ),
+  })
 
   return (
     <div className="app">
@@ -145,7 +165,7 @@ function App() {
           </div>
           {onCalendar && (
             <div className="page-actions">
-              {(view === 'week' || view === 'month') && (
+              {stepping && (
                 <nav className="week-nav" aria-label={unit}>
                   <button
                     className="icon-button"
@@ -154,15 +174,7 @@ function App() {
                   >
                     <Icon name="left" />
                   </button>
-                  <button
-                    onClick={() => {
-                      setWeekStart(startOfWeek(new Date()))
-                      setMonth(firstOfMonth(new Date()))
-                      setTodayPresses((n) => n + 1)
-                    }}
-                  >
-                    Today
-                  </button>
+                  <button onClick={goToToday}>Today</button>
                   <button
                     className="icon-button"
                     aria-label={`Next ${unit}`}

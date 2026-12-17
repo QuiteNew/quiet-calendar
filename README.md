@@ -40,6 +40,11 @@ side move by a month. With a keyboard the grid is a single stop: the arrow keys
 move the picked day by a day or a week, Home and End go to the ends of the
 week, and Page Up and Page Down change the month.
 
+On a computer, a few keys do what the buttons do: **N** adds an entry, **T**
+goes back to today in the week or month, the left and right arrows move to the
+previous or next week or month, and **1** to **5** open Today, Week, Month,
+List and Settings. Settings lists them in a Keyboard card.
+
 The week view shows Monday to Sunday by hour. It opens at the current time,
 marks the current time with a line, and places overlapping time blocks side by
 side. On a phone it shows one day, and a swipe to the side moves to the next or
@@ -209,6 +214,7 @@ quiet-calendar/
 │   ├── useMediaQuery.ts        # phone or larger screen
 │   ├── useNow.ts               # the time, updated every minute
 │   ├── useSwipe.ts             # sideways swipes and which way a view moved
+│   ├── useShortcuts.ts         # keyboard shortcuts
 │   ├── nativeCopy.ts           # second copy of the data on Android
 │   ├── calendar/
 │   │   ├── types.ts            # Reminder, TimeBlock and stored data
