@@ -218,7 +218,7 @@ export function WeekView({
       </div>
 
       <div className="week-body" ref={body}>
-        <div className="hours" style={{ height: 24 * HOUR_PX }}>
+        <div className="hours" style={{ height: 24 * HOUR_PX }} aria-hidden>
           {HOURS.slice(1).map((h) => (
             <div key={h} className="hour-label" style={{ top: h * HOUR_PX }}>
               {formatHour(h)}
@@ -248,7 +248,6 @@ export function WeekView({
                     key={b.id}
                     className="block"
                     {...clickable(() => onEditBlock(b))}
-                    aria-label={`${b.title}, ${times}`}
                     style={{
                       top,
                       height,
@@ -260,7 +259,12 @@ export function WeekView({
                       {b.title}
                       {b.alertMinutesBefore != null && <Icon name="bell" />}
                     </span>
-                    {height >= 40 && <span className="item-time">{times}</span>}
+                    {/* Too short to show the times, they are still read out. */}
+                    <span
+                      className={height >= 40 ? 'item-time' : 'visually-hidden'}
+                    >
+                      {times}
+                    </span>
                   </div>
                 )
               },
@@ -271,7 +275,6 @@ export function WeekView({
                 key={r.id}
                 className="reminder"
                 {...clickable(() => onEditReminder(r))}
-                aria-label={`${r.title}, ${formatTime(at)}`}
                 style={{ top, height: REMINDER_PX }}
                 title={r.description}
               >

@@ -451,6 +451,16 @@ button.primary {
   outline-offset: 2px;
 }
 
+/* Text for screen readers only. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Glass: every panel shares this surface. */
 .app-nav,
 .card,
@@ -1461,8 +1471,9 @@ input::placeholder {
     box-shadow: none;
   }
 
+  /* Hidden but still read out, like the titles in the dots. */
   .month-more {
-    display: none;
+    font-size: 0;
   }
 
   .week.single-day .week-header,

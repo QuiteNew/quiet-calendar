@@ -83,27 +83,35 @@ export function MonthView({
                   key={day.getTime()}
                   className={classes.join(' ')}
                   aria-pressed={isSameDay(day, picked)}
-                  aria-label={`${day.toLocaleDateString(undefined, {
-                    weekday: 'long',
-                    day: 'numeric',
-                    month: 'long',
-                  })}, ${items.length === 0 ? 'nothing on' : `${items.length} on`}`}
                   onClick={() => setPicked(day)}
                 >
-                  <span className="month-date">{day.getDate()}</span>
-                  <span className="month-items" aria-hidden>
+                  {/* Read out as the full date and the titles shown. */}
+                  <span className="month-date" aria-hidden>
+                    {day.getDate()}
+                  </span>
+                  <span className="visually-hidden">
+                    {day.toLocaleDateString(undefined, {
+                      weekday: 'long',
+                      day: 'numeric',
+                      month: 'long',
+                    })}
+                    {items.length === 0 && ', nothing on'}
+                  </span>
+                  <span className="month-items">
                     {items.slice(0, SHOWN).map((item) => (
                       <span
                         key={`${item.kind}-${item.entry.id}`}
                         className="month-item"
                         data-kind={item.kind}
                       >
+                        <span className="visually-hidden">, </span>
                         {item.entry.title}
                       </span>
                     ))}
                     {items.length > SHOWN && (
                       <span className="month-more">
-                        +{items.length - SHOWN} more
+                        <span className="visually-hidden">, </span>+
+                        {items.length - SHOWN} more
                       </span>
                     )}
                   </span>
