@@ -49,7 +49,7 @@ export function TodayView({
   )
 
   return (
-    <div className="today">
+    <div className="today-view">
       <section className="up-next" aria-label="Now and next">
         {current ? (
           <>

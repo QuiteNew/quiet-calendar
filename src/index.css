@@ -88,7 +88,7 @@
   --on-accent: #ffffff;
   --base: var(--paper);
   --text: var(--ink);
-  --muted: color-mix(in srgb, var(--ink) 60%, transparent);
+  --muted: color-mix(in srgb, var(--ink) 70%, transparent);
   --line: color-mix(in srgb, var(--ink) 10%, transparent);
   --glass: rgba(255, 255, 255, 0.55);
   --glass-strong: rgba(255, 255, 255, 0.78);
@@ -1015,7 +1015,7 @@ input::placeholder {
 
 /* Today */
 
-.today {
+.today-view {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -1499,8 +1499,18 @@ input::placeholder {
     color: var(--muted);
   }
 
-  .day-picker button.today {
-    color: var(--accent);
+  /* Every day keeps room for a dot under its date. Today's is filled in,
+     which reads on any background, unlike a coloured number. */
+  .day-picker button::after {
+    content: '';
+    width: 4px;
+    height: 4px;
+    margin-top: 2px;
+    border-radius: 999px;
+  }
+
+  .day-picker button.today::after {
+    background: var(--accent);
   }
 
   .day-picker button[aria-pressed='true'] {
