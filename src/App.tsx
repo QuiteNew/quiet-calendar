@@ -67,6 +67,12 @@ function App() {
     setUndo({ message, before })
     setHoldUndo(false)
   }
+  const deleteEntry = (gone: Editing) => {
+    if (gone.kind === 'block') calendar.removeBlock(gone.entry.id)
+    else calendar.removeReminder(gone.entry.id)
+    offerUndo(`Deleted “${gone.entry.title}”`, gone)
+  }
+
   // Says where a dragged entry went, which a screen reader also reads out.
   const movedTo = (title: string, at: Date) =>
     `Moved “${title}” to ${at.toLocaleDateString(undefined, { weekday: 'short' })} ${formatTime(at)}`
@@ -283,11 +289,7 @@ function App() {
             onUpdateBlock={calendar.updateBlock}
             onDoneEditing={closeSheet}
             onDelete={() => {
-              if (!editing) return
-              const { kind, entry } = editing
-              if (kind === 'block') calendar.removeBlock(entry.id)
-              else calendar.removeReminder(entry.id)
-              offerUndo(`Deleted “${entry.title}”`, editing)
+              if (editing) deleteEntry(editing)
               closeSheet()
             }}
             onDuplicate={() => {
@@ -352,6 +354,7 @@ function App() {
                 { kind: 'block', entry: b },
               )
             }}
+            onDelete={deleteEntry}
             onMoveReminder={(r, at) => {
               calendar.updateReminder(r.id, { ...r, at: at.toISOString() })
               offerUndo(movedTo(r.title, at), { kind: 'reminder', entry: r })

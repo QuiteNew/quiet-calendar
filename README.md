@@ -45,7 +45,8 @@ goes back to today in the week or month, the left and right arrows move to the
 previous or next week or month, and **1** to **5** open Today, Week, Month,
 List and Settings. With a time block or a one-off reminder in the week
 focused, **Alt** and the arrows move it by a quarter hour or a day, and
-**Alt+Shift** with up and down moves a block's end. Settings lists them all in
+**Alt+Shift** with up and down moves a block's end. **Delete** removes the
+focused entry, which can be undone like any delete. Settings lists them all in
 a Keyboard card.
 
 The week view shows Monday to Sunday by hour. It opens at the current time,

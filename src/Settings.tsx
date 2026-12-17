@@ -77,6 +77,10 @@ export function Settings({ notifications, sync, backup }: Props) {
               <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>↑</kbd> <kbd>↓</kbd>
             </dt>
             <dd>Make the focused time block end earlier or later</dd>
+            <dt>
+              <kbd>Delete</kbd>
+            </dt>
+            <dd>Delete the focused entry in the week</dd>
           </dl>
         </section>
       )}

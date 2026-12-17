@@ -6,6 +6,7 @@ import { useSlideDirection, useSwipe } from '../useSwipe'
 import { isRepeating, occurrenceOn } from './recurrence'
 import { useBlockDrag, type Movable } from './useBlockDrag'
 import { useDrawBlock } from './useDrawBlock'
+import type { Editing } from './EntryForm'
 import type { Reminder, TimeBlock } from './types'
 import {
   DAY_MS,
@@ -37,6 +38,8 @@ interface Props {
   onAddAt: (at: Date, until?: Date) => void
   /** Saves a block dragged to a new time or to a new length. */
   onMoveBlock: (block: TimeBlock, start: Date, end: Date) => void
+  /** Deletes an entry, from the Delete key while it has focus. */
+  onDelete: (gone: Editing) => void
   /** Saves a one-off reminder dragged to a new time. */
   onMoveReminder: (reminder: Reminder, at: Date) => void
 }
@@ -135,6 +138,7 @@ export function WeekView({
   onAddAt,
   onMoveBlock,
   onMoveReminder,
+  onDelete,
 }: Props) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
   const now = useNow()
@@ -218,6 +222,17 @@ export function WeekView({
     focusEntry.current = b.id
     moveEntry(b, to[0], to[1])
   }
+  // Delete or Backspace removes the focused entry, which can be undone, and
+  // Alt and the arrows move it when it can be moved.
+  const onEntryKey = (e: KeyboardEvent, item: Editing) => {
+    const plain = !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey
+    if (plain && (e.key === 'Delete' || e.key === 'Backspace')) {
+      e.preventDefault()
+      onDelete(item)
+    } else if (item.kind === 'block') onMoveKey(e, item.entry)
+    else if (!isRepeating(item.entry)) onMoveKey(e, asMovable(item.entry))
+  }
+
   const shownReminders = drag.preview
     ? reminders.map((r) =>
         r.id === drag.preview?.id ? { ...r, at: drag.preview.start } : r,
@@ -411,7 +426,7 @@ export function WeekView({
                     }
                     {...open}
                     onKeyDown={(e) => {
-                      onMoveKey(e, b)
+                      onEntryKey(e, { kind: 'block', entry: b })
                       if (!e.defaultPrevented) open.onKeyDown(e)
                     }}
                     data-entry={b.id}
@@ -457,14 +472,14 @@ export function WeekView({
                     r.id === drag.preview?.id ? 'reminder dragging' : 'reminder'
                   }
                   {...open}
+                  onKeyDown={(e) => {
+                    onEntryKey(e, { kind: 'reminder', entry: r })
+                    if (!e.defaultPrevented) open.onKeyDown(e)
+                  }}
                   data-entry={r.id}
                   style={{ top, height: REMINDER_PX }}
                   title={r.description}
                   {...(movable && {
-                    onKeyDown: (e: KeyboardEvent) => {
-                      onMoveKey(e, asMovable(r))
-                      if (!e.defaultPrevented) open.onKeyDown(e)
-                    },
                     onPointerDown: (e: React.PointerEvent) =>
                       drag.startDrag(e, asMovable(r)),
                   })}
