@@ -67,6 +67,9 @@ function App() {
     setUndo({ message, before })
     setHoldUndo(false)
   }
+  // Says where a dragged entry went, which a screen reader also reads out.
+  const movedTo = (title: string, at: Date) =>
+    `Moved “${title}” to ${at.toLocaleDateString(undefined, { weekday: 'short' })} ${formatTime(at)}`
   useEffect(() => {
     if (!undo || holdUndo) return
     const timer = setTimeout(() => setUndo(null), 8000)
@@ -342,13 +345,16 @@ function App() {
                 start: start.toISOString(),
                 end: end.toISOString(),
               })
-              // Says where it went, which a screen reader also reads out.
               offerUndo(
                 start.getTime() === Date.parse(b.start)
                   ? `“${b.title}” now ends at ${formatTime(end)}`
-                  : `Moved “${b.title}” to ${start.toLocaleDateString(undefined, { weekday: 'short' })} ${formatTime(start)}`,
+                  : movedTo(b.title, start),
                 { kind: 'block', entry: b },
               )
+            }}
+            onMoveReminder={(r, at) => {
+              calendar.updateReminder(r.id, { ...r, at: at.toISOString() })
+              offerUndo(movedTo(r.title, at), { kind: 'reminder', entry: r })
             }}
           />
         )}

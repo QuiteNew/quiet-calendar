@@ -70,7 +70,9 @@ export function Settings({ notifications, sync, backup }: Props) {
             <dt>
               <kbd>Alt</kbd> + arrows
             </dt>
-            <dd>Move the focused time block by a quarter hour or a day</dd>
+            <dd>
+              Move the focused block or reminder by a quarter hour or a day
+            </dd>
             <dt>
               <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>↑</kbd> <kbd>↓</kbd>
             </dt>

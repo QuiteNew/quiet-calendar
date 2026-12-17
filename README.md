@@ -43,31 +43,34 @@ week, and Page Up and Page Down change the month.
 On a computer, a few keys do what the buttons do: **N** adds an entry, **T**
 goes back to today in the week or month, the left and right arrows move to the
 previous or next week or month, and **1** to **5** open Today, Week, Month,
-List and Settings. With a time block in the week focused, **Alt** and the
-arrows move it by a quarter hour or a day, and **Alt+Shift** with up and down
-moves its end. Settings lists them all in a Keyboard card.
+List and Settings. With a time block or a one-off reminder in the week
+focused, **Alt** and the arrows move it by a quarter hour or a day, and
+**Alt+Shift** with up and down moves a block's end. Settings lists them all in
+a Keyboard card.
 
 The week view shows Monday to Sunday by hour. It opens at the current time,
 marks the current time with a line, and places overlapping time blocks side by
 side. Clicking or tapping an empty spot opens a new time block starting at that
 half hour, with the cursor in the title, and dragging down an empty part of a
-day with the mouse or a pen opens one for the range drawn. A block can be dragged with the mouse
-or a pen to another time, or to another day, and its bottom edge can be dragged
-to change when it ends. A finger does the same after a long press on the block,
-so a quick swipe or scroll over a block still swipes or scrolls. Both land on
-the quarter hour within the same day, holding a block near the top or bottom
-of the grid scrolls it, and Escape while dragging puts the block back. On a phone it shows one day, and a
-swipe to the side moves to the next or previous day, into the next week at
+day with the mouse or a pen opens one for the range drawn. A block or a one-off
+reminder can be dragged with the mouse or a pen to another time, or to another
+day, and a block's bottom edge can be dragged to change when it ends. A finger
+does the same after a long press, so a quick swipe or scroll over an entry
+still swipes or scrolls. Everything lands on the quarter hour within the same
+day, holding an entry near the top or bottom of the grid scrolls it, and Escape
+while dragging puts it back. Repeating reminders stay where they are, since
+moving one would move every time it goes off. On a phone it shows one day, and
+a swipe to the side moves to the next or previous day, into the next week at
 Sunday, and so do the arrow keys in its day picker; on a larger touch screen a
 swipe moves by a week. The new days slide in from the side they come from. The
 list view shows every entry in one place, with repeating reminders first, then
 upcoming entries by day and past ones folded away, and a search box for titles
 and descriptions. Its rows look like the ones in Today, and entries from
 earlier today are dimmed. Clicking an entry in either view opens it for
-editing, and the edit sheet is also where it can be deleted, or duplicated
-into a new entry with the same details. A bar at the bottom offers to undo a
-delete or a dragged block for a few seconds. Times follow the device's own 12
-or 24 hour setting.
+editing, and the edit sheet is also where it can be deleted, or duplicated into
+a new entry with the same details. A bar at the bottom offers to undo a delete
+or a move for a few seconds. Times follow the device's own 12 or 24
+hour setting.
 
 Notifications appear as system notifications once you allow them, and as a
 banner at the top of the page either way. With sync turned on, the sync server
@@ -245,7 +248,7 @@ quiet-calendar/
 │   │   ├── TodayView.tsx       # now, next, and the rest of the day
 │   │   ├── AgendaRow.tsx       # one entry row, shared by Today and List
 │   │   ├── WeekView.tsx        # the week grid
-│   │   ├── useBlockDrag.ts     # dragging blocks to a new time or length
+│   │   ├── useBlockDrag.ts     # dragging entries to a new time or length
 │   │   ├── useDrawBlock.ts     # drawing a new block in an empty day
 │   │   ├── MonthView.tsx       # the month grid and the picked day
 │   │   └── ListView.tsx        # every entry in a searchable list

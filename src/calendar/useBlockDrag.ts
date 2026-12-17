@@ -6,7 +6,6 @@ import {
   type RefObject,
 } from 'react'
 import { addDays, startOfDay } from './dates'
-import type { TimeBlock } from './types'
 
 /** How far the pointer has to move before a press on a block becomes a drag. */
 const DRAG_START_PX = 4
@@ -45,6 +44,16 @@ export function swallowNextClick() {
   )
 }
 
+/**
+ * Something in the week grid that can be dragged: a time block, or a
+ * reminder with the same start and end.
+ */
+export interface Movable {
+  id: string
+  start: string
+  end: string
+}
+
 /** Where a block being dragged would land if it were let go now. */
 export interface DragPreview {
   id: string
@@ -53,20 +62,20 @@ export interface DragPreview {
 }
 
 /**
- * Lets time blocks in the week grid be dragged to another time, and on larger
- * screens to another day, or their bottom edge dragged to change when they
- * end. The mouse and pens drag straight away, a finger after a long press, so
- * that scrolling and swiping still work over blocks. `grid` holds the day
- * columns, marked with the `day-column` class. While a block is dragged
- * `preview` says where it would land; letting go calls `onChange` with the new
- * times, Escape puts it back. Holding a block near the top or bottom of `grid`
- * scrolls it, to reach hours out of view. A press that doesn't move still opens the block
- * as a click.
+ * Lets time blocks and reminders in the week grid be dragged to another time,
+ * and on larger screens to another day, or a block's bottom edge dragged to
+ * change when it ends. The mouse and pens drag straight away, a finger after a
+ * long press, so that scrolling and swiping still work over them. `grid` holds
+ * the day columns, marked with the `day-column` class. While something is
+ * dragged `preview` says where it would land; letting go calls `onChange` with
+ * the new times, Escape puts it back. Holding it near the top or bottom of
+ * `grid` scrolls the grid, to reach hours out of view. A press that doesn't
+ * move still opens it as a click.
  */
 export function useBlockDrag(
   grid: RefObject<HTMLElement | null>,
   hourPx: number,
-  onChange: (block: TimeBlock, start: Date, end: Date) => void,
+  onChange: (item: Movable, start: Date, end: Date) => void,
 ) {
   const [preview, setPreview] = useState<DragPreview | null>(null)
   const pressed = useRef<{ pointer: number; cleanUp: () => void } | null>(null)
@@ -74,7 +83,7 @@ export function useBlockDrag(
 
   const startDrag = (
     e: PointerEvent,
-    block: TimeBlock,
+    block: Movable,
     part: DragPart = 'block',
   ) => {
     const touch = e.pointerType === 'touch'
