@@ -3,7 +3,7 @@ import { EntryForm, type Editing } from './calendar/EntryForm'
 import { ListView } from './calendar/ListView'
 import { TodayView } from './calendar/TodayView'
 import { WeekView } from './calendar/WeekView'
-import { addDays, startOfWeek } from './calendar/dates'
+import { addDays, formatTime, startOfWeek } from './calendar/dates'
 import { MonthView } from './calendar/MonthView'
 import type { Reminder, TimeBlock } from './calendar/types'
 import { useCalendarData } from './calendar/useCalendarData'
@@ -331,10 +331,11 @@ function App() {
                 start: start.toISOString(),
                 end: end.toISOString(),
               })
+              // Says where it went, which a screen reader also reads out.
               offerUndo(
                 start.getTime() === Date.parse(b.start)
-                  ? `Changed the length of “${b.title}”`
-                  : `Moved “${b.title}”`,
+                  ? `“${b.title}” now ends at ${formatTime(end)}`
+                  : `Moved “${b.title}” to ${start.toLocaleDateString(undefined, { weekday: 'short' })} ${formatTime(start)}`,
                 { kind: 'block', entry: b },
               )
             }}

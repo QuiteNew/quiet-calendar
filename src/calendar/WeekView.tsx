@@ -158,6 +158,47 @@ export function WeekView({
   // A block being dragged is drawn where it would land.
   const drag = useBlockDrag(body, HOUR_PX, onMoveBlock)
   const draw = useDrawBlock(HOUR_PX, onAddAt)
+
+  // With a block focused, Alt and the arrows move it by a quarter hour or a
+  // day, and Alt+Shift with up and down moves its end. Focus stays on the
+  // block, following it into another day or week.
+  const focusBlock = useRef<string | null>(null)
+  useEffect(() => {
+    const id = focusBlock.current
+    const moved =
+      id && body.current?.querySelector<HTMLElement>(`[data-block="${id}"]`)
+    if (!moved) return
+    focusBlock.current = null
+    moved.focus()
+  })
+  const onBlockKey = (e: KeyboardEvent, b: TimeBlock) => {
+    if (!e.altKey || e.ctrlKey || e.metaKey) return
+    const quarter = 15 * 60_000
+    const start = new Date(b.start)
+    const end = new Date(b.end)
+    const day = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+    const minutes = { ArrowUp: -quarter, ArrowDown: quarter }[e.key]
+    let to: [Date, Date]
+    if (day !== undefined && !e.shiftKey) {
+      to = [addDays(start, day), addDays(end, day)]
+      const into = weekdayOf(start) + day
+      if (phone) moveDay(day)
+      else if (into < 0 || into > 6) onStep(day < 0 ? -1 : 1)
+    } else if (minutes !== undefined && e.shiftKey) {
+      const later = new Date(end.getTime() + minutes)
+      to = [start, later.getTime() - start.getTime() < quarter ? end : later]
+    } else if (minutes !== undefined) {
+      to = [
+        new Date(start.getTime() + minutes),
+        new Date(end.getTime() + minutes),
+      ]
+    } else return
+    e.preventDefault()
+    e.stopPropagation()
+    if (to[1].getTime() === end.getTime() && to[0] === start) return
+    focusBlock.current = b.id
+    onMoveBlock(b, to[0], to[1])
+  }
   const shownBlocks = drag.preview
     ? blocks.map((b) =>
         b.id === drag.preview?.id ? { ...b, ...drag.preview } : b,
@@ -333,13 +374,19 @@ export function WeekView({
             {placeBlocks(shownBlocks, day.getTime()).map(
               ({ b, end, top, height, column, columns }) => {
                 const times = `${formatTime(new Date(b.start))} – ${formatTime(new Date(b.end))}`
+                const open = clickable(() => onEditBlock(b))
                 return (
                   <div
                     key={b.id}
                     className={
                       b.id === drag.preview?.id ? 'block dragging' : 'block'
                     }
-                    {...clickable(() => onEditBlock(b))}
+                    {...open}
+                    onKeyDown={(e) => {
+                      onBlockKey(e, b)
+                      if (!e.defaultPrevented) open.onKeyDown(e)
+                    }}
+                    data-block={b.id}
                     onPointerDown={(e) => drag.startDrag(e, b)}
                     style={{
                       top,

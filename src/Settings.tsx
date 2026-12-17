@@ -67,6 +67,14 @@ export function Settings({ notifications, sync, backup }: Props) {
             <dd>Today, Week, Month, List, Settings</dd>
             <dt>Arrow keys</dt>
             <dd>Move the picked day while the month grid has focus</dd>
+            <dt>
+              <kbd>Alt</kbd> + arrows
+            </dt>
+            <dd>Move the focused time block by a quarter hour or a day</dd>
+            <dt>
+              <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>↑</kbd> <kbd>↓</kbd>
+            </dt>
+            <dd>Make the focused time block end earlier or later</dd>
           </dl>
         </section>
       )}

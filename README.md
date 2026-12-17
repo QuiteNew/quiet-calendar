@@ -43,7 +43,9 @@ week, and Page Up and Page Down change the month.
 On a computer, a few keys do what the buttons do: **N** adds an entry, **T**
 goes back to today in the week or month, the left and right arrows move to the
 previous or next week or month, and **1** to **5** open Today, Week, Month,
-List and Settings. Settings lists them in a Keyboard card.
+List and Settings. With a time block in the week focused, **Alt** and the
+arrows move it by a quarter hour or a day, and **Alt+Shift** with up and down
+moves its end. Settings lists them all in a Keyboard card.
 
 The week view shows Monday to Sunday by hour. It opens at the current time,
 marks the current time with a line, and places overlapping time blocks side by
