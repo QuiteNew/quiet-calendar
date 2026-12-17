@@ -28,6 +28,8 @@ interface Props {
   onEditBlock: (b: TimeBlock) => void
   /** Moves to the next week (1) or the one before (-1). */
   onStep: (by: 1 | -1) => void
+  /** Starts a new entry at the time clicked in an empty part of a day. */
+  onAddAt: (at: Date) => void
 }
 
 const toPx = (minutes: number) => (minutes / 60) * HOUR_PX
@@ -121,6 +123,7 @@ export function WeekView({
   onEditReminder,
   onEditBlock,
   onStep,
+  onAddAt,
 }: Props) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
   const now = useNow()
@@ -273,6 +276,14 @@ export function WeekView({
             key={day.toISOString()}
             className="day-column"
             style={{ height: 24 * HOUR_PX }}
+            onClick={(e) => {
+              // Only clicks on the empty grid, not on an entry, rounded down
+              // to the half hour.
+              if (e.target !== e.currentTarget) return
+              const y = e.clientY - e.currentTarget.getBoundingClientRect().top
+              const minutes = Math.floor((y / HOUR_PX) * 2) * 30
+              onAddAt(new Date(day.getTime() + minutes * 60000))
+            }}
           >
             {isSameDay(day, now) && (
               <div

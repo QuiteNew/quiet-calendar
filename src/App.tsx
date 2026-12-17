@@ -38,9 +38,10 @@ function App() {
   const calendar = useCalendarData()
   const [editing, setEditing] = useState<Editing | null>(null)
   // Adding and editing happen in a sheet over the calendar.
-  const [adding, setAdding] = useState(false)
+  // A new entry being added, starting at `at` when a time was picked.
+  const [adding, setAdding] = useState<{ at?: Date } | null>(null)
   const closeSheet = () => {
-    setAdding(false)
+    setAdding(null)
     setEditing(null)
   }
   const nativeNotifications = useNativeNotifications(
@@ -87,7 +88,7 @@ function App() {
 
   // Keys for the same things as the buttons, listed in Settings.
   useShortcuts({
-    ...(onCalendar && { n: () => setAdding(true) }),
+    ...(onCalendar && { n: () => setAdding({}) }),
     ...(stepping && {
       t: goToToday,
       ArrowLeft: () => step(-1),
@@ -184,7 +185,7 @@ function App() {
                   </button>
                 </nav>
               )}
-              <button className="primary" onClick={() => setAdding(true)}>
+              <button className="primary" onClick={() => setAdding({})}>
                 <Icon name="plus" />
                 New
               </button>
@@ -215,13 +216,14 @@ function App() {
         ) : null}
 
         <Sheet
-          open={adding || editing !== null}
+          open={adding !== null || editing !== null}
           onClose={closeSheet}
           label={editing ? 'Edit entry' : 'New entry'}
         >
           <EntryForm
-            key={editing ? editing.entry.id : 'new'}
+            key={editing ? editing.entry.id : `new-${adding?.at?.getTime()}`}
             editing={editing}
+            startsAt={adding?.at}
             onAddReminder={(r) => {
               calendar.addReminder(r)
               closeSheet()
@@ -277,6 +279,7 @@ function App() {
             onEditReminder={editReminder}
             onEditBlock={editBlock}
             onStep={step}
+            onAddAt={(at) => setAdding({ at })}
           />
         )}
         {view === 'list' && (

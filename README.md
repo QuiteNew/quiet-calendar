@@ -47,7 +47,8 @@ List and Settings. Settings lists them in a Keyboard card.
 
 The week view shows Monday to Sunday by hour. It opens at the current time,
 marks the current time with a line, and places overlapping time blocks side by
-side. On a phone it shows one day, and a swipe to the side moves to the next or
+side. Clicking or tapping an empty spot opens a new time block starting at that
+half hour, with the cursor in the title. On a phone it shows one day, and a swipe to the side moves to the next or
 previous day, into the next week at Sunday, and so do the arrow keys in its
 day picker; on a larger touch screen a swipe moves by a week. The new days slide in from the side they come from. The list view shows every entry in one place, with repeating reminders
 first, then upcoming entries by day and past ones folded away, and a search box

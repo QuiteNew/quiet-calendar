@@ -13,6 +13,8 @@ export type Editing =
 interface Props {
   /** When set, the form edits this entry instead of adding a new one. */
   editing?: Editing | null
+  /** Where a new entry starts, such as a time clicked in the week. */
+  startsAt?: Date
   onAddReminder: (r: Omit<Reminder, 'id'>) => void
   onAddBlock: (b: Omit<TimeBlock, 'id'>) => void
   onUpdateReminder: (id: string, r: Omit<Reminder, 'id'>) => void
@@ -64,6 +66,7 @@ const toInt = (value: string) => Math.max(0, Math.floor(Number(value) || 0))
  */
 export function EntryForm({
   editing,
+  startsAt,
   onAddReminder,
   onAddBlock,
   onUpdateReminder,
@@ -75,18 +78,18 @@ export function EntryForm({
   const reminder = editing?.kind === 'reminder' ? editing.entry : undefined
   const block = editing?.kind === 'block' ? editing.entry : undefined
 
-  const [kind, setKind] = useState<Kind>(editing?.kind ?? 'reminder')
+  // A time picked in the week grid is most likely the start of a time block.
+  const [kind, setKind] = useState<Kind>(
+    editing?.kind ?? (startsAt ? 'block' : 'reminder'),
+  )
+  const firstStart = (startsAt ?? nextFullHour()).getTime()
   const [title, setTitle] = useState(editing?.entry.title ?? '')
   const [description, setDescription] = useState(reminder?.description ?? '')
   const [start, setStart] = useState(() =>
-    toLocalInputValue(
-      new Date(reminder?.at ?? block?.start ?? nextFullHour().getTime()),
-    ),
+    toLocalInputValue(new Date(reminder?.at ?? block?.start ?? firstStart)),
   )
   const [end, setEnd] = useState(() =>
-    toLocalInputValue(
-      new Date(block?.end ?? nextFullHour().getTime() + 60 * 60 * 1000),
-    ),
+    toLocalInputValue(new Date(block?.end ?? firstStart + 60 * 60 * 1000)),
   )
   const [days, setDays] = useState<Weekday[]>(reminder?.days ?? [])
   const [againEvery, setAgainEvery] = useState(
@@ -208,7 +211,7 @@ export function EntryForm({
             id="quick-add"
             value={quick}
             onChange={(e) => typeQuick(e.target.value)}
-            data-autofocus
+            data-autofocus={startsAt ? undefined : true}
             autoComplete="off"
             enterKeyHint="done"
             placeholder="dentist tue 4pm, gym fri 7-8pm"
@@ -234,7 +237,8 @@ export function EntryForm({
           className="title-input"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          data-autofocus={editing ? true : undefined}
+          // With the time already known, only the title is left to type.
+          data-autofocus={editing || startsAt ? true : undefined}
           placeholder={kind === 'block' ? 'Deep work' : 'Take a break'}
         />
       </label>
