@@ -36,7 +36,9 @@ away under Earlier today.
 The month view shows the month as weeks from Monday, with each day's first few
 entries in the grid, or a dot for each on a phone. Picking a day lists
 everything on it underneath, and the arrows in the header or a swipe to the
-side move by a month.
+side move by a month. With a keyboard the grid is a single stop: the arrow keys
+move the picked day by a day or a week, Home and End go to the ends of the
+week, and Page Up and Page Down change the month.
 
 The week view shows Monday to Sunday by hour. It opens at the current time,
 marks the current time with a line, and places overlapping time blocks side by
@@ -179,6 +181,8 @@ it is allowed.
 - [x] ~~A month view~~
 - [x] ~~Pick the colour palette in Settings~~
 - [x] ~~Sliding between weeks and days~~
+- [x] ~~Accessibility pass: contrast, screen reader names, keyboard in the
+      month~~
 - [ ] Choose where the server runs and set it up with https
 - [ ] A document that explains how the code works
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useNow } from '../useNow'
 import { useSlideDirection, useSwipe } from '../useSwipe'
 import { AgendaRow } from './AgendaRow'
@@ -19,6 +19,38 @@ interface Props {
 
 /** How many entries a day shows before "+2 more". */
 const SHOWN = 3
+
+/**
+ * The day a key moves to from `day`: arrows by a day or a week, Home and End
+ * to the ends of the week, Page Up and Page Down to the same date in the
+ * month before or after. Other keys don't move.
+ */
+function dayForKey(key: string, day: Date): Date | null {
+  const sameDateIn = (by: number) => {
+    const length = new Date(day.getFullYear(), day.getMonth() + by + 1, 0)
+    const date = Math.min(day.getDate(), length.getDate())
+    return new Date(day.getFullYear(), day.getMonth() + by, date)
+  }
+  switch (key) {
+    case 'ArrowLeft':
+      return addDays(day, -1)
+    case 'ArrowRight':
+      return addDays(day, 1)
+    case 'ArrowUp':
+      return addDays(day, -7)
+    case 'ArrowDown':
+      return addDays(day, 7)
+    case 'Home':
+      return startOfWeek(day)
+    case 'End':
+      return addDays(startOfWeek(day), 6)
+    case 'PageUp':
+      return sameDateIn(-1)
+    case 'PageDown':
+      return sameDateIn(1)
+  }
+  return null
+}
 
 /**
  * The month as a grid of weeks, Monday first, with each day's first few
@@ -45,6 +77,30 @@ export function MonthView({
     chosen?.month === month.getTime() ? chosen.day : thisMonth ? now : month
   const setPicked = (day: Date) => setChosen({ month: month.getTime(), day })
 
+  // Only the picked day is in the tab order, and the keys above move it,
+  // into the next or last month when they go past either end. Focus follows
+  // the picked day once it has been drawn.
+  const grid = useRef<HTMLDivElement>(null)
+  const focusPicked = useRef(false)
+  useEffect(() => {
+    if (!focusPicked.current) return
+    focusPicked.current = false
+    grid.current
+      ?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+      ?.focus()
+  })
+  const onKeyDown = (e: KeyboardEvent) => {
+    const target = dayForKey(e.key, picked)
+    if (!target || !(e.target as Element).matches('.month-day')) return
+    e.preventDefault()
+    focusPicked.current = true
+    const targetMonth = new Date(target.getFullYear(), target.getMonth(), 1)
+    setChosen({ month: targetMonth.getTime(), day: target })
+    if (targetMonth.getTime() !== month.getTime()) {
+      onStep(targetMonth > month ? 1 : -1)
+    }
+  }
+
   // A swipe moves by a month, and the weeks slide in from that side.
   const swipe = useSwipe(onStep)
   const slide = useSlideDirection(month.getTime())
@@ -65,7 +121,13 @@ export function MonthView({
 
   return (
     <div className="month-view">
-      <div className="month" data-slide={slide} {...swipe}>
+      <div
+        className="month"
+        ref={grid}
+        data-slide={slide}
+        onKeyDown={onKeyDown}
+        {...swipe}
+      >
         <div className="month-row month-weekdays" aria-hidden>
           {weekdays.map((name) => (
             <span key={name}>{name}</span>
@@ -83,6 +145,7 @@ export function MonthView({
                   key={day.getTime()}
                   className={classes.join(' ')}
                   aria-pressed={isSameDay(day, picked)}
+                  tabIndex={isSameDay(day, picked) ? 0 : -1}
                   onClick={() => setPicked(day)}
                 >
                   {/* Read out as the full date and the titles shown. */}
