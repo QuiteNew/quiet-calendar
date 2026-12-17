@@ -91,7 +91,7 @@ public class PhoneServerService extends Service {
         manager.createNotificationChannel(
                 new NotificationChannel(CHANNEL, "Sync server", NotificationManager.IMPORTANCE_LOW));
         return new Notification.Builder(this, CHANNEL)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle("Quiet Calendar server is on")
                 .setContentText("Your other devices can sync with this phone.")
                 .setOngoing(true)

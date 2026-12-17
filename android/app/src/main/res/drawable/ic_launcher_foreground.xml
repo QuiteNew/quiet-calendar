@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The icon's drawing: the calendar from the favicon, moved from its 64 unit
+  box to sit inside the 66dp circle that every launcher shape keeps. Also used
+  alone, tinted by the system, for themed icons.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="22"
+        android:translateY="23.5">
+        <path
+            android:pathData="M21,17H43A7,7 0,0 1,50 24V42A7,7 0,0 1,43 49H21A7,7 0,0 1,14 42V24A7,7 0,0 1,21 17Z"
+            android:strokeWidth="4"
+            android:strokeColor="#FFFFFF" />
+        <path
+            android:pathData="M14,27H50M24,12V20M40,12V20"
+            android:strokeWidth="4"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M28,38A4,4 0,1 0,36 38A4,4 0,1 0,28 38Z"
+            android:fillColor="#FFFFFF" />
+    </group>
+</vector>

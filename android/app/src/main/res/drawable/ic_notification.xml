@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The small icon in the status bar and on notifications. Android only uses its
+  shape, so it is the calendar drawing alone, without the green square.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <path
+        android:pathData="M21,17H43A7,7 0,0 1,50 24V42A7,7 0,0 1,43 49H21A7,7 0,0 1,14 42V24A7,7 0,0 1,21 17Z"
+        android:strokeWidth="4"
+        android:strokeColor="#FFFFFF" />
+    <path
+        android:pathData="M14,27H50M24,12V20M40,12V20"
+        android:strokeWidth="4"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M28,38A4,4 0,1 0,36 38A4,4 0,1 0,28 38Z"
+        android:fillColor="#FFFFFF" />
+</vector>
