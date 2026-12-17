@@ -4,6 +4,7 @@ import { PHONE_QUERY, useMediaQuery } from '../useMediaQuery'
 import { useNow } from '../useNow'
 import { useSlideDirection, useSwipe } from '../useSwipe'
 import { isRepeating, occurrenceOn } from './recurrence'
+import { useBlockDrag } from './useBlockDrag'
 import type { Reminder, TimeBlock } from './types'
 import {
   DAY_MS,
@@ -30,6 +31,8 @@ interface Props {
   onStep: (by: 1 | -1) => void
   /** Starts a new entry at the time clicked in an empty part of a day. */
   onAddAt: (at: Date) => void
+  /** Saves a block dragged to a new time. */
+  onMoveBlock: (block: TimeBlock, start: Date, end: Date) => void
 }
 
 const toPx = (minutes: number) => (minutes / 60) * HOUR_PX
@@ -124,6 +127,7 @@ export function WeekView({
   onEditBlock,
   onStep,
   onAddAt,
+  onMoveBlock,
 }: Props) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
   const now = useNow()
@@ -146,6 +150,14 @@ export function WeekView({
         : 0
   const shownDays = phone ? [days[pickedDay]] : days
   const body = useRef<HTMLDivElement>(null)
+
+  // A block being dragged is drawn where it would land.
+  const drag = useBlockDrag(body, HOUR_PX, onMoveBlock)
+  const shownBlocks = drag.preview
+    ? blocks.map((b) =>
+        b.id === drag.preview?.id ? { ...b, ...drag.preview } : b,
+      )
+    : blocks
 
   // Picks the day `by` days away on a phone, crossing into the next or last
   // week past either end.
@@ -293,14 +305,17 @@ export function WeekView({
               />
             )}
 
-            {placeBlocks(blocks, day.getTime()).map(
+            {placeBlocks(shownBlocks, day.getTime()).map(
               ({ b, top, height, column, columns }) => {
                 const times = `${formatTime(new Date(b.start))} – ${formatTime(new Date(b.end))}`
                 return (
                   <div
                     key={b.id}
-                    className="block"
+                    className={
+                      b.id === drag.preview?.id ? 'block dragging' : 'block'
+                    }
                     {...clickable(() => onEditBlock(b))}
+                    onPointerDown={(e) => drag.startDrag(e, b)}
                     style={{
                       top,
                       height,

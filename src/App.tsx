@@ -313,6 +313,13 @@ function App() {
             onEditBlock={editBlock}
             onStep={step}
             onAddAt={(at) => setAdding({ at })}
+            onMoveBlock={(b, start, end) =>
+              calendar.updateBlock(b.id, {
+                ...b,
+                start: start.toISOString(),
+                end: end.toISOString(),
+              })
+            }
           />
         )}
         {view === 'list' && (

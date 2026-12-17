@@ -736,6 +736,20 @@ input::placeholder {
   background: color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
+/* Blocks can be dragged to another time, so a press doesn't select text. */
+.block {
+  user-select: none;
+}
+
+.block.dragging {
+  z-index: 4;
+  cursor: grabbing;
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    0 6px 16px var(--shadow);
+}
+
 .reminder:hover {
   background: var(--selected);
 }
