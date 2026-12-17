@@ -52,7 +52,8 @@ half hour, with the cursor in the title. A block can be dragged with the mouse
 or a pen to another time, or to another day, and its bottom edge can be dragged
 to change when it ends. A finger does the same after a long press on the block,
 so a quick swipe or scroll over a block still swipes or scrolls. Both land on
-the quarter hour, and Escape while dragging puts the block back. On a phone it shows one day, and a
+the quarter hour within the same day, holding a block near the top or bottom
+of the grid scrolls it, and Escape while dragging puts the block back. On a phone it shows one day, and a
 swipe to the side moves to the next or previous day, into the next week at
 Sunday, and so do the arrow keys in its day picker; on a larger touch screen a
 swipe moves by a week. The new days slide in from the side they come from. The

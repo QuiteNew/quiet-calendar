@@ -5,7 +5,7 @@ import {
   type PointerEvent,
   type RefObject,
 } from 'react'
-import { addDays } from './dates'
+import { addDays, startOfDay } from './dates'
 import type { TimeBlock } from './types'
 
 /** How far the pointer has to move before a press on a block becomes a drag. */
@@ -17,6 +17,13 @@ const DRAG_START_PX = 4
  */
 const LONG_PRESS_MS = 400
 const TOUCH_SLOP_PX = 8
+
+/**
+ * Dragging this close to the top or bottom of the grid scrolls it, faster
+ * the closer the pointer gets, up to SCROLL_PX a frame.
+ */
+const EDGE_PX = 48
+const SCROLL_PX = 14
 
 /** Dragged blocks land on the quarter hour, and are never shorter. */
 const SNAP_MINUTES = 15
@@ -40,7 +47,8 @@ export interface DragPreview {
  * that scrolling and swiping still work over blocks. `grid` holds the day
  * columns, marked with the `day-column` class. While a block is dragged
  * `preview` says where it would land; letting go calls `onChange` with the new
- * times, Escape puts it back. A press that doesn't move still opens the block
+ * times, Escape puts it back. Holding a block near the top or bottom of `grid`
+ * scrolls it, to reach hours out of view. A press that doesn't move still opens the block
  * as a click.
  */
 export function useBlockDrag(
@@ -58,13 +66,14 @@ export function useBlockDrag(
     part: DragPart = 'block',
   ) => {
     const touch = e.pointerType === 'touch'
-    if (!grid.current || (!touch && e.button !== 0)) return
+    const scroller = grid.current
+    if (!scroller || (!touch && e.button !== 0)) return
     // The bottom edge sits inside the block, which sees the same press next.
     if (pressed.current?.pointer === e.pointerId) return
     // Keeps a pen drag from also counting as a swipe to another week.
     if (!touch) e.stopPropagation()
 
-    const columns = [...grid.current.querySelectorAll('.day-column')]
+    const columns = [...scroller.querySelectorAll('.day-column')]
     // The day column under a point, and how far down that day it is.
     const pointAt = (x: number, y: number) => {
       const rects = columns.map((c) => c.getBoundingClientRect())
@@ -83,23 +92,64 @@ export function useBlockDrag(
     // Where the block lands when the pointer is `days` and `minutes` away
     // from where it was pressed.
     const land = (days: number, minutes: number) => {
+      const quarter = SNAP_MINUTES * 60_000
       if (part === 'end') {
+        // At least a quarter hour long, and ending on the day it ended on.
         const to = new Date(end)
         to.setMinutes(snap(to.getMinutes() + minutes), 0, 0)
-        const shortest = start + SNAP_MINUTES * 60_000
+        const midnight = addDays(startOfDay(new Date(end - 1)), 1).getTime()
+        const latest = Math.min(to.getTime(), midnight)
         return {
           start: new Date(start),
-          end: new Date(Math.max(to.getTime(), shortest)),
+          end: new Date(Math.max(latest, start + quarter)),
         }
       }
+      // Starting on the day it is dropped on, even when the pointer goes
+      // past the top or bottom of the grid.
+      const day = addDays(startOfDay(new Date(start)), days)
+      const lastStart = addDays(day, 1).getTime() - quarter
       const to = addDays(new Date(start), days)
       to.setMinutes(snap(to.getMinutes() + minutes), 0, 0)
-      return { start: to, end: new Date(to.getTime() + end - start) }
+      const from = Math.min(Math.max(to.getTime(), day.getTime()), lastStart)
+      return { start: new Date(from), end: new Date(from + end - start) }
     }
 
     let dragging = false
     let cancelled = false
     let landing: { start: Date; end: Date } | null = null
+    let pointerX = pressX
+    let pointerY = pressY
+    let frame = 0
+
+    // Lands the block under the pointer, and keeps scrolling while the
+    // pointer rests near an edge of the grid.
+    const follow = () => {
+      cancelAnimationFrame(frame)
+      if (!dragging || cancelled) return
+      const to = pointAt(pointerX, pointerY)
+      landing = land(to.day - from.day, to.minutes - from.minutes)
+      setPreview({
+        id: block.id,
+        start: landing.start.toISOString(),
+        end: landing.end.toISOString(),
+      })
+      const { top, bottom } = scroller.getBoundingClientRect()
+      const speed = (gap: number) =>
+        Math.ceil(SCROLL_PX * (1 - Math.max(gap, 0) / EDGE_PX))
+      // Only towards the edge the pointer moved to, so a block picked up
+      // near an edge doesn't set off scrolling by itself.
+      const by =
+        pointerY < top + EDGE_PX && pointerY < pressY
+          ? -speed(pointerY - top)
+          : pointerY > bottom - EDGE_PX && pointerY > pressY
+            ? speed(bottom - pointerY)
+            : 0
+      const before = scroller.scrollTop
+      if (by) scroller.scrollTop += by
+      if (scroller.scrollTop !== before) {
+        frame = requestAnimationFrame(follow)
+      }
+    }
 
     // A finger picks the block up where it is once it has rested long enough.
     const holding = touch
@@ -118,19 +168,16 @@ export function useBlockDrag(
       }
       if (!dragging && moved < DRAG_START_PX) return
       dragging = true
-      const to = pointAt(ev.clientX, ev.clientY)
-      landing = land(to.day - from.day, to.minutes - from.minutes)
-      setPreview({
-        id: block.id,
-        start: landing.start.toISOString(),
-        end: landing.end.toISOString(),
-      })
+      pointerX = ev.clientX
+      pointerY = ev.clientY
+      follow()
     }
 
     const onKeyDown = (ev: KeyboardEvent) => {
       if (ev.key !== 'Escape' || !dragging) return
       ev.preventDefault()
       cancelled = true
+      cancelAnimationFrame(frame)
       landing = null
       setPreview(null)
     }
@@ -167,6 +214,7 @@ export function useBlockDrag(
 
     const cleanUp = () => {
       clearTimeout(holding)
+      cancelAnimationFrame(frame)
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onPointerUp, true)
       window.removeEventListener('pointercancel', onPointerUp, true)
