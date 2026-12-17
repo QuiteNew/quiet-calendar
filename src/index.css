@@ -2,12 +2,13 @@
  * Quiet Calendar's look: frosted glass panels over a soft gradient, light or
  * dark with the system setting.
  *
- * Every colour comes from the palette values in the first block. The light
- * and dark blocks after it, and the rest of the file, only mix those, so a
- * palette is just a different set of these values.
+ * Every colour comes from the palette values in the first blocks. The light
+ * and dark blocks after them, and the rest of the file, only mix those, so a
+ * palette is just a different set of these values. Settings sets the palette
+ * as data-palette on the page; swatches set it on themselves to show theirs.
  */
-:root {
-  /* Palette: dark green */
+:root,
+[data-palette='green'] {
   --tint-1: #2f8f5f;
   --tint-2: #1d6b55;
   --tint-3: #7cc29a;
@@ -18,6 +19,58 @@
   --night-1: #07170f;
   --night-2: #0b2419;
   --night-3: #03100a;
+}
+
+[data-palette='blue'] {
+  --tint-1: #2f6fb0;
+  --tint-2: #1d4f8a;
+  --tint-3: #8cb8e6;
+  --accent-light: #1f5fa8;
+  --accent-dark: #7fb6f5;
+  --ink: #0f1a2a;
+  --paper: #eef3f9;
+  --night-1: #071225;
+  --night-2: #0b1d36;
+  --night-3: #030912;
+}
+
+[data-palette='plum'] {
+  --tint-1: #8a4fa8;
+  --tint-2: #5f3a86;
+  --tint-3: #c7a2dc;
+  --accent-light: #7a3f9a;
+  --accent-dark: #cf9ef0;
+  --ink: #21122b;
+  --paper: #f5f0f8;
+  --night-1: #150a20;
+  --night-2: #24113a;
+  --night-3: #0a0410;
+}
+
+[data-palette='clay'] {
+  --tint-1: #c0683a;
+  --tint-2: #9a4a2c;
+  --tint-3: #e8b48f;
+  --accent-light: #a4512a;
+  --accent-dark: #f2a578;
+  --ink: #2b170d;
+  --paper: #faf3ee;
+  --night-1: #1f0f07;
+  --night-2: #33190c;
+  --night-3: #0d0503;
+}
+
+[data-palette='graphite'] {
+  --tint-1: #6b7480;
+  --tint-2: #4a525c;
+  --tint-3: #b5bcc4;
+  --accent-light: #3d4650;
+  --accent-dark: #c9d1da;
+  --ink: #15181c;
+  --paper: #f1f2f4;
+  --night-1: #0f1114;
+  --night-2: #1a1d22;
+  --night-3: #07080a;
 }
 
 :root {
@@ -187,9 +240,21 @@ main {
   letter-spacing: -0.01em;
 }
 
-.brand img {
+.brand-mark {
+  width: 32px;
+  height: 32px;
   border-radius: 9px;
+  background: linear-gradient(135deg, var(--accent-dark), var(--tint-2));
   box-shadow: 0 4px 12px var(--shadow);
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.brand-mark circle {
+  fill: #ffffff;
+  stroke: none;
 }
 
 .app-nav ul {
@@ -326,6 +391,55 @@ button.primary {
 
 .card-note {
   color: var(--muted);
+}
+
+.palettes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.palette {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+/* Each swatch shows its own palette's tints, whatever the page uses. */
+.palette-swatch {
+  width: 2.6rem;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    var(--tint-3),
+    var(--tint-1) 55%,
+    var(--tint-2)
+  );
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+.palette:has(input:checked) {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* The chosen swatch gets a ring in the page's accent. */
+.palette:has(input:checked) .palette-swatch {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.palette:has(input:focus-visible) .palette-swatch {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
 }
 
 ::selection {
@@ -765,7 +879,8 @@ input::placeholder {
 
 /* The real inputs stay for keyboards and screen readers, out of sight. */
 .segmented input,
-.weekdays input {
+.weekdays input,
+.palette input {
   position: absolute;
   opacity: 0;
   pointer-events: none;

@@ -6,10 +6,12 @@ your own devices through a small server that you run yourself.
 
 ## Features
 
-The app is drawn in frosted glass over a dark green gradient in dark mode and
-a pale green one in light mode, following the system setting. A sidebar on
-larger screens, or a tab bar along the bottom on phones, switches between
-Today, the week, the month, the list and Settings, where notifications, sync and backups live. The
+The app is drawn in frosted glass over a rich dark gradient in dark mode and a
+pale one in light mode, following the system setting. The colour is green to
+start with, and **Colour** in Settings switches it to blue, plum, clay or
+graphite. A sidebar on larger screens, or a tab bar along the bottom on phones,
+switches between Today, the week, the month, the list and Settings, where
+the colour, notifications, sync and backups live. The
 **New** button and clicking an entry open a glass sheet for adding or editing,
 centred on larger screens and sliding up from the bottom on phones.
 
@@ -172,8 +174,8 @@ it is allowed.
 - [x] ~~Quick add by typing a line like "dentist tue 4pm"~~
 - [x] ~~A Today view with the day's entries and what is next~~
 - [x] ~~A month view~~
+- [x] ~~Pick the colour palette in Settings~~
 - [ ] Sliding between weeks and days
-- [ ] Pick the colour palette in Settings
 - [ ] Choose where the server runs and set it up with https
 - [ ] A document that explains how the code works
 
@@ -191,7 +193,9 @@ quiet-calendar/
 ├── src/                        # the web app
 │   ├── main.tsx                # React entry point
 │   ├── App.tsx                 # sidebar or tab bar, views, form, banner
-│   ├── Settings.tsx            # notifications, sync and backup cards
+│   ├── Settings.tsx            # colour, notifications, sync and backup cards
+│   ├── PalettePicker.tsx       # the colour swatches
+│   ├── palette.ts              # the palettes, saved and applied
 │   ├── Icon.tsx                # line icons
 │   ├── Sheet.tsx               # the glass sheet for adding and editing
 │   ├── index.css               # all styles

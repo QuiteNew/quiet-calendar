@@ -83,7 +83,12 @@ function App() {
       {/* A sidebar on larger screens, a tab bar at the bottom on phones. */}
       <nav className="app-nav" aria-label="Main">
         <div className="brand">
-          <img src="/favicon.svg" alt="" width="32" height="32" />
+          {/* The favicon's drawing, coloured by the palette. */}
+          <svg className="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="14" y="17" width="36" height="32" rx="7" />
+            <path d="M14 27h36M24 12v8M40 12v8" />
+            <circle cx="32" cy="38" r="4" />
+          </svg>
           <span>Quiet Calendar</span>
         </div>
         <ul>

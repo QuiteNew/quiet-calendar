@@ -1,0 +1,43 @@
+import { keepNativeCopy } from './nativeCopy'
+
+/** The colour palettes the app offers. Their colours live in index.css. */
+export const PALETTES = [
+  { id: 'green', name: 'Green' },
+  { id: 'blue', name: 'Blue' },
+  { id: 'plum', name: 'Plum' },
+  { id: 'clay', name: 'Clay' },
+  { id: 'graphite', name: 'Graphite' },
+] as const
+
+export type PaletteId = (typeof PALETTES)[number]['id']
+
+const PALETTE_KEY = 'quiet-calendar:palette'
+
+/** The palette picked in Settings, or green if none was picked yet. */
+export function savedPalette(): PaletteId {
+  const saved = localStorage.getItem(PALETTE_KEY)
+  return PALETTES.find((palette) => palette.id === saved)?.id ?? 'green'
+}
+
+/**
+ * Colours the page with a palette, including the browser's own bar, which
+ * takes the paper colour in light mode and the darkest night shade in dark.
+ */
+export function applyPalette(id: PaletteId): void {
+  const root = document.documentElement
+  root.dataset.palette = id
+  const style = getComputedStyle(root)
+  for (const meta of document.querySelectorAll<HTMLMetaElement>(
+    'meta[name="theme-color"]',
+  )) {
+    const dark = meta.media.includes('dark')
+    meta.content = style.getPropertyValue(dark ? '--night-1' : '--paper').trim()
+  }
+}
+
+/** Switches to a palette and remembers it. */
+export function choosePalette(id: PaletteId): void {
+  localStorage.setItem(PALETTE_KEY, id)
+  keepNativeCopy(PALETTE_KEY, id)
+  applyPalette(id)
+}

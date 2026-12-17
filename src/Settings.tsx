@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 import { BackupSettings } from './calendar/BackupSettings'
 import { NotificationToggle } from './notifications/NotificationToggle'
+import { PalettePicker } from './PalettePicker'
 import { SyncSettings } from './sync/SyncSettings'
 
 interface Props {
@@ -21,6 +22,15 @@ export function Settings({ notifications, sync, backup }: Props) {
           way.
         </p>
         <NotificationToggle {...notifications} />
+      </section>
+
+      <section className="card" aria-labelledby="settings-colour">
+        <h2 id="settings-colour">Colour</h2>
+        <p className="card-note">
+          Light or dark still follows the system. This picks the colour around
+          it.
+        </p>
+        <PalettePicker labelledBy="settings-colour" />
       </section>
 
       <section className="card" aria-labelledby="settings-sync">

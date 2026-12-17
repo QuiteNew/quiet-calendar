@@ -9,8 +9,12 @@ import { Preferences } from '@capacitor/preferences'
  */
 const native = Capacitor.isNativePlatform()
 
-/** Keys whose values are worth keeping: the calendar and the sync settings. */
-const KEPT_KEYS = ['quiet-calendar:v1', 'quiet-calendar:sync']
+/** Keys whose values are worth keeping: the calendar and the settings. */
+const KEPT_KEYS = [
+  'quiet-calendar:v1',
+  'quiet-calendar:sync',
+  'quiet-calendar:palette',
+]
 
 /** Saves a second copy of `value` in the app's own storage, on Android only. */
 export function keepNativeCopy(key: string, value: string): void {
