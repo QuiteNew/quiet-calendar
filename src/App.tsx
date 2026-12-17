@@ -39,8 +39,17 @@ function App() {
   const calendar = useCalendarData()
   const [editing, setEditing] = useState<Editing | null>(null)
   // Adding and editing happen in a sheet over the calendar.
-  // A new entry being added, starting at `at` when a time was picked.
-  const [adding, setAdding] = useState<{ at?: Date; until?: Date } | null>(null)
+  // A new entry being added, starting at `at` when a time was picked, or
+  // as a copy of another entry.
+  const [adding, setAdding] = useState<{
+    at?: Date
+    until?: Date
+    copy?: Editing
+  } | null>(null)
+  // What the sheet shows, so a new form starts fresh.
+  const sheetShows = editing
+    ? editing.entry.id
+    : `new-${adding?.at?.getTime()}-${adding?.until?.getTime()}-${adding?.copy?.entry.id}`
   const closeSheet = () => {
     setAdding(null)
     setEditing(null)
@@ -251,14 +260,12 @@ function App() {
           open={adding !== null || editing !== null}
           onClose={closeSheet}
           label={editing ? 'Edit entry' : 'New entry'}
+          shows={sheetShows}
         >
           <EntryForm
-            key={
-              editing
-                ? editing.entry.id
-                : `new-${adding?.at?.getTime()}-${adding?.until?.getTime()}`
-            }
+            key={sheetShows}
             editing={editing}
+            copyOf={adding?.copy}
             startsAt={adding?.at}
             endsAt={adding?.until}
             onAddReminder={(r) => {
@@ -279,6 +286,10 @@ function App() {
               else calendar.removeReminder(entry.id)
               offerUndo(`Deleted “${entry.title}”`, editing)
               closeSheet()
+            }}
+            onDuplicate={() => {
+              setEditing(null)
+              setAdding({ copy: editing ?? undefined })
             }}
             onClose={closeSheet}
           />

@@ -13,6 +13,8 @@ export type Editing =
 interface Props {
   /** When set, the form edits this entry instead of adding a new one. */
   editing?: Editing | null
+  /** A new entry starts as a copy of this one, until it is changed. */
+  copyOf?: Editing
   /** Where a new entry starts, such as a time clicked in the week. */
   startsAt?: Date
   /** Where a new time block ends, such as the end of a range drawn in the week. */
@@ -24,6 +26,8 @@ interface Props {
   onDoneEditing: () => void
   /** Deletes the entry being edited. */
   onDelete?: () => void
+  /** Starts a new entry filled in from the one being edited. */
+  onDuplicate?: () => void
   /** Closes the form without adding anything. */
   onClose?: () => void
 }
@@ -68,6 +72,7 @@ const toInt = (value: string) => Math.max(0, Math.floor(Number(value) || 0))
  */
 export function EntryForm({
   editing,
+  copyOf,
   startsAt,
   endsAt,
   onAddReminder,
@@ -76,35 +81,47 @@ export function EntryForm({
   onUpdateBlock,
   onDoneEditing,
   onDelete,
+  onDuplicate,
   onClose,
 }: Props) {
   const reminder = editing?.kind === 'reminder' ? editing.entry : undefined
   const block = editing?.kind === 'block' ? editing.entry : undefined
 
+  // The fields start from the entry edited or copied, if there is one.
+  const from = editing ?? copyOf
+  const fromReminder = from?.kind === 'reminder' ? from.entry : undefined
+  const fromBlock = from?.kind === 'block' ? from.entry : undefined
+
   // A time picked in the week grid is most likely the start of a time block.
   const [kind, setKind] = useState<Kind>(
-    editing?.kind ?? (startsAt ? 'block' : 'reminder'),
+    from?.kind ?? (startsAt ? 'block' : 'reminder'),
   )
   const firstStart = (startsAt ?? nextFullHour()).getTime()
-  const [title, setTitle] = useState(editing?.entry.title ?? '')
-  const [description, setDescription] = useState(reminder?.description ?? '')
+  const [title, setTitle] = useState(from?.entry.title ?? '')
+  const [description, setDescription] = useState(
+    fromReminder?.description ?? '',
+  )
   const [start, setStart] = useState(() =>
-    toLocalInputValue(new Date(reminder?.at ?? block?.start ?? firstStart)),
+    toLocalInputValue(
+      new Date(fromReminder?.at ?? fromBlock?.start ?? firstStart),
+    ),
   )
   const [end, setEnd] = useState(() =>
     toLocalInputValue(
-      new Date(block?.end ?? endsAt ?? firstStart + 60 * 60 * 1000),
+      new Date(fromBlock?.end ?? endsAt ?? firstStart + 60 * 60 * 1000),
     ),
   )
-  const [days, setDays] = useState<Weekday[]>(reminder?.days ?? [])
+  const [days, setDays] = useState<Weekday[]>(fromReminder?.days ?? [])
   const [againEvery, setAgainEvery] = useState(
-    reminder?.followUp ? String(reminder.followUp.everyMinutes) : '',
+    fromReminder?.followUp ? String(fromReminder.followUp.everyMinutes) : '',
   )
   const [againTimes, setAgainTimes] = useState(
-    String(reminder?.followUp?.times ?? 1),
+    String(fromReminder?.followUp?.times ?? 1),
   )
   const [blockAlert, setBlockAlert] = useState(
-    block?.alertMinutesBefore != null ? String(block.alertMinutesBefore) : '',
+    fromBlock?.alertMinutesBefore != null
+      ? String(fromBlock.alertMinutesBefore)
+      : '',
   )
   const [error, setError] = useState('')
   const [quick, setQuick] = useState('')
@@ -216,7 +233,7 @@ export function EntryForm({
             id="quick-add"
             value={quick}
             onChange={(e) => typeQuick(e.target.value)}
-            data-autofocus={startsAt ? undefined : true}
+            data-autofocus={startsAt || copyOf ? undefined : true}
             autoComplete="off"
             enterKeyHint="done"
             placeholder="dentist tue 4pm, gym fri 7-8pm"
@@ -243,7 +260,7 @@ export function EntryForm({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           // With the time already known, only the title is left to type.
-          data-autofocus={editing || startsAt ? true : undefined}
+          data-autofocus={editing || startsAt || copyOf ? true : undefined}
           placeholder={kind === 'block' ? 'Deep work' : 'Take a break'}
         />
       </label>
@@ -357,7 +374,13 @@ export function EntryForm({
         {editing && onDelete && (
           <button type="button" className="danger" onClick={onDelete}>
             <Icon name="trash" />
-            Delete
+            <span className="button-label">Delete</span>
+          </button>
+        )}
+        {editing && onDuplicate && (
+          <button type="button" onClick={onDuplicate}>
+            <Icon name="copy" />
+            <span className="button-label">Duplicate</span>
           </button>
         )}
         <button

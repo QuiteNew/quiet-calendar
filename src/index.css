@@ -1058,6 +1058,12 @@ input::placeholder {
   border-top: 1px solid var(--line);
 }
 
+.form-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .form-actions .push-right {
   margin-left: auto;
 }
@@ -1071,14 +1077,6 @@ input::placeholder {
   margin: 0;
   color: var(--danger);
   font-size: 0.85rem;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
 }
 
 /* Alerts that went off */
@@ -1563,6 +1561,24 @@ input::placeholder {
 /* Phones */
 
 @media (max-width: 640px) {
+  /* Delete and Duplicate shrink to their icons, still named for readers. */
+  .form-actions button:has(.button-label) {
+    display: inline-grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    padding: 0;
+  }
+
+  .form-actions .button-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   main {
     padding-left: max(0.75rem, env(safe-area-inset-left));
     padding-right: max(0.75rem, env(safe-area-inset-right));
