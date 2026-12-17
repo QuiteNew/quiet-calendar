@@ -61,8 +61,8 @@ upcoming entries by day and past ones folded away, and a search box for titles
 and descriptions. Its rows look like the ones in Today, and entries from
 earlier today are dimmed. Clicking an entry in either view opens it for
 editing, and the edit sheet is also where it can be deleted. A bar at the
-bottom offers to undo a delete for a few seconds. Times follow the device's own
-12 or 24 hour setting.
+bottom offers to undo a delete or a dragged block for a few seconds. Times
+follow the device's own 12 or 24 hour setting.
 
 Notifications appear as system notifications once you allow them, and as a
 banner at the top of the page either way. With sync turned on, the sync server

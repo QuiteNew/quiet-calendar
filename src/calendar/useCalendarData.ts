@@ -41,8 +41,9 @@ function deleteEntry(d: CalendarData, kind: EntryKind, id: string) {
 }
 
 /**
- * Puts back an entry deleted here, under its old id. It counts as a new
- * change, so it also wins over the deletion if a sync already sent that.
+ * Puts back an entry as it was before it was deleted or changed here, under
+ * its old id. It counts as a new change, so it also wins over the deletion or
+ * the change if a sync already sent that.
  */
 function restoreEntry(d: CalendarData, kind: EntryKind, entry: Entry) {
   const restored = { ...entry, updatedAt: Date.now() }

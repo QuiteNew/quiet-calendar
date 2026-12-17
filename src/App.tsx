@@ -46,15 +46,23 @@ function App() {
     setEditing(null)
   }
 
-  // The entry deleted last can be put back for a few seconds, longer while
-  // the pointer or focus is on the undo bar.
-  const [deleted, setDeleted] = useState<Editing | null>(null)
+  // An entry deleted, or a block dragged to new times, can be put back the
+  // way it was for a few seconds, longer while the pointer or focus is on
+  // the undo bar.
+  const [undo, setUndo] = useState<{
+    message: string
+    before: Editing
+  } | null>(null)
   const [holdUndo, setHoldUndo] = useState(false)
+  const offerUndo = (message: string, before: Editing) => {
+    setUndo({ message, before })
+    setHoldUndo(false)
+  }
   useEffect(() => {
-    if (!deleted || holdUndo) return
-    const timer = setTimeout(() => setDeleted(null), 8000)
+    if (!undo || holdUndo) return
+    const timer = setTimeout(() => setUndo(null), 8000)
     return () => clearTimeout(timer)
-  }, [deleted, holdUndo])
+  }, [undo, holdUndo])
 
   const nativeNotifications = useNativeNotifications(
     calendar.reminders,
@@ -264,21 +272,20 @@ function App() {
               const { kind, entry } = editing
               if (kind === 'block') calendar.removeBlock(entry.id)
               else calendar.removeReminder(entry.id)
-              setDeleted(editing)
-              setHoldUndo(false)
+              offerUndo(`Deleted “${entry.title}”`, editing)
               closeSheet()
             }}
             onClose={closeSheet}
           />
         </Sheet>
 
-        {deleted && (
+        {undo && (
           <UndoBar
-            key={deleted.entry.id}
-            message={`Deleted “${deleted.entry.title}”`}
+            key={undo.before.entry.id}
+            message={undo.message}
             onUndo={() => {
-              calendar.restore(deleted.kind, deleted.entry)
-              setDeleted(null)
+              calendar.restore(undo.before.kind, undo.before.entry)
+              setUndo(null)
             }}
             onHold={setHoldUndo}
           />
@@ -313,13 +320,19 @@ function App() {
             onEditBlock={editBlock}
             onStep={step}
             onAddAt={(at) => setAdding({ at })}
-            onMoveBlock={(b, start, end) =>
+            onMoveBlock={(b, start, end) => {
               calendar.updateBlock(b.id, {
                 ...b,
                 start: start.toISOString(),
                 end: end.toISOString(),
               })
-            }
+              offerUndo(
+                start.getTime() === Date.parse(b.start)
+                  ? `Changed the length of “${b.title}”`
+                  : `Moved “${b.title}”`,
+                { kind: 'block', entry: b },
+              )
+            }}
           />
         )}
         {view === 'list' && (
