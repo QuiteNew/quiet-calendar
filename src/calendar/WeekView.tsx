@@ -5,6 +5,7 @@ import { useNow } from '../useNow'
 import { useSlideDirection, useSwipe } from '../useSwipe'
 import { isRepeating, occurrenceOn } from './recurrence'
 import { useBlockDrag } from './useBlockDrag'
+import { useDrawBlock } from './useDrawBlock'
 import type { Reminder, TimeBlock } from './types'
 import {
   DAY_MS,
@@ -29,8 +30,11 @@ interface Props {
   onEditBlock: (b: TimeBlock) => void
   /** Moves to the next week (1) or the one before (-1). */
   onStep: (by: 1 | -1) => void
-  /** Starts a new entry at the time clicked in an empty part of a day. */
-  onAddAt: (at: Date) => void
+  /**
+   * Starts a new entry at the time clicked in an empty part of a day, or for
+   * the range drawn there.
+   */
+  onAddAt: (at: Date, until?: Date) => void
   /** Saves a block dragged to a new time or to a new length. */
   onMoveBlock: (block: TimeBlock, start: Date, end: Date) => void
 }
@@ -153,6 +157,7 @@ export function WeekView({
 
   // A block being dragged is drawn where it would land.
   const drag = useBlockDrag(body, HOUR_PX, onMoveBlock)
+  const draw = useDrawBlock(HOUR_PX, onAddAt)
   const shownBlocks = drag.preview
     ? blocks.map((b) =>
         b.id === drag.preview?.id ? { ...b, ...drag.preview } : b,
@@ -288,6 +293,7 @@ export function WeekView({
             key={day.toISOString()}
             className="day-column"
             style={{ height: 24 * HOUR_PX }}
+            onPointerDown={(e) => draw.startDraw(e, day)}
             onClick={(e) => {
               // Only clicks on the empty grid, not on an entry, rounded down
               // to the half hour.
@@ -303,6 +309,25 @@ export function WeekView({
                 style={{ top: toPx(minutesIntoDay(now)) }}
                 aria-hidden
               />
+            )}
+
+            {draw.draft?.day === day.getTime() && (
+              <div
+                className="block draft"
+                aria-hidden
+                style={{
+                  top: toPx(draw.draft.from),
+                  height: toPx(draw.draft.to - draw.draft.from),
+                }}
+              >
+                <span className="item-time">
+                  {formatTime(
+                    new Date(day.getTime() + draw.draft.from * 60000),
+                  )}{' '}
+                  –{' '}
+                  {formatTime(new Date(day.getTime() + draw.draft.to * 60000))}
+                </span>
+              </div>
             )}
 
             {placeBlocks(shownBlocks, day.getTime()).map(

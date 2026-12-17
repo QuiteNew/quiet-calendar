@@ -33,6 +33,18 @@ const snap = (minutes: number) =>
 /** Dragging the middle of a block moves it, dragging its bottom edge resizes it. */
 export type DragPart = 'block' | 'end'
 
+/**
+ * Keeps the click that ends a drag from doing anything, such as opening the
+ * block. Call it as the pointer is let go.
+ */
+export function swallowNextClick() {
+  const swallow = (click: MouseEvent) => click.stopPropagation()
+  window.addEventListener('click', swallow, { capture: true, once: true })
+  setTimeout(() =>
+    window.removeEventListener('click', swallow, { capture: true }),
+  )
+}
+
 /** Where a block being dragged would land if it were let go now. */
 export interface DragPreview {
   id: string
@@ -196,12 +208,7 @@ export function useBlockDrag(
       // Nor does letting go of a block count as a swipe.
       ev.stopPropagation()
       setPreview(null)
-      // The click that ends a drag isn't meant to open the block.
-      const swallow = (click: MouseEvent) => click.stopPropagation()
-      window.addEventListener('click', swallow, { capture: true, once: true })
-      setTimeout(() =>
-        window.removeEventListener('click', swallow, { capture: true }),
-      )
+      swallowNextClick()
       if (ev.type === 'pointerup' && landing) {
         if (
           landing.start.getTime() !== start ||

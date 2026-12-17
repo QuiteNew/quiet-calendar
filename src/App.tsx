@@ -40,7 +40,7 @@ function App() {
   const [editing, setEditing] = useState<Editing | null>(null)
   // Adding and editing happen in a sheet over the calendar.
   // A new entry being added, starting at `at` when a time was picked.
-  const [adding, setAdding] = useState<{ at?: Date } | null>(null)
+  const [adding, setAdding] = useState<{ at?: Date; until?: Date } | null>(null)
   const closeSheet = () => {
     setAdding(null)
     setEditing(null)
@@ -253,9 +253,14 @@ function App() {
           label={editing ? 'Edit entry' : 'New entry'}
         >
           <EntryForm
-            key={editing ? editing.entry.id : `new-${adding?.at?.getTime()}`}
+            key={
+              editing
+                ? editing.entry.id
+                : `new-${adding?.at?.getTime()}-${adding?.until?.getTime()}`
+            }
             editing={editing}
             startsAt={adding?.at}
+            endsAt={adding?.until}
             onAddReminder={(r) => {
               calendar.addReminder(r)
               closeSheet()
@@ -319,7 +324,7 @@ function App() {
             onEditReminder={editReminder}
             onEditBlock={editBlock}
             onStep={step}
-            onAddAt={(at) => setAdding({ at })}
+            onAddAt={(at, until) => setAdding({ at, until })}
             onMoveBlock={(b, start, end) => {
               calendar.updateBlock(b.id, {
                 ...b,

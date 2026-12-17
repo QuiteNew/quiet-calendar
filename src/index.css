@@ -780,6 +780,16 @@ input::placeholder {
   opacity: 0.6;
 }
 
+/* A new block being drawn by dragging down an empty part of a day. */
+.block.draft {
+  z-index: 4;
+  pointer-events: none;
+  background: var(--accent-soft);
+  box-shadow: none;
+  outline: 1.5px dashed var(--accent);
+  outline-offset: -1.5px;
+}
+
 .block.dragging {
   z-index: 4;
   cursor: grabbing;

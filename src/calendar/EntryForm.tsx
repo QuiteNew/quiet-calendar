@@ -15,6 +15,8 @@ interface Props {
   editing?: Editing | null
   /** Where a new entry starts, such as a time clicked in the week. */
   startsAt?: Date
+  /** Where a new time block ends, such as the end of a range drawn in the week. */
+  endsAt?: Date
   onAddReminder: (r: Omit<Reminder, 'id'>) => void
   onAddBlock: (b: Omit<TimeBlock, 'id'>) => void
   onUpdateReminder: (id: string, r: Omit<Reminder, 'id'>) => void
@@ -67,6 +69,7 @@ const toInt = (value: string) => Math.max(0, Math.floor(Number(value) || 0))
 export function EntryForm({
   editing,
   startsAt,
+  endsAt,
   onAddReminder,
   onAddBlock,
   onUpdateReminder,
@@ -89,7 +92,9 @@ export function EntryForm({
     toLocalInputValue(new Date(reminder?.at ?? block?.start ?? firstStart)),
   )
   const [end, setEnd] = useState(() =>
-    toLocalInputValue(new Date(block?.end ?? firstStart + 60 * 60 * 1000)),
+    toLocalInputValue(
+      new Date(block?.end ?? endsAt ?? firstStart + 60 * 60 * 1000),
+    ),
   )
   const [days, setDays] = useState<Weekday[]>(reminder?.days ?? [])
   const [againEvery, setAgainEvery] = useState(

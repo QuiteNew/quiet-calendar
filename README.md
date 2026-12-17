@@ -48,7 +48,8 @@ List and Settings. Settings lists them in a Keyboard card.
 The week view shows Monday to Sunday by hour. It opens at the current time,
 marks the current time with a line, and places overlapping time blocks side by
 side. Clicking or tapping an empty spot opens a new time block starting at that
-half hour, with the cursor in the title. A block can be dragged with the mouse
+half hour, with the cursor in the title, and dragging down an empty part of a
+day with the mouse or a pen opens one for the range drawn. A block can be dragged with the mouse
 or a pen to another time, or to another day, and its bottom edge can be dragged
 to change when it ends. A finger does the same after a long press on the block,
 so a quick swipe or scroll over a block still swipes or scrolls. Both land on
@@ -242,6 +243,7 @@ quiet-calendar/
 │   │   ├── AgendaRow.tsx       # one entry row, shared by Today and List
 │   │   ├── WeekView.tsx        # the week grid
 │   │   ├── useBlockDrag.ts     # dragging blocks to a new time or length
+│   │   ├── useDrawBlock.ts     # drawing a new block in an empty day
 │   │   ├── MonthView.tsx       # the month grid and the picked day
 │   │   └── ListView.tsx        # every entry in a searchable list
 │   ├── notifications/
