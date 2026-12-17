@@ -736,9 +736,13 @@ input::placeholder {
   background: color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
-/* Blocks can be dragged to another time, so a press doesn't select text. */
+/*
+ * Blocks can be dragged to another time, so a press doesn't select text, and
+ * a long press picks a block up instead of opening a menu.
+ */
 .block {
   user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* The bottom edge of a block, dragged to change when it ends. */
@@ -749,6 +753,12 @@ input::placeholder {
   bottom: 0;
   height: 7px;
   cursor: ns-resize;
+}
+
+@media (pointer: coarse) {
+  .block-resize {
+    height: 14px;
+  }
 }
 
 .block-resize::after {

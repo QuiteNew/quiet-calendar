@@ -11,6 +11,13 @@ import type { TimeBlock } from './types'
 /** How far the pointer has to move before a press on a block becomes a drag. */
 const DRAG_START_PX = 4
 
+/**
+ * A finger has to rest on a block this long to pick it up. Moving further
+ * than TOUCH_SLOP_PX before that is a scroll or a swipe instead.
+ */
+const LONG_PRESS_MS = 400
+const TOUCH_SLOP_PX = 8
+
 /** Dragged blocks land on the quarter hour, and are never shorter. */
 const SNAP_MINUTES = 15
 const snap = (minutes: number) =>
@@ -27,12 +34,14 @@ export interface DragPreview {
 }
 
 /**
- * Lets the mouse or a pen drag time blocks in the week grid to another time,
- * and on larger screens to another day, or drag their bottom edge to change
- * when they end. `grid` holds the day columns, marked with the `day-column`
- * class. While a block is dragged `preview` says where it would land; letting
- * go calls `onChange` with the new times, Escape puts it back. A press that
- * doesn't move still opens the block as a click.
+ * Lets time blocks in the week grid be dragged to another time, and on larger
+ * screens to another day, or their bottom edge dragged to change when they
+ * end. The mouse and pens drag straight away, a finger after a long press, so
+ * that scrolling and swiping still work over blocks. `grid` holds the day
+ * columns, marked with the `day-column` class. While a block is dragged
+ * `preview` says where it would land; letting go calls `onChange` with the new
+ * times, Escape puts it back. A press that doesn't move still opens the block
+ * as a click.
  */
 export function useBlockDrag(
   grid: RefObject<HTMLElement | null>,
@@ -40,17 +49,20 @@ export function useBlockDrag(
   onChange: (block: TimeBlock, start: Date, end: Date) => void,
 ) {
   const [preview, setPreview] = useState<DragPreview | null>(null)
-  const stop = useRef<(() => void) | null>(null)
-  useEffect(() => () => stop.current?.(), [])
+  const pressed = useRef<{ pointer: number; cleanUp: () => void } | null>(null)
+  useEffect(() => () => pressed.current?.cleanUp(), [])
 
   const startDrag = (
     e: PointerEvent,
     block: TimeBlock,
     part: DragPart = 'block',
   ) => {
-    if (e.pointerType === 'touch' || e.button !== 0 || !grid.current) return
+    const touch = e.pointerType === 'touch'
+    if (!grid.current || (!touch && e.button !== 0)) return
+    // The bottom edge sits inside the block, which sees the same press next.
+    if (pressed.current?.pointer === e.pointerId) return
     // Keeps a pen drag from also counting as a swipe to another week.
-    e.stopPropagation()
+    if (!touch) e.stopPropagation()
 
     const columns = [...grid.current.querySelectorAll('.day-column')]
     // The day column under a point, and how far down that day it is.
@@ -80,18 +92,30 @@ export function useBlockDrag(
           end: new Date(Math.max(to.getTime(), shortest)),
         }
       }
-      const from = addDays(new Date(start), days)
-      from.setMinutes(snap(from.getMinutes() + minutes), 0, 0)
-      return { start: from, end: new Date(from.getTime() + end - start) }
+      const to = addDays(new Date(start), days)
+      to.setMinutes(snap(to.getMinutes() + minutes), 0, 0)
+      return { start: to, end: new Date(to.getTime() + end - start) }
     }
 
     let dragging = false
     let cancelled = false
     let landing: { start: Date; end: Date } | null = null
 
+    // A finger picks the block up where it is once it has rested long enough.
+    const holding = touch
+      ? setTimeout(() => {
+          dragging = true
+          setPreview({ id: block.id, start: block.start, end: block.end })
+        }, LONG_PRESS_MS)
+      : undefined
+
     const onPointerMove = (ev: globalThis.PointerEvent) => {
       if (ev.pointerId !== pointer || cancelled) return
       const moved = Math.hypot(ev.clientX - pressX, ev.clientY - pressY)
+      if (touch && !dragging) {
+        if (moved > TOUCH_SLOP_PX) cleanUp()
+        return
+      }
       if (!dragging && moved < DRAG_START_PX) return
       dragging = true
       const to = pointAt(ev.clientX, ev.clientY)
@@ -111,10 +135,19 @@ export function useBlockDrag(
       setPreview(null)
     }
 
+    // Once a finger holds a block, it moves the block rather than the page,
+    // and no menu opens for the long press.
+    const onTouchMove = (ev: TouchEvent) => {
+      if (dragging) ev.preventDefault()
+    }
+    const onContextMenu = (ev: Event) => ev.preventDefault()
+
     const onPointerUp = (ev: globalThis.PointerEvent) => {
       if (ev.pointerId !== pointer) return
       cleanUp()
       if (!dragging) return
+      // Nor does letting go of a block count as a swipe.
+      ev.stopPropagation()
       setPreview(null)
       // The click that ends a drag isn't meant to open the block.
       const swallow = (click: MouseEvent) => click.stopPropagation()
@@ -133,18 +166,26 @@ export function useBlockDrag(
     }
 
     const cleanUp = () => {
+      clearTimeout(holding)
       window.removeEventListener('pointermove', onPointerMove)
-      window.removeEventListener('pointerup', onPointerUp)
-      window.removeEventListener('pointercancel', onPointerUp)
+      window.removeEventListener('pointerup', onPointerUp, true)
+      window.removeEventListener('pointercancel', onPointerUp, true)
       window.removeEventListener('keydown', onKeyDown)
-      stop.current = null
+      window.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('contextmenu', onContextMenu)
+      pressed.current = null
     }
-    stop.current?.()
-    stop.current = cleanUp
+    // Listening on the window lets the drag go on when the block is drawn in
+    // another day's column. Letting go is caught before React sees it, so it
+    // can be kept from the swipe handler.
+    pressed.current?.cleanUp()
+    pressed.current = { pointer, cleanUp }
     window.addEventListener('pointermove', onPointerMove)
-    window.addEventListener('pointerup', onPointerUp)
-    window.addEventListener('pointercancel', onPointerUp)
+    window.addEventListener('pointerup', onPointerUp, true)
+    window.addEventListener('pointercancel', onPointerUp, true)
     window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('touchmove', onTouchMove, { passive: false })
+    window.addEventListener('contextmenu', onContextMenu)
   }
 
   return { preview, startDrag }
