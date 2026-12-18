@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
-import { WEEKDAY_LABELS, formatTime, toLocalInputValue } from './dates'
+import { WEEKDAY_LABELS, dayKey, formatTime, toLocalInputValue } from './dates'
 import { parseQuickEntry, type QuickEntry } from './quickAdd'
 import { isRepeating } from './recurrence'
 import type { Reminder, TimeBlock, Weekday } from './types'
@@ -68,6 +68,16 @@ function describe(entry: QuickEntry): string {
   return `Reminder on ${date(entry.at)} at ${formatTime(entry.at)}`
 }
 
+/** A skipped day such as 2026-12-21 as "Mon, Dec 21". */
+function skippedLabel(day: string): string {
+  const [y, m, d] = day.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  })
+}
+
 /** Parses a whole number input; empty or invalid gives 0. */
 const toInt = (value: string) => Math.max(0, Math.floor(Number(value) || 0))
 
@@ -117,6 +127,9 @@ export function EntryForm({
     ),
   )
   const [days, setDays] = useState<Weekday[]>(fromReminder?.days ?? [])
+  // Only the reminder being edited keeps its skipped days, not a copy.
+  const [skipped, setSkipped] = useState(reminder?.skipped ?? [])
+  const today = dayKey(new Date())
   const [againEvery, setAgainEvery] = useState(
     fromReminder?.followUp ? String(fromReminder.followUp.everyMinutes) : '',
   )
@@ -155,6 +168,17 @@ export function EntryForm({
     )
   }
 
+  // The pressed day disappears, so focus moves to the next one, or to Save
+  // when it was the last.
+  function bringBack(day: HTMLElement) {
+    const next =
+      day.nextElementSibling ??
+      (day.previousElementSibling?.matches('button')
+        ? day.previousElementSibling
+        : day.closest('form')?.querySelector('button[type="submit"]'))
+    if (next instanceof HTMLElement) next.focus()
+  }
+
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
     const name = title.trim()
@@ -179,7 +203,7 @@ export function EntryForm({
         days: days.length > 0 ? days : undefined,
         followUp: every > 0 ? { everyMinutes: every, times } : undefined,
         // Skipped days stay with the reminder for as long as it repeats.
-        skipped: days.length > 0 ? reminder?.skipped : undefined,
+        skipped: days.length > 0 && skipped.length > 0 ? skipped : undefined,
       }
       if (reminder) onUpdateReminder(reminder.id, fields)
       else onAddReminder(fields)
@@ -324,6 +348,28 @@ export function EntryForm({
               </label>
             ))}
           </div>
+          {days.length > 0 && skipped.some((d) => d >= today) && (
+            <div className="skipped">
+              <span>Skipped</span>
+              {skipped
+                .filter((d) => d >= today)
+                .map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    className="skipped-day"
+                    onClick={(e) => {
+                      bringBack(e.currentTarget)
+                      setSkipped((s) => s.filter((x) => x !== d))
+                    }}
+                  >
+                    <span className="visually-hidden">Bring back </span>
+                    {skippedLabel(d)}
+                    <Icon name="close" />
+                  </button>
+                ))}
+            </div>
+          )}
           {reminder && isRepeating(reminder) && occurrence && onSkip && (
             <button type="button" className="skip-day" onClick={onSkip}>
               Skip{' '}

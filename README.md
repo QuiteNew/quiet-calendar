@@ -27,10 +27,11 @@ Reminders have a title, an optional description that is shown in the
 notification, and a time. They can repeat weekly on chosen days and can be sent
 again every few minutes, a set number of times. A repeating reminder opened
 from a day in Today, the week or the month can skip just that day, which can be
-undone, and the rest of its days stay as they are. Time blocks reserve a
-stretch of time, can have a note of their own, and can alert you a chosen
-number of minutes before they start. The note shows under the block in Today
-and the list, and in its alert.
+undone, and the rest of its days stay as they are. Upcoming skipped days are
+listed in the reminder's sheet, where one can be brought back. Time blocks
+reserve a stretch of time, can have a note of their own, and can alert you a
+chosen number of minutes before they start. The note shows under the block in
+Today and the list, and in its alert.
 
 The app opens on Today. At the top it shows what is on now and how long is left,
 or what comes next and how soon, then the rest of the day and tomorrow as a

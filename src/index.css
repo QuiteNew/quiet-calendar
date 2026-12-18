@@ -1027,6 +1027,25 @@ input::placeholder {
   margin-top: 0.45rem;
 }
 
+/* Upcoming skipped days; pressing one brings that day back on Save. */
+.skipped {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.skipped-day {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.5rem 0.3rem 0.75rem;
+  font-size: 0.85rem;
+}
+
 .weekdays label:hover {
   background: var(--hover);
 }
