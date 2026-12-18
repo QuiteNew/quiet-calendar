@@ -4,6 +4,8 @@ import {
   doneOn,
   firstDayFor,
   isActiveOn,
+  isDone,
+  toggleGoalItem,
   listsOn,
   emptyEveryDay,
   itemsOn,
@@ -85,4 +87,22 @@ test('a day lists Every day first, then forever lists, then periods', () => {
     listsOn(lists, '2026-12-18').map((x) => x.id),
     ['every-day', 'morning', 'short', 'long'],
   )
+})
+
+test('a goal item is done from the day it was ticked on', () => {
+  const goal = {
+    id: 'exam',
+    title: 'Pass the exam',
+    kind: 'goal' as const,
+    from: '2026-12-10',
+    to: '2026-12-31',
+    items: [{ id: 'book', title: 'Book the exam', since: '2026-12-10' }],
+  }
+  const ticked = toggleGoalItem(goal, 'book', '2026-12-18')
+  const item = ticked.items[0]
+  assert.equal(isDone(ticked, [], item, '2026-12-17'), false)
+  assert.equal(isDone(ticked, [], item, '2026-12-18'), true)
+  assert.equal(isDone(ticked, [], item, '2026-12-30'), true)
+  const unticked = toggleGoalItem(ticked, 'book', '2026-12-20')
+  assert.equal(unticked.items[0].doneOn, undefined)
 })

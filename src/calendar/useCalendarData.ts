@@ -4,6 +4,7 @@ import {
   checksId,
   emptyEveryDay,
   firstDayFor,
+  toggleGoalItem,
   removeItem,
   toggleCheck,
 } from '../checklists/checklist'
@@ -234,10 +235,27 @@ export function useCalendarData() {
       })),
     /** Ticks an item on a checklist on `day`, or unticks it. */
     toggleCheck: (list: string, day: string, item: string) =>
-      setData((d) => ({
-        ...d,
-        checks: toggleCheck(d.checks, list, day, item),
-        unsynced: markUnsynced(d, checksId(list, day)),
-      })),
+      setData((d) => {
+        // A goal keeps the day each item was done on the item itself.
+        const goal = d.checklists.find(
+          (x) => x.id === list && x.kind === 'goal',
+        )
+        if (goal) {
+          const changed = {
+            ...toggleGoalItem(goal, item, day),
+            updatedAt: Date.now(),
+          }
+          return {
+            ...d,
+            checklists: d.checklists.map((x) => (x.id === list ? changed : x)),
+            unsynced: markUnsynced(d, list),
+          }
+        }
+        return {
+          ...d,
+          checks: toggleCheck(d.checks, list, day, item),
+          unsynced: markUnsynced(d, checksId(list, day)),
+        }
+      }),
   }
 }

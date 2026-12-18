@@ -11,7 +11,7 @@ export const emptyEveryDay = (): Checklist => ({
   items: [],
 })
 
-/** Whether `list` is ticked on `day`: always, or within its period. */
+/** Whether `list` shows on `day`: always, or from its first to last day. */
 export function isActiveOn(list: Checklist, day: string): boolean {
   if (list.kind === 'forever') return true
   return !!list.from && !!list.to && list.from <= day && day <= list.to
@@ -36,7 +36,35 @@ export function listsOn(lists: Checklist[], day: string): Checklist[] {
  * period the whole period, so it counts on every one of its days.
  */
 export const firstDayFor = (list: Checklist, day: string) =>
-  list.kind === 'period' && list.from ? list.from : day
+  list.kind !== 'forever' && list.from ? list.from : day
+
+/**
+ * Whether `item` on `list` counts as done on `day`: ticked that day, or for
+ * a goal, done on that day or before.
+ */
+export function isDone(
+  list: Checklist,
+  checks: DayChecks[],
+  item: ChecklistItem,
+  day: string,
+): boolean {
+  if (list.kind === 'goal') return !!item.doneOn && item.doneOn <= day
+  return doneOn(checks, list.id, day).includes(item.id)
+}
+
+/** The goal with `item` marked done on `day`, or not done if it was. */
+export function toggleGoalItem(
+  list: Checklist,
+  item: string,
+  day: string,
+): Checklist {
+  return {
+    ...list,
+    items: list.items.map((x) =>
+      x.id !== item ? x : { ...x, doneOn: x.doneOn ? undefined : day },
+    ),
+  }
+}
 
 /** The items on `list` on `day`: added by then and not taken off before. */
 export function itemsOn(list: Checklist, day: string): ChecklistItem[] {

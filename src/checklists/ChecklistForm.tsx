@@ -34,6 +34,8 @@ export function ChecklistForm({
   const [kind, setKind] = useState(editing?.kind ?? 'forever')
   const [from, setFrom] = useState(editing?.from ?? day)
   const [to, setTo] = useState(editing?.to ?? addToDay(day, 29))
+  // A goal starts the day it is made, or keeps the start it had.
+  const goalFrom = editing?.kind === 'goal' ? editing.from! : day
   const [error, setError] = useState('')
   // Every day is always there, so it can be renamed but not ended or deleted.
   const fixed = editing?.id === EVERY_DAY
@@ -42,7 +44,12 @@ export function ChecklistForm({
     e.preventDefault()
     const name = title.trim()
     if (!name) return setError('Give it a name.')
-    if (kind === 'period') {
+    if (kind === 'goal') {
+      if (!to) return setError('Pick a deadline.')
+      if (to < goalFrom)
+        return setError("The deadline can't be before the goal starts.")
+      onSave({ title: name, kind, from: goalFrom, to })
+    } else if (kind === 'period') {
       if (!from || !to) return setError('Pick the first and last day.')
       if (to < from)
         return setError('The last day must not be before the first.')
@@ -90,10 +97,33 @@ export function ChecklistForm({
                 checked={kind === 'period'}
                 onChange={() => setKind('period')}
               />
-              Between two dates
+              Between dates
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="checklist-kind"
+                checked={kind === 'goal'}
+                onChange={() => setKind('goal')}
+              />
+              Goal
             </label>
           </div>
         </fieldset>
+      )}
+
+      {kind === 'goal' && (
+        <label className="field">
+          <span>Deadline</span>
+          <input
+            type="date"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+          />
+          <small className="field-hint">
+            Each step is ticked once, any day up to the deadline.
+          </small>
+        </label>
       )}
 
       {kind === 'period' && (

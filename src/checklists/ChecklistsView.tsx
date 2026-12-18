@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
 import type { Checklist, DayChecks } from '../calendar/types'
-import { doneOn, itemsOn, listsOn } from './checklist'
+import { isDone, itemsOn, listsOn } from './checklist'
 
 interface Props {
   /** The day shown, as a local date (2026-12-18). */
@@ -17,17 +17,31 @@ interface Props {
   onEdit: (list: Checklist) => void
 }
 
-/** "Dec 1 – Dec 31, day 18 of 31" for the day shown in a period. */
-function periodLine(list: Checklist, day: string): string {
-  const date = (key: string) => {
-    const [y, m, d] = key.split('-').map(Number)
-    return new Date(y, m - 1, d)
+const date = (key: string) => {
+  const [y, m, d] = key.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+const short = (key: string) =>
+  date(key).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+/** How many days from `a` to `b`, both included. */
+const daysFrom = (a: string, b: string) =>
+  Math.round((date(b).getTime() - date(a).getTime()) / 86_400_000) + 1
+
+/**
+ * Where the day shown is in a list's time: "Dec 1 – Dec 31, day 18 of 31"
+ * for a period, "Due Dec 31, 13 days left" for a goal.
+ */
+function timeLine(list: Checklist, day: string): string | null {
+  if (list.kind === 'period') {
+    return `${short(list.from!)} – ${short(list.to!)}, day ${daysFrom(list.from!, day)} of ${daysFrom(list.from!, list.to!)}`
   }
-  const short = (key: string) =>
-    date(key).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
-  const days = (a: string, b: string) =>
-    Math.round((date(b).getTime() - date(a).getTime()) / 86_400_000) + 1
-  return `${short(list.from!)} – ${short(list.to!)}, day ${days(list.from!, day)} of ${days(list.from!, list.to!)}`
+  if (list.kind === 'goal') {
+    const left = daysFrom(day, list.to!) - 1
+    return `Due ${short(list.to!)}, ${
+      left === 0 ? 'today' : left === 1 ? '1 day left' : `${left} days left`
+    }`
+  }
+  return null
 }
 
 /** One checklist on the day shown, with a field to add to it. */
@@ -43,13 +57,15 @@ function ChecklistCard({
 }: Omit<Props, 'checklists'> & { list: Checklist }) {
   const [title, setTitle] = useState('')
   const items = itemsOn(list, day)
-  const done = doneOn(checks, list.id, day)
+  const done = (item: (typeof items)[number]) => isDone(list, checks, item, day)
   const ahead = day > today
-  const count = items.filter((x) => done.includes(x.id)).length
+  const count = items.filter(done).length
   const meta = [
-    list.kind === 'period' && periodLine(list, day),
+    timeLine(list, day),
     items.length > 0 &&
-      (ahead ? 'Not yet' : `${count} of ${items.length} done`),
+      (ahead && list.kind !== 'goal'
+        ? 'Not yet'
+        : `${count} of ${items.length} done`),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -82,11 +98,13 @@ function ChecklistCard({
 
       {items.length === 0 ? (
         <p className="card-note">
-          {list.kind === 'period'
-            ? 'Add what you want to do on each day of this period.'
-            : 'Add what you want to do every day.'}{' '}
-          Each day starts with everything unticked, and what you tick is kept
-          for that day.
+          {list.kind === 'goal'
+            ? 'Add the steps to reach this goal. Each one is ticked once, and stays ticked from the day it was done.'
+            : `${
+                list.kind === 'period'
+                  ? 'Add what you want to do on each day of this period.'
+                  : 'Add what you want to do every day.'
+              } Each day starts with everything unticked, and what you tick is kept for that day.`}
         </p>
       ) : (
         <ul className="checklist-items">
@@ -95,7 +113,7 @@ function ChecklistCard({
               <label className="check">
                 <input
                   type="checkbox"
-                  checked={done.includes(item.id)}
+                  checked={done(item)}
                   disabled={ahead}
                   onChange={() => onToggle(list.id, item.id)}
                 />

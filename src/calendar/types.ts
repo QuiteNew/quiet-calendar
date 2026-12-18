@@ -52,20 +52,22 @@ export interface ChecklistItem {
   since: string
   /** The day it was taken off the list, if it was. Earlier days keep it. */
   until?: string
+  /** On a goal checklist, the day it was done. */
+  doneOn?: string
 }
 
 /**
- * A list of things to tick off each day. One kept forever is ticked every
- * day, each item from the day it was added; one for a period only on the
- * days from `from` to `to`.
+ * A list of things to tick off. One kept forever is ticked every day, each
+ * item from the day it was added; one for a period only on the days from
+ * `from` to `to`. A goal's items are each ticked once, by its deadline `to`.
  */
 export interface Checklist {
   id: string
   title: string
-  kind: 'forever' | 'period'
-  /** The first day of a period, as a local date (2026-12-18). */
+  kind: 'forever' | 'period' | 'goal'
+  /** The first day of a period or goal, as a local date (2026-12-18). */
   from?: string
-  /** The last day of a period, included. */
+  /** The last day of a period, or a goal's deadline, included. */
   to?: string
   items: ChecklistItem[]
   /** When this was last changed, in ms. The newer change wins when syncing. */
