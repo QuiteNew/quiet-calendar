@@ -82,10 +82,13 @@ export interface DayChecks {
 
 export type EntryKind = 'reminder' | 'block'
 
+/** Every kind of entry that syncs. */
+export type SyncKind = EntryKind | 'checklist' | 'checks'
+
 /** An entry deleted on this device that the sync server hasn't heard about. */
 export interface Deletion {
   id: string
-  kind: EntryKind
+  kind: SyncKind
   updatedAt: number
 }
 

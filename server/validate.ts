@@ -3,6 +3,8 @@ import type { Change } from './store.ts'
 
 export const MAX_CHANGES = 1000
 
+const KINDS = ['reminder', 'block', 'checklist', 'checks']
+
 /** Checks a sync request body. Returns the parsed request or an error message. */
 export function parseSyncRequest(
   body: unknown,
@@ -31,8 +33,8 @@ function checkChange(c: unknown): string | null {
   if (typeof id !== 'string' || id.length === 0 || id.length > 100) {
     return 'Each change needs an "id" of 1 to 100 characters.'
   }
-  if (kind !== 'reminder' && kind !== 'block') {
-    return '"kind" must be "reminder" or "block".'
+  if (!KINDS.includes(kind as string)) {
+    return '"kind" must be "reminder", "block", "checklist" or "checks".'
   }
   if (typeof updatedAt !== 'number' || !Number.isFinite(updatedAt)) {
     return '"updatedAt" must be a number.'

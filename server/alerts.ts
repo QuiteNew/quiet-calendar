@@ -34,7 +34,7 @@ export async function pushDueAlerts(
   const blocks: TimeBlock[] = []
   for (const entry of store.currentEntries()) {
     if (entry.kind === 'reminder') reminders.push(entry.data as Reminder)
-    else blocks.push(entry.data as TimeBlock)
+    else if (entry.kind === 'block') blocks.push(entry.data as TimeBlock)
   }
 
   for (const alert of alertsBetween(reminders, blocks, from, now)) {

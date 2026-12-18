@@ -19,6 +19,13 @@ test('accepts a valid request', () => {
   assert.notEqual(typeof parsed, 'string')
 })
 
+test('accepts checklists and their ticks', () => {
+  for (const kind of ['checklist', 'checks']) {
+    const parsed = parseSyncRequest({ since: 0, changes: [{ ...ok, kind }] })
+    assert.notEqual(typeof parsed, 'string')
+  }
+})
+
 test('accepts a delete without data', () => {
   const parsed = parseSyncRequest({
     since: 3,

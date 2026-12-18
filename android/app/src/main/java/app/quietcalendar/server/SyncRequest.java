@@ -60,8 +60,10 @@ public class SyncRequest {
             throw new Invalid("Each change needs an \"id\" of 1 to 100 characters.");
         }
         Object kind = c.opt("kind");
-        if (!"reminder".equals(kind) && !"block".equals(kind)) {
-            throw new Invalid("\"kind\" must be \"reminder\" or \"block\".");
+        if (!"reminder".equals(kind) && !"block".equals(kind)
+                && !"checklist".equals(kind) && !"checks".equals(kind)) {
+            throw new Invalid(
+                    "\"kind\" must be \"reminder\", \"block\", \"checklist\" or \"checks\".");
         }
         Object updatedAt = c.opt("updatedAt");
         if (!(updatedAt instanceof Number) || Double.isNaN(((Number) updatedAt).doubleValue())) {

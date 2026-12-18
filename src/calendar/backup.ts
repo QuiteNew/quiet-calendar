@@ -1,4 +1,10 @@
-import type { CalendarData, Reminder, TimeBlock } from './types.ts'
+import type {
+  CalendarData,
+  Checklist,
+  DayChecks,
+  Reminder,
+  TimeBlock,
+} from './types.ts'
 
 /** What a backup file holds. */
 export interface Backup {
@@ -8,6 +14,9 @@ export interface Backup {
   exportedAt: string
   reminders: Reminder[]
   blocks: TimeBlock[]
+  /** Missing in backups made before checklists existed. */
+  checklists?: Checklist[]
+  checks?: DayChecks[]
 }
 
 /** The calendar as a backup file's text. */
@@ -18,6 +27,8 @@ export function makeBackup(data: CalendarData, now = new Date()): string {
     exportedAt: now.toISOString(),
     reminders: data.reminders,
     blocks: data.blocks,
+    checklists: data.checklists,
+    checks: data.checks,
   }
   return JSON.stringify(backup, null, 2)
 }
@@ -59,6 +70,30 @@ function isBlock(v: unknown): v is TimeBlock {
   )
 }
 
+function isChecklist(v: unknown): v is Checklist {
+  const c = v as Checklist
+  return (
+    typeof v === 'object' &&
+    v !== null &&
+    isText(c.id) &&
+    isText(c.title) &&
+    Array.isArray(c.items) &&
+    c.items.every((x) => isText(x?.id) && isText(x?.since))
+  )
+}
+
+function isChecks(v: unknown): v is DayChecks {
+  const c = v as DayChecks
+  return (
+    typeof v === 'object' &&
+    v !== null &&
+    isText(c.id) &&
+    isText(c.checklist) &&
+    isText(c.day) &&
+    Array.isArray(c.done)
+  )
+}
+
 /** Reads a backup file. Returns the backup or a message saying what is wrong. */
 export function parseBackup(text: string): Backup | string {
   let parsed: Partial<Backup>
@@ -80,7 +115,12 @@ export function parseBackup(text: string): Backup | string {
   if (!Array.isArray(parsed.reminders) || !Array.isArray(parsed.blocks)) {
     return 'This backup is incomplete.'
   }
-  if (!parsed.reminders.every(isReminder) || !parsed.blocks.every(isBlock)) {
+  if (
+    !parsed.reminders.every(isReminder) ||
+    !parsed.blocks.every(isBlock) ||
+    !(parsed.checklists ?? []).every(isChecklist) ||
+    !(parsed.checks ?? []).every(isChecks)
+  ) {
     return 'Some entries in this backup are damaged.'
   }
   return parsed as Backup
@@ -97,27 +137,34 @@ export function importBackup(
   backup: Backup,
   now = Date.now(),
 ): { data: CalendarData; added: number; updated: number } {
-  let { reminders, blocks, unsynced, deleted } = data
+  let { reminders, blocks, checklists, checks, unsynced, deleted } = data
   let added = 0
   let updated = 0
 
-  function bring<T extends Reminder | TimeBlock>(list: T[], entry: T): T[] {
+  function bring<T extends { id: string; updatedAt?: number }>(
+    list: T[],
+    entry: T,
+    // A day's ticks aren't an entry of their own to count.
+    count = true,
+  ): T[] {
     const local = list.find((x) => x.id === entry.id)
     if (local && (local.updatedAt ?? 0) >= (entry.updatedAt ?? 0)) return list
     if (!unsynced.includes(entry.id)) unsynced = [...unsynced, entry.id]
     deleted = deleted.filter((x) => x.id !== entry.id)
     if (local) {
-      updated++
+      if (count) updated++
       return list.map((x) => (x.id === entry.id ? entry : x))
     }
-    added++
+    if (count) added++
     return [...list, { ...entry, updatedAt: now }]
   }
 
   for (const r of backup.reminders) reminders = bring(reminders, r)
   for (const b of backup.blocks) blocks = bring(blocks, b)
+  for (const c of backup.checklists ?? []) checklists = bring(checklists, c)
+  for (const c of backup.checks ?? []) checks = bring(checks, c, false)
   return {
-    data: { ...data, reminders, blocks, unsynced, deleted },
+    data: { ...data, reminders, blocks, checklists, checks, unsynced, deleted },
     added,
     updated,
   }

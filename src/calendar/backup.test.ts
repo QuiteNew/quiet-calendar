@@ -75,3 +75,41 @@ test('an entry is only replaced by a newer version', () => {
   assert.equal(replaced.updated, 1)
   assert.equal(replaced.data.reminders[0].title, 'Green tea')
 })
+
+test('checklists and their ticks come back from a backup', () => {
+  const list = {
+    id: 'every-day',
+    title: 'Every day',
+    kind: 'forever' as const,
+    items: [{ id: 'read', title: 'Read', since: '2026-12-18' }],
+    updatedAt: 10,
+  }
+  const ticks = {
+    id: 'every-day@2026-12-18',
+    checklist: 'every-day',
+    day: '2026-12-18',
+    done: ['read'],
+    updatedAt: 10,
+  }
+  const backup = backupOf({ checklists: [list], checks: [ticks] })
+  const result = importBackup(data(), backup, 99)
+  assert.deepEqual(result.data.checklists, [{ ...list, updatedAt: 99 }])
+  assert.deepEqual(result.data.checks, [{ ...ticks, updatedAt: 99 }])
+  // The checklist counts as an entry, a day's ticks don't.
+  assert.equal(result.added, 1)
+})
+
+test('a backup from before checklists still imports', () => {
+  const old = JSON.stringify({
+    app: 'quiet-calendar',
+    version: 1,
+    exportedAt: '2026-12-15T10:00:00.000Z',
+    reminders: [tea],
+    blocks: [],
+  })
+  const backup = parseBackup(old) as Backup
+  assert.equal(typeof backup, 'object')
+  const result = importBackup(data(), backup, 99)
+  assert.equal(result.data.reminders.length, 1)
+  assert.deepEqual(result.data.checklists, [])
+})

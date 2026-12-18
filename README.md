@@ -93,22 +93,23 @@ want to do each day, and every day starts with all of it unticked. What you
 tick is kept for that day, the arrows in the header or the left and right keys
 move to other days, past days can still be ticked, and days to come can be
 looked at but not ticked yet. Removing an item takes it off from the day shown
-on, while earlier days keep it and whether it was done. For now checklists stay
-on the device they were made on.
+on, while earlier days keep it and whether it was done.
 
 Entries are saved in the browser. When sync is turned on, every change is also
 sent to your server and the other devices pick it up within half a minute. If
-the same entry was edited on two devices, the newer edit wins.
+the same entry was edited on two devices, the newer edit wins. Checklists sync
+too, with each day's ticks as a record of their own, so ticking on the phone
+and on the computer on different days never clashes.
 
-**Backup** in Settings saves every reminder and time block to a file and brings
-them back from one. Importing adds what is missing, including entries deleted
-since the backup was made, and replaces an entry only when the file has a newer
-version, so it never throws anything away. Export for other calendars saves an
-.ics file that other calendar apps can open: blocks come with their alert, and
-reminders are events with no length that alarm when they go off, with
-follow-ups kept. Repeating blocks and reminders repeat on the same days there,
-without their skipped days. It is a copy that doesn't stay in sync
-and can't be imported back.
+**Backup** in Settings saves every reminder, time block and checklist, with
+what was ticked on each day, to a file and brings them back from one. Importing
+adds what is missing, including entries deleted since the backup was made, and
+replaces an entry only when the file has a newer version, so it never throws
+anything away. Export for other calendars saves an .ics file that other
+calendar apps can open: blocks come with their alert, and reminders are events
+with no length that alarm when they go off, with follow-ups kept. Repeating
+blocks and reminders repeat on the same days there, without their skipped days.
+It is a copy that doesn't stay in sync and can't be imported back.
 
 ## Running the sync server
 
@@ -229,8 +230,9 @@ it is allowed.
 - [x] ~~Repeating time blocks, notes on blocks, skipping a day, and .ics
       export~~
 - [x] ~~A Checklists tab with the Every day checklist~~
-- [ ] Checklists: sync, lists between two dates, goal lists with a deadline,
-      lists for time blocks
+- [x] ~~Checklists sync and go into backups~~
+- [ ] Checklists: lists between two dates, goal lists with a deadline, lists
+      for time blocks
 - [ ] Checklists: export to Excel, and statistics
 - [ ] Choose where the server runs and set it up with https
 - [ ] A document that explains how the code works

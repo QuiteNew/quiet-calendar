@@ -1,25 +1,49 @@
 import type {
   CalendarData,
-  EntryKind,
+  Checklist,
+  DayChecks,
   Reminder,
+  SyncKind,
   TimeBlock,
-} from '../calendar/types'
+} from '../calendar/types.ts'
 
-/** A reminder or time block as it travels to and from the sync server. */
+type Synced = Reminder | TimeBlock | Checklist | DayChecks
+
+/** An entry as it travels to and from the sync server. */
 export interface Change {
   id: string
-  kind: EntryKind
+  kind: SyncKind
   /** The entry itself, or null when it was deleted. */
-  data: Reminder | TimeBlock | null
+  data: Synced | null
   updatedAt: number
   deleted: boolean
 }
 
+/** Where each kind of entry is kept. */
+const LISTS = {
+  reminder: 'reminders',
+  block: 'blocks',
+  checklist: 'checklists',
+  checks: 'checks',
+} as const
+
+const KINDS = Object.keys(LISTS) as SyncKind[]
+
+/** The entry with `id` and its kind, if it is here. */
+function find(
+  d: CalendarData,
+  id: string,
+): { kind: SyncKind; entry: Synced } | undefined {
+  for (const kind of KINDS) {
+    const entry = (d[LISTS[kind]] as Synced[]).find((x) => x.id === id)
+    if (entry) return { kind, entry }
+  }
+}
+
 /** When the entry with `id` last changed here, or undefined if it isn't here. */
 function localTime(d: CalendarData, id: string): number | undefined {
-  const entry =
-    d.reminders.find((r) => r.id === id) ?? d.blocks.find((b) => b.id === id)
-  if (entry) return entry.updatedAt ?? 0
+  const found = find(d, id)
+  if (found) return found.entry.updatedAt ?? 0
   return d.deleted.find((x) => x.id === id)?.updatedAt
 }
 
@@ -27,23 +51,14 @@ function localTime(d: CalendarData, id: string): number | undefined {
 export function outgoingChanges(d: CalendarData): Change[] {
   const changes: Change[] = []
   for (const id of d.unsynced) {
-    const reminder = d.reminders.find((r) => r.id === id)
-    const block = d.blocks.find((b) => b.id === id)
+    const found = find(d, id)
     const deletion = d.deleted.find((x) => x.id === id)
-    if (reminder) {
+    if (found) {
       changes.push({
         id,
-        kind: 'reminder',
-        data: reminder,
-        updatedAt: reminder.updatedAt ?? 0,
-        deleted: false,
-      })
-    } else if (block) {
-      changes.push({
-        id,
-        kind: 'block',
-        data: block,
-        updatedAt: block.updatedAt ?? 0,
+        kind: found.kind,
+        data: found.entry,
+        updatedAt: found.entry.updatedAt ?? 0,
         deleted: false,
       })
     } else if (deletion) {
@@ -65,7 +80,8 @@ export function outgoingChanges(d: CalendarData): Change[] {
  *
  * An incoming change replaces the local entry unless the local one is newer.
  * Sent changes stop being unsynced, except ones edited again in the meantime,
- * which go out with the next sync.
+ * which go out with the next sync. Kinds this version doesn't know, from a
+ * newer app on another device, are left alone.
  */
 export function applyIncoming(
   d: CalendarData,
@@ -77,36 +93,38 @@ export function applyIncoming(
   )
   const sentIds = new Set(sent.map((c) => c.id))
 
-  let { reminders, blocks, deleted } = d
+  const next = { ...d }
   for (const c of incoming) {
+    if (!(c.kind in LISTS)) continue
     const mine = localTime(d, c.id)
     if (mine !== undefined && mine > c.updatedAt) continue
 
-    reminders = reminders.filter((r) => r.id !== c.id)
-    blocks = blocks.filter((b) => b.id !== c.id)
-    deleted = deleted.filter((x) => x.id !== c.id)
+    for (const kind of KINDS) {
+      const key = LISTS[kind]
+      next[key] = (next[key] as Synced[]).filter((x) => x.id !== c.id) as never
+    }
+    next.deleted = next.deleted.filter((x) => x.id !== c.id)
     if (c.deleted || !c.data) continue
+    const key = LISTS[c.kind]
     const entry = { ...c.data, id: c.id, updatedAt: c.updatedAt }
-    if (c.kind === 'reminder') reminders = [...reminders, entry as Reminder]
-    else blocks = [...blocks, entry as TimeBlock]
+    next[key] = [...(next[key] as Synced[]), entry] as never
   }
 
   return {
-    ...d,
-    reminders,
-    blocks,
+    ...next,
     unsynced: d.unsynced.filter(
       (id) => !sentIds.has(id) || editedSince.has(id),
     ),
-    deleted: deleted.filter((x) => !sentIds.has(x.id) || editedSince.has(x.id)),
+    deleted: next.deleted.filter(
+      (x) => !sentIds.has(x.id) || editedSince.has(x.id),
+    ),
   }
 }
 
 /** Marks every entry as unsynced, so connecting a device uploads all of it. */
 export function markEverythingUnsynced(d: CalendarData): CalendarData {
   const ids = [
-    ...d.reminders.map((r) => r.id),
-    ...d.blocks.map((b) => b.id),
+    ...KINDS.flatMap((kind) => (d[LISTS[kind]] as Synced[]).map((x) => x.id)),
     ...d.deleted.map((x) => x.id),
   ]
   return { ...d, unsynced: [...new Set([...d.unsynced, ...ids])] }

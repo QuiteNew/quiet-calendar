@@ -1,9 +1,9 @@
 import { DatabaseSync } from 'node:sqlite'
 import type { PushSubscriptionData } from './push.ts'
 
-export type EntryKind = 'reminder' | 'block'
+export type EntryKind = 'reminder' | 'block' | 'checklist' | 'checks'
 
-/** A reminder or time block as it travels between devices and the server. */
+/** An entry as it travels between devices and the server. */
 export interface Change {
   id: string
   kind: EntryKind

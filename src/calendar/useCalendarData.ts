@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   EVERY_DAY,
+  checksId,
   emptyEveryDay,
   removeItem,
   toggleCheck,
@@ -149,6 +150,7 @@ export function useCalendarData() {
         return {
           ...d,
           checklists: [...d.checklists.filter((x) => x.id !== list), changed],
+          unsynced: markUnsynced(d, list),
         }
       }),
     /** Takes an item off a checklist from `day` on. */
@@ -160,12 +162,14 @@ export function useCalendarData() {
             ? { ...removeItem(x, item, day), updatedAt: Date.now() }
             : x,
         ),
+        unsynced: markUnsynced(d, list),
       })),
     /** Ticks an item on a checklist on `day`, or unticks it. */
     toggleCheck: (list: string, day: string, item: string) =>
       setData((d) => ({
         ...d,
         checks: toggleCheck(d.checks, list, day, item),
+        unsynced: markUnsynced(d, checksId(list, day)),
       })),
   }
 }
