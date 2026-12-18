@@ -15,7 +15,7 @@ import { MonthView } from './calendar/MonthView'
 import type { Checklist, Reminder, TimeBlock } from './calendar/types'
 import { useCalendarData } from './calendar/useCalendarData'
 import { ChecklistForm } from './checklists/ChecklistForm'
-import { ChecklistsView } from './checklists/ChecklistsView'
+import { ChecklistsView, type ChecklistMode } from './checklists/ChecklistsView'
 import { DueBanner } from './notifications/DueBanner'
 import { useNativeNotifications } from './notifications/useNativeNotifications'
 import { usePushSubscription } from './notifications/usePushSubscription'
@@ -47,7 +47,7 @@ function App() {
   const [todayPresses, setTodayPresses] = useState(0)
   const [month, setMonth] = useState(() => firstOfMonth(new Date()))
   const [checkDay, setCheckDay] = useState(() => startOfDay(new Date()))
-  const [checklistMode, setChecklistMode] = useState<'day' | 'stats'>('day')
+  const [checklistMode, setChecklistMode] = useState<ChecklistMode>('day')
   // A checklist being made or changed, in its own sheet.
   const [checklistSheet, setChecklistSheet] = useState<{
     editing?: Checklist
@@ -258,6 +258,9 @@ function App() {
             )}
             {view === 'checklists' && checklistMode === 'stats' && (
               <p className="page-sub">How each checklist has gone</p>
+            )}
+            {view === 'checklists' && checklistMode === 'missed' && (
+              <p className="page-sub">What was left undone this past week</p>
             )}
             {view === 'checklists' && checklistMode === 'day' && (
               <p className="page-sub">
@@ -493,6 +496,7 @@ function App() {
               calendar.toggleCheck(list, dayKey(checkDay), item)
             }
             onEdit={(list) => setChecklistSheet({ editing: list })}
+            onTick={calendar.toggleCheck}
             mode={checklistMode}
             onMode={setChecklistMode}
           />

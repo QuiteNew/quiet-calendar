@@ -4,6 +4,7 @@ import { formatTime, fromDayKey } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { saveFile, wasCancelled } from '../saveFile'
 import { blockOn, isDone, itemsOn, listsOn } from './checklist'
+import { ChecklistMissed } from './ChecklistMissed'
 import { ChecklistStats } from './ChecklistStats'
 import { checklistFileName, checklistSheets } from './export'
 import { makeXlsx } from './xlsx'
@@ -22,10 +23,14 @@ interface Props {
   onToggle: (list: string, item: string) => void
   /** Opens the checklist's sheet, to rename, change or delete it. */
   onEdit: (list: Checklist) => void
-  /** Whether the tab shows one day's lists or how they have gone. */
-  mode: 'day' | 'stats'
-  onMode: (mode: 'day' | 'stats') => void
+  /** Ticks an item on a given day, from the Missed view. */
+  onTick: (list: string, day: string, item: string) => void
+  /** One day's lists, what was missed lately, or how they have gone. */
+  mode: ChecklistMode
+  onMode: (mode: ChecklistMode) => void
 }
+
+export type ChecklistMode = 'day' | 'missed' | 'stats'
 
 const date = fromDayKey
 const short = (key: string) =>
@@ -77,7 +82,9 @@ function ChecklistCard({
   onRemove,
   onToggle,
   onEdit,
-}: Omit<Props, 'checklists' | 'mode' | 'onMode'> & { list: Checklist }) {
+}: Omit<Props, 'checklists' | 'mode' | 'onMode' | 'onTick'> & {
+  list: Checklist
+}) {
   const [title, setTitle] = useState('')
   const items = itemsOn(list, day)
   const done = (item: (typeof items)[number]) => isDone(list, checks, item, day)
@@ -180,7 +187,13 @@ function ChecklistCard({
  * The checklists that run on the day shown, Every day first, and a way to
  * export them all as an Excel workbook.
  */
-export function ChecklistsView({ checklists, mode, onMode, ...rest }: Props) {
+export function ChecklistsView({
+  checklists,
+  mode,
+  onMode,
+  onTick,
+  ...rest
+}: Props) {
   const [error, setError] = useState('')
   const sheets = checklistSheets(
     checklists,
@@ -219,6 +232,15 @@ export function ChecklistsView({ checklists, mode, onMode, ...rest }: Props) {
           <input
             type="radio"
             name="checklists-mode"
+            checked={mode === 'missed'}
+            onChange={() => onMode('missed')}
+          />
+          Missed
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="checklists-mode"
             checked={mode === 'stats'}
             onChange={() => onMode('stats')}
           />
@@ -228,6 +250,8 @@ export function ChecklistsView({ checklists, mode, onMode, ...rest }: Props) {
 
       {mode === 'stats' ? (
         <ChecklistStats checklists={checklists} {...rest} />
+      ) : mode === 'missed' ? (
+        <ChecklistMissed checklists={checklists} onTick={onTick} {...rest} />
       ) : (
         listsOn(checklists, rest.day, rest.blocks).map((list) => (
           <ChecklistCard key={list.id} list={list} {...rest} />

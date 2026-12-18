@@ -80,3 +80,50 @@ export function listStats(
       }
     })
 }
+
+/** Items left unticked on one day, list by list. */
+export interface MissedDay {
+  day: string
+  missed: { list: Checklist; item: ChecklistItem }[]
+}
+
+/**
+ * What wasn't ticked on each of the `span` days before today, newest first,
+ * leaving out days with nothing missed. Today isn't over, so it isn't here.
+ */
+export function missedDays(
+  lists: Checklist[],
+  checks: DayChecks[],
+  blocks: TimeBlock[],
+  today: string,
+  span = 7,
+): MissedDay[] {
+  const end = fromDayKey(today)
+  const days = Array.from({ length: span }, (_, i) =>
+    dayKey(addDays(end, -1 - i)),
+  )
+  const daily = lists.filter((x) => x.kind !== 'goal')
+  return days
+    .map((day) => ({
+      day,
+      missed: daily.flatMap((list) =>
+        list.items
+          .filter(
+            (item) =>
+              resultOn(list, checks, blocks, item, day, today) === 'missed',
+          )
+          .map((item) => ({ list, item })),
+      ),
+    }))
+    .filter((x) => x.missed.length > 0)
+}
+
+/** Goals past their deadline with steps not done. */
+export function overdueGoals(lists: Checklist[], today: string): Checklist[] {
+  return lists.filter(
+    (x) =>
+      x.kind === 'goal' &&
+      x.to! < today &&
+      x.items.some((item) => !item.until && !item.doneOn),
+  )
+}

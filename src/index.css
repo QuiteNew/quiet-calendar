@@ -1504,6 +1504,10 @@ input::placeholder {
   padding: 0;
 }
 
+.checklist-items:last-child {
+  margin-bottom: 0;
+}
+
 .checklist-items li {
   display: flex;
   align-items: center;
@@ -1660,6 +1664,17 @@ input::placeholder {
 
 .stats-day.off {
   background: radial-gradient(circle, var(--line) 1.5px, transparent 2px);
+}
+
+/* In the Missed view, which list an item is on. */
+.missed-list {
+  margin-left: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.missed-note {
+  margin: 0 0 1rem;
 }
 
 /* Below the lists, quieter than they are. */

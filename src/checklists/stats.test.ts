@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { listStats } from './stats.ts'
+import { listStats, missedDays, overdueGoals } from './stats.ts'
 
 const list = {
   id: 'every-day',
@@ -51,5 +51,37 @@ test('a missed day ends the streak, and days before an item count for nothing', 
   assert.deepEqual(
     read.days.slice(0, 3).map((x) => x.result),
     [null, null, null],
+  )
+})
+
+test('missed days list what was left unticked, newest first', () => {
+  const missed = missedDays([list], ticked(16), [], '2026-12-18', 3)
+  // The 17th was missed, the 16th done, the 15th missed; today isn't over.
+  assert.deepEqual(
+    missed.map((x) => [x.day, x.missed.map((m) => m.item.id)]),
+    [
+      ['2026-12-17', ['read']],
+      ['2026-12-15', ['read']],
+    ],
+  )
+})
+
+test('a goal past its deadline with steps left is overdue', () => {
+  const goal = (to: string, doneOn?: string) => ({
+    id: to,
+    title: 'Goal',
+    kind: 'goal' as const,
+    from: '2026-12-01',
+    to,
+    items: [{ id: 'a', title: 'Step', since: '2026-12-01', doneOn }],
+  })
+  const lists = [
+    goal('2026-12-10'),
+    goal('2026-12-11', '2026-12-05'),
+    goal('2026-12-31'),
+  ]
+  assert.deepEqual(
+    overdueGoals(lists, '2026-12-18').map((x) => x.id),
+    ['2026-12-10'],
   )
 })
