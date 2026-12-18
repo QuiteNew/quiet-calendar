@@ -4,6 +4,7 @@ import { formatTime, fromDayKey } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { saveFile, wasCancelled } from '../saveFile'
 import { blockOn, isDone, itemsOn, listsOn } from './checklist'
+import { ChecklistStats } from './ChecklistStats'
 import { checklistFileName, checklistSheets } from './export'
 import { makeXlsx } from './xlsx'
 
@@ -21,6 +22,9 @@ interface Props {
   onToggle: (list: string, item: string) => void
   /** Opens the checklist's sheet, to rename, change or delete it. */
   onEdit: (list: Checklist) => void
+  /** Whether the tab shows one day's lists or how they have gone. */
+  mode: 'day' | 'stats'
+  onMode: (mode: 'day' | 'stats') => void
 }
 
 const date = fromDayKey
@@ -73,7 +77,7 @@ function ChecklistCard({
   onRemove,
   onToggle,
   onEdit,
-}: Omit<Props, 'checklists'> & { list: Checklist }) {
+}: Omit<Props, 'checklists' | 'mode' | 'onMode'> & { list: Checklist }) {
   const [title, setTitle] = useState('')
   const items = itemsOn(list, day)
   const done = (item: (typeof items)[number]) => isDone(list, checks, item, day)
@@ -176,7 +180,7 @@ function ChecklistCard({
  * The checklists that run on the day shown, Every day first, and a way to
  * export them all as an Excel workbook.
  */
-export function ChecklistsView({ checklists, ...rest }: Props) {
+export function ChecklistsView({ checklists, mode, onMode, ...rest }: Props) {
   const [error, setError] = useState('')
   const sheets = checklistSheets(
     checklists,
@@ -200,9 +204,35 @@ export function ChecklistsView({ checklists, ...rest }: Props) {
 
   return (
     <div className="checklists">
-      {listsOn(checklists, rest.day, rest.blocks).map((list) => (
-        <ChecklistCard key={list.id} list={list} {...rest} />
-      ))}
+      <fieldset className="segmented checklists-mode">
+        <legend className="visually-hidden">Show</legend>
+        <label>
+          <input
+            type="radio"
+            name="checklists-mode"
+            checked={mode === 'day'}
+            onChange={() => onMode('day')}
+          />
+          Day
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="checklists-mode"
+            checked={mode === 'stats'}
+            onChange={() => onMode('stats')}
+          />
+          Statistics
+        </label>
+      </fieldset>
+
+      {mode === 'stats' ? (
+        <ChecklistStats checklists={checklists} {...rest} />
+      ) : (
+        listsOn(checklists, rest.day, rest.blocks).map((list) => (
+          <ChecklistCard key={list.id} list={list} {...rest} />
+        ))
+      )}
       {sheets.length > 0 && (
         <div className="checklists-export">
           <button onClick={exportXlsx}>Export to Excel</button>

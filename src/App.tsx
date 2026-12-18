@@ -47,6 +47,7 @@ function App() {
   const [todayPresses, setTodayPresses] = useState(0)
   const [month, setMonth] = useState(() => firstOfMonth(new Date()))
   const [checkDay, setCheckDay] = useState(() => startOfDay(new Date()))
+  const [checklistMode, setChecklistMode] = useState<'day' | 'stats'>('day')
   // A checklist being made or changed, in its own sheet.
   const [checklistSheet, setChecklistSheet] = useState<{
     editing?: Checklist
@@ -164,7 +165,10 @@ function App() {
   }
 
   const onCalendar = view !== 'settings' && view !== 'checklists'
-  const stepping = view === 'week' || view === 'month' || view === 'checklists'
+  const stepping =
+    view === 'week' ||
+    view === 'month' ||
+    (view === 'checklists' && checklistMode === 'day')
   const goToToday = () => {
     setWeekStart(startOfWeek(new Date()))
     setMonth(firstOfMonth(new Date()))
@@ -252,7 +256,10 @@ function App() {
                 })}
               </p>
             )}
-            {view === 'checklists' && (
+            {view === 'checklists' && checklistMode === 'stats' && (
+              <p className="page-sub">How each checklist has gone</p>
+            )}
+            {view === 'checklists' && checklistMode === 'day' && (
               <p className="page-sub">
                 {isSameDay(checkDay, new Date()) && 'Today, '}
                 {checkDay.toLocaleDateString(undefined, {
@@ -486,6 +493,8 @@ function App() {
               calendar.toggleCheck(list, dayKey(checkDay), item)
             }
             onEdit={(list) => setChecklistSheet({ editing: list })}
+            mode={checklistMode}
+            onMode={setChecklistMode}
           />
         )}
 

@@ -1598,6 +1598,70 @@ input::placeholder {
   background: var(--hover);
 }
 
+/* Day or Statistics, above the lists. */
+.checklists-mode {
+  margin: 0 0 1rem;
+  width: fit-content;
+}
+
+.stats-items {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.stats-items li {
+  padding: 0.6rem 0;
+}
+
+.stats-items li + li {
+  border-top: 1px solid var(--line);
+}
+
+.stats-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.15rem 1rem;
+}
+
+.stats-numbers {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* One square a day: filled when done, an outline when missed, a dot when
+   the item wasn't on the list, so the shapes differ as well as the colours. */
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(30, minmax(0, 0.75rem));
+  gap: 2px;
+  margin-top: 0.45rem;
+}
+
+.stats-day {
+  aspect-ratio: 1;
+  border-radius: 3px;
+}
+
+.stats-day.done {
+  background: var(--accent);
+}
+
+.stats-day.missed {
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+
+.stats-day.open {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.stats-day.off {
+  background: radial-gradient(circle, var(--line) 1.5px, transparent 2px);
+}
+
 /* Below the lists, quieter than they are. */
 .checklists-export {
   display: flex;

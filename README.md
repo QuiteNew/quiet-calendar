@@ -106,11 +106,16 @@ down the days to its deadline. A list can also go with a time block, such as a
 "Gym" list for a block on Tuesdays and Thursdays: it shows only on the days the
 block happens, with its times, and is ticked afresh each time. The pencil on
 each list renames it, changes its days or deletes it, which can be undone;
-Every day can only be renamed. Export to Excel at the bottom of the tab saves
-every checklist as a sheet of one .xlsx file. For lists ticked each day the
-days run down the left and the items across the top, with 1 on green for done
-and 0 on red for not done, and an empty cell on a day the item wasn't on the
-list yet. A goal's sheet lists its steps and the day each was done.
+Every day can only be renamed. Statistics, at the top of the tab, shows how
+each list has gone: for every item its streak of days in a row, its best run,
+how many of the last 30 days it was done, and a row of 30 squares, filled for a
+day done, an outline for a day missed and a dot for a day it wasn't on the
+list. A goal shows each step and the day it was done. Export to Excel at the
+bottom of the tab saves every checklist as a sheet of one .xlsx file. For lists
+ticked each day the days run down the left and the items across the top, with 1
+on green for done and 0 on red for not done, and an empty cell on a day the
+item wasn't on the list yet. A goal's sheet lists its steps and the day each
+was done.
 
 Entries are saved in the browser. When sync is turned on, every change is also
 sent to your server and the other devices pick it up within half a minute. If
@@ -252,7 +257,7 @@ it is allowed.
 - [x] ~~Goal checklists with a deadline~~
 - [x] ~~Checklists for time blocks~~
 - [x] ~~Export checklists to Excel~~
-- [ ] Statistics for checklists
+- [x] ~~Statistics for checklists~~
 - [ ] Choose where the server runs and set it up with https
 - [ ] A document that explains how the code works
 
@@ -305,6 +310,8 @@ quiet-calendar/
 │   ├── checklists/
 │   │   ├── checklist.ts        # items on a day, ticking, removing
 │   │   ├── ChecklistForm.tsx   # the sheet to make or change a checklist
+│   │   ├── stats.ts            # streaks and the last 30 days of an item
+│   │   ├── ChecklistStats.tsx  # the Statistics view
 │   │   ├── export.ts           # checklists as sheets for Excel
 │   │   ├── xlsx.ts             # a small .xlsx writer
 │   │   └── ChecklistsView.tsx  # the checklists on the day shown
