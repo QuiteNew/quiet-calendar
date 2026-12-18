@@ -4,7 +4,7 @@ import type { Weekday } from './types.ts'
 /** What a typed line like "dentist tue 4pm" turns into. */
 export type QuickEntry =
   | { kind: 'reminder'; title: string; at: Date; days?: Weekday[] }
-  | { kind: 'block'; title: string; start: Date; end: Date }
+  | { kind: 'block'; title: string; start: Date; end: Date; days?: Weekday[] }
 
 const DAY_NAMES = [
   'monday',
@@ -103,8 +103,8 @@ const LINKS = new Set([
 ])
 
 /**
- * Reads a short line like "dentist tue 4pm", "pilates every mon wed 8am" or
- * "deep work tomorrow 9-11" and returns the entry it describes, or null when
+ * Reads a short line like "dentist tue 4pm", "pilates every mon wed 8am",
+ * "deep work tomorrow 9-11" or "gym every tue thu 7-8pm" and returns the entry it describes, or null when
  * it has no title or no time. The words it understands are taken out and the
  * rest becomes the title.
  */
@@ -221,18 +221,12 @@ export function parseQuickEntry(
   }
   if (start === null) return null
 
-  if (repeat.length > 0) {
-    return {
-      kind: 'reminder',
-      title,
-      at: atTime(startOfDay(now), start),
-      days: repeat,
-    }
-  }
-
-  // With no day given, the time is the next one to come: today or tomorrow.
+  // A repeating entry starts from today. Otherwise, with no day given, the
+  // time is the next one to come: today or tomorrow.
   let base = day ?? startOfDay(now)
-  if (!day && atTime(base, start) <= now) base = addDays(base, 1)
+  if (repeat.length > 0) base = startOfDay(now)
+  else if (!day && atTime(base, start) <= now) base = addDays(base, 1)
+  const days = repeat.length > 0 ? { days: repeat } : {}
 
   if (end !== null) {
     // "2pm to 4" means 4pm, and "10-2" ends at 2pm.
@@ -240,7 +234,7 @@ export function parseQuickEntry(
     const from = atTime(base, start)
     let to = atTime(base, end)
     if (to <= from) to = addDays(to, 1)
-    return { kind: 'block', title, start: from, end: to }
+    return { kind: 'block', title, start: from, end: to, ...days }
   }
-  return { kind: 'reminder', title, at: atTime(base, start) }
+  return { kind: 'reminder', title, at: atTime(base, start), ...days }
 }

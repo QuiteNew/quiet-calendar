@@ -52,18 +52,23 @@ function describe(entry: QuickEntry): string {
       day: 'numeric',
       month: 'short',
     })
+  // 1 January 2024 was a Monday, so day `d` of the week is 1 + d.
+  const every = (days: Weekday[]) =>
+    new Intl.ListFormat(undefined).format(
+      days.map((d) =>
+        new Date(2024, 0, 1 + d).toLocaleDateString(undefined, {
+          weekday: 'short',
+        }),
+      ),
+    )
   if (entry.kind === 'block') {
-    return `Time block on ${date(entry.start)}, ${formatTime(entry.start)} – ${formatTime(entry.end)}`
+    const times = `${formatTime(entry.start)} – ${formatTime(entry.end)}`
+    return entry.days
+      ? `Time block every ${every(entry.days)}, ${times}`
+      : `Time block on ${date(entry.start)}, ${times}`
   }
   if (entry.days) {
-    // 1 January 2024 was a Monday, so day `d` of the week is 1 + d.
-    const names = entry.days.map((d) =>
-      new Date(2024, 0, 1 + d).toLocaleDateString(undefined, {
-        weekday: 'short',
-      }),
-    )
-    const days = new Intl.ListFormat(undefined).format(names)
-    return `Reminder every ${days} at ${formatTime(entry.at)}`
+    return `Reminder every ${every(entry.days)} at ${formatTime(entry.at)}`
   }
   return `Reminder on ${date(entry.at)} at ${formatTime(entry.at)}`
 }
@@ -153,12 +158,12 @@ export function EntryForm({
     if (!entry) return
     setKind(entry.kind)
     setTitle(entry.title)
+    setDays(entry.days ?? [])
     if (entry.kind === 'block') {
       setStart(toLocalInputValue(entry.start))
       setEnd(toLocalInputValue(entry.end))
     } else {
       setStart(toLocalInputValue(entry.at))
-      setDays(entry.days ?? [])
     }
   }
 

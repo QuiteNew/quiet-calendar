@@ -20,8 +20,9 @@ When adding, the first field takes the whole entry as one line of text, such as
 The fields below fill in as you type and a line underneath says what was
 understood, so it can be checked or corrected before pressing Enter. It knows
 today, tomorrow, weekday names, dates like "dec 24", times like 4pm or 18:30,
-ranges like 9-11 or 7-8pm, "in 20 min", and "every" with days, "day",
-"weekday" or "weekend".
+ranges like 9-11 or 7-8pm, "in 20 min", and "every" with days, "day", "weekday"
+or "weekend". A range with "every", like "gym every tue thu 7-8pm", makes a
+repeating time block.
 
 Reminders have a title, an optional description that is shown in the
 notification, and a time. They can repeat weekly on chosen days and can be sent

@@ -56,6 +56,16 @@ test('every with weekdays makes a repeating reminder', () => {
   )
 })
 
+test('every with a range of times makes a repeating time block', () => {
+  assert.deepEqual(parse('gym every tue thu 7-8pm'), {
+    kind: 'block',
+    title: 'Gym',
+    start: on(16, 19),
+    end: on(16, 20),
+    days: [1, 3],
+  })
+})
+
 test('a range of times makes a time block', () => {
   assert.deepEqual(parse('deep work tomorrow 9-11'), {
     kind: 'block',
