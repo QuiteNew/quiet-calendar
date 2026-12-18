@@ -90,7 +90,11 @@ the same entry was edited on two devices, the newer edit wins.
 **Backup** in Settings saves every reminder and time block to a file and brings
 them back from one. Importing adds what is missing, including entries deleted
 since the backup was made, and replaces an entry only when the file has a newer
-version, so it never throws anything away.
+version, so it never throws anything away. Export for other calendars saves an
+.ics file that other calendar apps can open: blocks come with their alert, and
+reminders are events with no length that alarm when they go off, with repeat
+days and follow-ups kept. It is a copy that doesn't stay in sync and can't be
+imported back.
 
 ## Running the sync server
 
@@ -246,6 +250,7 @@ quiet-calendar/
 │   │   ├── quickAdd.ts         # reads "dentist tue 4pm" into an entry
 │   │   ├── day.ts              # one day's entries in time order
 │   │   ├── backup.ts           # backup file: make, read, import
+│   │   ├── ics.ts              # .ics export for other calendar apps
 │   │   ├── BackupSettings.tsx  # export and import buttons
 │   │   ├── EntryForm.tsx       # form to add and edit entries
 │   │   ├── TodayView.tsx       # now, next, and the rest of the day
@@ -303,7 +308,7 @@ npm run dev           # web app dev server, forwards /api to the sync server
 npm run server        # sync server (needs a .env with QC_TOKEN)
 npm run build         # type-check and build to dist/
 npm run android:sync  # build and copy the web app into the Android project
-npm test              # server, backup and schedule tests
+npm test              # server, backup, .ics and schedule tests
 npm run lint          # ESLint
 npm run format        # Prettier (write)
 npm run format:check  # Prettier (check only)

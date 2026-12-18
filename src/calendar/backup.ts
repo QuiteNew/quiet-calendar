@@ -23,13 +23,13 @@ export function makeBackup(data: CalendarData, now = new Date()): string {
 }
 
 /** A file name such as quiet-calendar-2026-12-15.json. */
-export function backupFileName(now = new Date()): string {
+export function backupFileName(now = new Date(), extension = 'json'): string {
   const day = [
     now.getFullYear(),
     String(now.getMonth() + 1).padStart(2, '0'),
     String(now.getDate()).padStart(2, '0'),
   ].join('-')
-  return `quiet-calendar-${day}.json`
+  return `quiet-calendar-${day}.${extension}`
 }
 
 const isText = (v: unknown) => typeof v === 'string' && v.length > 0

@@ -1443,7 +1443,11 @@ input::placeholder {
 /* Sync and backup settings */
 
 .backup-settings .sync-actions + p {
-  margin: 0.75rem 0 0;
+  margin-top: 1.25rem;
+}
+
+.backup-settings > p:last-child {
+  margin-bottom: 0;
 }
 
 .sync-settings form {

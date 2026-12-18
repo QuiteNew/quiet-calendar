@@ -3,17 +3,16 @@ import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { backupFileName, importBackup, makeBackup, parseBackup } from './backup'
+import { makeIcs } from './ics'
 import type { CalendarData } from './types'
 
 const native = Capacitor.isNativePlatform()
 
 /**
- * Saves the backup. The browser downloads it; the Android app writes it to
- * its cache and opens the share sheet, so it can go to Files, Drive or a chat.
+ * Saves a file. The browser downloads it; the Android app writes it to its
+ * cache and opens the share sheet, so it can go to Files, Drive or a chat.
  */
-async function saveBackup(data: CalendarData) {
-  const text = makeBackup(data)
-  const name = backupFileName()
+async function saveFile(text: string, name: string, type: string) {
   if (native) {
     const { uri } = await Filesystem.writeFile({
       path: name,
@@ -21,12 +20,10 @@ async function saveBackup(data: CalendarData) {
       directory: Directory.Cache,
       encoding: Encoding.UTF8,
     })
-    await Share.share({ title: 'Quiet Calendar backup', files: [uri] })
+    await Share.share({ title: name, files: [uri] })
     return
   }
-  const url = URL.createObjectURL(
-    new Blob([text], { type: 'application/json' }),
-  )
+  const url = URL.createObjectURL(new Blob([text], { type }))
   const link = document.createElement('a')
   link.href = url
   link.download = name
@@ -48,15 +45,23 @@ export function BackupSettings({
   const [error, setError] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
 
-  async function handleExport() {
+  async function handleExport(format: 'backup' | 'ics') {
     setError('')
     setMessage('')
     try {
-      await saveBackup(data)
+      if (format === 'backup') {
+        await saveFile(makeBackup(data), backupFileName(), 'application/json')
+      } else {
+        await saveFile(
+          makeIcs(data),
+          backupFileName(new Date(), 'ics'),
+          'text/calendar',
+        )
+      }
     } catch (e) {
       // Closing the share sheet without picking anything isn't a problem.
       if (String(e).toLowerCase().includes('cancel')) return
-      setError("Couldn't save the backup.")
+      setError("Couldn't save the file.")
     }
   }
 
@@ -88,9 +93,18 @@ export function BackupSettings({
         one. Importing adds what is missing and keeps everything else.
       </p>
       <div className="sync-actions">
-        <button onClick={handleExport}>Export to file</button>
+        <button onClick={() => handleExport('backup')}>Export to file</button>
         <button onClick={() => fileInput.current?.click()}>
           Import from file
+        </button>
+      </div>
+      <p>
+        To see your entries in another calendar app, export them as an .ics file
+        and open it there. That copy doesn't stay in sync.
+      </p>
+      <div className="sync-actions">
+        <button onClick={() => handleExport('ics')}>
+          Export for other calendars
         </button>
       </div>
       <input
