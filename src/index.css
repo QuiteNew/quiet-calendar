@@ -1598,6 +1598,22 @@ input::placeholder {
   background: var(--hover);
 }
 
+/* Below the lists, quieter than they are. */
+.checklists-export {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.checklists-export p {
+  flex: 1 1 16rem;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
 .checklist-add {
   display: flex;
   gap: 0.5rem;

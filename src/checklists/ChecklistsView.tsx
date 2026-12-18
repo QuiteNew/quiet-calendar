@@ -2,7 +2,10 @@ import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
 import { formatTime, fromDayKey } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
+import { saveFile, wasCancelled } from '../saveFile'
 import { blockOn, isDone, itemsOn, listsOn } from './checklist'
+import { checklistFileName, checklistSheets } from './export'
+import { makeXlsx } from './xlsx'
 
 interface Props {
   /** The day shown, as a local date (2026-12-18). */
@@ -169,13 +172,51 @@ function ChecklistCard({
   )
 }
 
-/** The checklists that run on the day shown, Every day first. */
+/**
+ * The checklists that run on the day shown, Every day first, and a way to
+ * export them all as an Excel workbook.
+ */
 export function ChecklistsView({ checklists, ...rest }: Props) {
+  const [error, setError] = useState('')
+  const sheets = checklistSheets(
+    checklists,
+    rest.checks,
+    rest.blocks,
+    rest.today,
+  )
+
+  async function exportXlsx() {
+    setError('')
+    try {
+      await saveFile(
+        makeXlsx(sheets),
+        checklistFileName(rest.today),
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      )
+    } catch (e) {
+      if (!wasCancelled(e)) setError("Couldn't save the file.")
+    }
+  }
+
   return (
     <div className="checklists">
       {listsOn(checklists, rest.day, rest.blocks).map((list) => (
         <ChecklistCard key={list.id} list={list} {...rest} />
       ))}
+      {sheets.length > 0 && (
+        <div className="checklists-export">
+          <button onClick={exportXlsx}>Export to Excel</button>
+          <p>
+            Each checklist becomes a sheet, with the days down the side and 1 on
+            green for done or 0 on red for not done.
+          </p>
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   )
 }

@@ -1,35 +1,8 @@
-import { Capacitor } from '@capacitor/core'
-import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
-import { Share } from '@capacitor/share'
 import { useRef, useState, type ChangeEvent } from 'react'
+import { saveFile, wasCancelled } from '../saveFile'
 import { backupFileName, importBackup, makeBackup, parseBackup } from './backup'
 import { makeIcs } from './ics'
 import type { CalendarData } from './types'
-
-const native = Capacitor.isNativePlatform()
-
-/**
- * Saves a file. The browser downloads it; the Android app writes it to its
- * cache and opens the share sheet, so it can go to Files, Drive or a chat.
- */
-async function saveFile(text: string, name: string, type: string) {
-  if (native) {
-    const { uri } = await Filesystem.writeFile({
-      path: name,
-      data: text,
-      directory: Directory.Cache,
-      encoding: Encoding.UTF8,
-    })
-    await Share.share({ title: name, files: [uri] })
-    return
-  }
-  const url = URL.createObjectURL(new Blob([text], { type }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  link.click()
-  URL.revokeObjectURL(url)
-}
 
 const plural = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`
 
@@ -60,7 +33,7 @@ export function BackupSettings({
       }
     } catch (e) {
       // Closing the share sheet without picking anything isn't a problem.
-      if (String(e).toLowerCase().includes('cancel')) return
+      if (wasCancelled(e)) return
       setError("Couldn't save the file.")
     }
   }

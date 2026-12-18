@@ -106,7 +106,11 @@ down the days to its deadline. A list can also go with a time block, such as a
 "Gym" list for a block on Tuesdays and Thursdays: it shows only on the days the
 block happens, with its times, and is ticked afresh each time. The pencil on
 each list renames it, changes its days or deletes it, which can be undone;
-Every day can only be renamed.
+Every day can only be renamed. Export to Excel at the bottom of the tab saves
+every checklist as a sheet of one .xlsx file. For lists ticked each day the
+days run down the left and the items across the top, with 1 on green for done
+and 0 on red for not done, and an empty cell on a day the item wasn't on the
+list yet. A goal's sheet lists its steps and the day each was done.
 
 Entries are saved in the browser. When sync is turned on, every change is also
 sent to your server and the other devices pick it up within half a minute. If
@@ -247,7 +251,8 @@ it is allowed.
 - [x] ~~More checklists, and checklists between two dates~~
 - [x] ~~Goal checklists with a deadline~~
 - [x] ~~Checklists for time blocks~~
-- [ ] Checklists: export to Excel, and statistics
+- [x] ~~Export checklists to Excel~~
+- [ ] Statistics for checklists
 - [ ] Choose where the server runs and set it up with https
 - [ ] A document that explains how the code works
 
@@ -276,6 +281,7 @@ quiet-calendar/
 │   ├── useNow.ts               # the time, updated every minute
 │   ├── useSwipe.ts             # sideways swipes and which way a view moved
 │   ├── useShortcuts.ts         # keyboard shortcuts
+│   ├── saveFile.ts             # downloads a file, or shares it on Android
 │   ├── nativeCopy.ts           # second copy of the data on Android
 │   ├── calendar/
 │   │   ├── types.ts            # Reminder, TimeBlock and stored data
@@ -298,6 +304,9 @@ quiet-calendar/
 │   │   └── ListView.tsx        # every entry in a searchable list
 │   ├── checklists/
 │   │   ├── checklist.ts        # items on a day, ticking, removing
+│   │   ├── ChecklistForm.tsx   # the sheet to make or change a checklist
+│   │   ├── export.ts           # checklists as sheets for Excel
+│   │   ├── xlsx.ts             # a small .xlsx writer
 │   │   └── ChecklistsView.tsx  # the checklists on the day shown
 │   ├── notifications/
 │   │   ├── schedule.ts         # which alerts are due in a time window
