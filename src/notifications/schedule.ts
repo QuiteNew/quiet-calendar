@@ -38,15 +38,17 @@ export function alertsBetween(
     const start = new Date(b.start).getTime()
     const at = start - b.alertMinutesBefore * 60_000
     if (at > from && at <= to) {
+      const when =
+        b.alertMinutesBefore === 0
+          ? `Starting now · until ${formatTime(new Date(b.end))}`
+          : `Starts in ${b.alertMinutesBefore} min · ${formatTime(new Date(start))}`
+      const note = b.description?.trim()
       alerts.push({
         key: `block:${b.id}@${at}`,
         title: b.title,
-        body:
-          b.alertMinutesBefore === 0
-            ? `Starting now · until ${formatTime(new Date(b.end))}`
-            : `Starts in ${b.alertMinutesBefore} min · ${formatTime(new Date(start))}`,
+        body: note ? `${when} · ${note}` : when,
         at,
-        entry: { title: b.title },
+        entry: { title: b.title, description: b.description },
       })
     }
   }

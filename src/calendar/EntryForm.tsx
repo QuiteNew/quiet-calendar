@@ -98,9 +98,7 @@ export function EntryForm({
   )
   const firstStart = (startsAt ?? nextFullHour()).getTime()
   const [title, setTitle] = useState(from?.entry.title ?? '')
-  const [description, setDescription] = useState(
-    fromReminder?.description ?? '',
-  )
+  const [description, setDescription] = useState(from?.entry.description ?? '')
   const [start, setStart] = useState(() =>
     toLocalInputValue(
       new Date(fromReminder?.at ?? fromBlock?.start ?? firstStart),
@@ -181,6 +179,7 @@ export function EntryForm({
       if (!(endDate > startDate)) return setError('End must be after start.')
       const fields = {
         title: name,
+        description: description.trim() || undefined,
         start: startDate.toISOString(),
         end: endDate.toISOString(),
         alertMinutesBefore:
@@ -265,16 +264,18 @@ export function EntryForm({
         />
       </label>
 
-      {kind === 'reminder' && (
-        <label className="field">
-          <span>Description</span>
-          <input
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Optional, shown in the notification"
-          />
-        </label>
-      )}
+      <label className="field">
+        <span>{kind === 'block' ? 'Note' : 'Description'}</span>
+        <input
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder={
+            kind === 'block'
+              ? 'Optional, shown with the block and in its alert'
+              : 'Optional, shown in the notification'
+          }
+        />
+      </label>
 
       <div className="field-pair">
         <label className="field">

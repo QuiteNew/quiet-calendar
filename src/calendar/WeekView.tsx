@@ -430,6 +430,7 @@ export function WeekView({
                       if (!e.defaultPrevented) open.onKeyDown(e)
                     }}
                     data-entry={b.id}
+                    title={b.description}
                     onPointerDown={(e) => drag.startDrag(e, b)}
                     style={{
                       top,

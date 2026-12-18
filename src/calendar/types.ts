@@ -23,6 +23,8 @@ export interface Reminder {
 export interface TimeBlock {
   id: string
   title: string
+  /** A note shown with the block and in its alert. */
+  description?: string
   /** ISO 8601 timestamp. */
   start: string
   /** ISO 8601 timestamp, after `start`. */

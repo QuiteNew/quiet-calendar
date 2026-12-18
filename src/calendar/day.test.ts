@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { formatDuration, isAhead, itemsOn } from './day.ts'
+import { entryMeta, formatDuration, isAhead, itemsOn } from './day.ts'
 
 const at = (day: number, h: number, m = 0) =>
   new Date(2026, 11, day, h, m).toISOString()
@@ -49,4 +49,24 @@ test('durations read as minutes and hours', () => {
   assert.equal(formatDuration(120), '2 h')
   assert.equal(formatDuration(90), '1 h 30 min')
   assert.equal(formatDuration(-5), '0 min')
+})
+
+test("a block's line shows its length, alert and note", () => {
+  const block = {
+    id: 'b',
+    title: 'Deep work',
+    start: at(16, 9),
+    end: at(16, 11, 30),
+  }
+  const item = (entry: typeof block & Record<string, unknown>) => ({
+    kind: 'block' as const,
+    entry,
+    at: new Date(entry.start),
+    end: new Date(entry.end),
+  })
+  assert.equal(entryMeta(item(block)), '2 h 30 min')
+  assert.equal(
+    entryMeta(item({ ...block, alertMinutesBefore: 5, description: 'Laptop' })),
+    '2 h 30 min, alert 5 min before · Laptop',
+  )
 })

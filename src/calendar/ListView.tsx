@@ -84,7 +84,7 @@ export function ListView({
         at: new Date(r.at),
       })),
     ...blocks
-      .filter((b) => matches(query, b.title))
+      .filter((b) => matches(query, b.title, b.description))
       .map((b) => ({
         kind: 'block' as const,
         entry: b,

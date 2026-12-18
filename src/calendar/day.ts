@@ -45,13 +45,18 @@ export function formatDuration(minutes: number): string {
   return rest === 0 ? `${h} h` : `${h} h ${rest} min`
 }
 
-/** The short line under a title: how long a block runs, or a description. */
+/**
+ * The short line under a title: how long a block runs and its note, or a
+ * reminder's description.
+ */
 export function entryMeta(item: DayItem): string {
   if (item.kind === 'block') {
     const minutes = (item.end.getTime() - item.at.getTime()) / 60_000
     const alert = item.entry.alertMinutesBefore
     const length = formatDuration(minutes)
-    return alert == null ? length : `${length}, alert ${alert} min before`
+    const line = alert == null ? length : `${length}, alert ${alert} min before`
+    const note = item.entry.description?.trim()
+    return note ? `${line} · ${note}` : line
   }
   if (isRepeating(item.entry)) return 'Repeats weekly'
   return item.entry.description ?? ''
