@@ -95,8 +95,9 @@ them back from one. Importing adds what is missing, including entries deleted
 since the backup was made, and replaces an entry only when the file has a newer
 version, so it never throws anything away. Export for other calendars saves an
 .ics file that other calendar apps can open: blocks come with their alert, and
-reminders are events with no length that alarm when they go off, with repeat
-days, skipped days and follow-ups kept. It is a copy that doesn't stay in sync
+reminders are events with no length that alarm when they go off, with
+follow-ups kept. Repeating blocks and reminders repeat on the same days there,
+without their skipped days. It is a copy that doesn't stay in sync
 and can't be imported back.
 
 ## Running the sync server

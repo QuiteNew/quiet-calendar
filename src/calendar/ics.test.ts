@@ -85,3 +85,30 @@ test('a repeating reminder becomes a weekly event without its skipped days', () 
     ['TRIGGER:PT0M', 'TRIGGER:PT10M', 'TRIGGER:PT20M'],
   )
 })
+
+test('a repeating block keeps its length and skipped days', () => {
+  // Tuesdays and Thursdays 7:00 to 8:30 local time, from Tuesday 15 December.
+  const lines = unfold(
+    makeIcs({
+      ...empty,
+      blocks: [
+        {
+          id: 'gym',
+          title: 'Gym',
+          start: new Date(2026, 11, 15, 7).toISOString(),
+          end: new Date(2026, 11, 15, 8, 30).toISOString(),
+          days: [1, 3],
+          skipped: ['2026-12-24'],
+        },
+      ],
+    }),
+  )
+  for (const line of [
+    'DTSTART:20261215T070000',
+    'DTEND:20261215T083000',
+    'RRULE:FREQ=WEEKLY;BYDAY=TU,TH',
+    'EXDATE:20261224T070000',
+  ]) {
+    assert.ok(lines.includes(line), line)
+  }
+})

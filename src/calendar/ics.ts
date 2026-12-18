@@ -1,6 +1,6 @@
 import { addDays, startOfDay, weekdayOf } from './dates.ts'
 import { isRepeating } from './recurrence.ts'
-import type { CalendarData, Reminder, TimeBlock } from './types.ts'
+import type { CalendarData, Reminder, TimeBlock, Weekday } from './types.ts'
 
 const BYDAY = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
 
@@ -64,22 +64,6 @@ function alarm(minutes: number, title: string): string[] {
   ]
 }
 
-function blockEvent(b: TimeBlock, stamp: string): string[] {
-  return [
-    'BEGIN:VEVENT',
-    `UID:${b.id}@quiet-calendar`,
-    `DTSTAMP:${stamp}`,
-    `DTSTART:${utc(new Date(b.start))}`,
-    `DTEND:${utc(new Date(b.end))}`,
-    `SUMMARY:${escapeText(b.title)}`,
-    ...(b.description ? [`DESCRIPTION:${escapeText(b.description)}`] : []),
-    ...(b.alertMinutesBefore != null
-      ? alarm(b.alertMinutesBefore, b.title)
-      : []),
-    'END:VEVENT',
-  ]
-}
-
 /** The first day on or after `at` that is one of `days`, at the same time. */
 function firstOccurrence(at: Date, days: number[]): Date {
   for (let i = 0; i < 7; i++) {
@@ -98,28 +82,58 @@ function skippedAt(day: string, at: Date): string {
   return local(new Date(y, m - 1, d, at.getHours(), at.getMinutes()))
 }
 
+/**
+ * When an entry happens: its start, the end for a block, and for a repeating
+ * entry the weekly rule and the skipped days. A weekly rule picks its days by
+ * the start's own clock, so a repeating entry is written in floating local
+ * time; in UTC, an entry early in the morning could land on the day before.
+ */
+function timing(
+  entry: { days?: Weekday[]; skipped?: string[] },
+  start: Date,
+  end?: Date,
+): string[] {
+  if (!isRepeating(entry)) {
+    return [`DTSTART:${utc(start)}`, ...(end ? [`DTEND:${utc(end)}`] : [])]
+  }
+  const first = firstOccurrence(start, entry.days!)
+  const length = end ? end.getTime() - start.getTime() : 0
+  return [
+    `DTSTART:${local(first)}`,
+    ...(end ? [`DTEND:${local(new Date(first.getTime() + length))}`] : []),
+    `RRULE:FREQ=WEEKLY;BYDAY=${entry.days!.map((d) => BYDAY[d]).join(',')}`,
+    // Skipped days, at the time the entry would have started.
+    ...(entry.skipped?.length
+      ? [
+          `EXDATE:${entry.skipped.map((day) => skippedAt(day, start)).join(',')}`,
+        ]
+      : []),
+  ]
+}
+
+function blockEvent(b: TimeBlock, stamp: string): string[] {
+  return [
+    'BEGIN:VEVENT',
+    `UID:${b.id}@quiet-calendar`,
+    `DTSTAMP:${stamp}`,
+    ...timing(b, new Date(b.start), new Date(b.end)),
+    `SUMMARY:${escapeText(b.title)}`,
+    ...(b.description ? [`DESCRIPTION:${escapeText(b.description)}`] : []),
+    ...(b.alertMinutesBefore != null
+      ? alarm(b.alertMinutesBefore, b.title)
+      : []),
+    'END:VEVENT',
+  ]
+}
+
 function reminderEvent(r: Reminder, stamp: string): string[] {
-  const at = new Date(r.at)
-  // A weekly rule picks its days by the start's own clock, so a repeating
-  // reminder is written in floating local time; in UTC, a reminder early in
-  // the morning could land on the day before.
-  const start = isRepeating(r)
-    ? `DTSTART:${local(firstOccurrence(at, r.days!))}`
-    : `DTSTART:${utc(at)}`
   const every = r.followUp?.everyMinutes ?? 0
   const again = every > 0 ? (r.followUp?.times ?? 0) : 0
   return [
     'BEGIN:VEVENT',
     `UID:${r.id}@quiet-calendar`,
     `DTSTAMP:${stamp}`,
-    start,
-    ...(isRepeating(r)
-      ? [`RRULE:FREQ=WEEKLY;BYDAY=${r.days!.map((d) => BYDAY[d]).join(',')}`]
-      : []),
-    // Skipped days, at the time the reminder would have gone off.
-    ...(isRepeating(r) && r.skipped?.length
-      ? [`EXDATE:${r.skipped.map((day) => skippedAt(day, at)).join(',')}`]
-      : []),
+    ...timing(r, new Date(r.at)),
     `SUMMARY:${escapeText(r.title)}`,
     ...(r.description ? [`DESCRIPTION:${escapeText(r.description)}`] : []),
     // The reminder itself, then one alarm for each time it is sent again.
@@ -133,8 +147,8 @@ function reminderEvent(r: Reminder, stamp: string): string[] {
 /**
  * The calendar as an iCalendar (.ics) file, for opening in other calendar
  * apps. Time blocks become events with their alert, and reminders become
- * events with no length that alarm when they go off, repeating weekly ones
- * included.
+ * events with no length that alarm when they go off. Repeating ones of both
+ * kinds repeat weekly, without their skipped days.
  */
 export function makeIcs(data: CalendarData, now = new Date()): string {
   const stamp = utc(now)
