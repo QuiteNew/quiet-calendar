@@ -56,15 +56,15 @@ export function Settings({ notifications, sync, backup }: Props) {
             <dt>
               <kbd>T</kbd>
             </dt>
-            <dd>Back to today in the week or month</dd>
+            <dd>Back to today in the week, month or checklists</dd>
             <dt>
               <kbd>←</kbd> <kbd>→</kbd>
             </dt>
-            <dd>Previous or next week or month</dd>
+            <dd>Previous or next week, month or checklist day</dd>
             <dt>
-              <kbd>1</kbd> to <kbd>5</kbd>
+              <kbd>1</kbd> to <kbd>6</kbd>
             </dt>
-            <dd>Today, Week, Month, List, Settings</dd>
+            <dd>Today, Week, Month, List, Checklists, Settings</dd>
             <dt>Arrow keys</dt>
             <dd>Move the picked day while the month grid has focus</dd>
             <dt>

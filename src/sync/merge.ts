@@ -92,6 +92,7 @@ export function applyIncoming(
   }
 
   return {
+    ...d,
     reminders,
     blocks,
     unsynced: d.unsynced.filter(

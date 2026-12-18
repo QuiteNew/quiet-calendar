@@ -1461,6 +1461,134 @@ input::placeholder {
   color: var(--muted);
 }
 
+/* Checklists */
+
+.checklists {
+  max-width: 44rem;
+}
+
+.checklist-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.checklist-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.checklist-items {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+}
+
+.checklist-items li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.checklist-items li + li {
+  border-top: 1px solid var(--line);
+}
+
+.check {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.6rem 0;
+  cursor: pointer;
+}
+
+.check input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.check-box {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  color: transparent;
+  transition:
+    background var(--fast) var(--ease),
+    border-color var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+
+.check-box .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.check:hover .check-box {
+  border-color: var(--accent);
+}
+
+.check input:checked + .check-box {
+  color: var(--on-accent);
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.check input:checked ~ .check-title {
+  color: var(--muted);
+}
+
+.check input:focus-visible + .check-box {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.check input:disabled ~ * {
+  cursor: default;
+}
+
+.check:has(input:disabled) {
+  cursor: default;
+}
+
+.check-title {
+  overflow-wrap: anywhere;
+}
+
+.check-remove {
+  width: 2rem;
+  height: 2rem;
+  border-color: transparent;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.check-remove:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.checklist-add {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.checklist-add input {
+  flex: 1;
+  min-width: 0;
+}
+
 .earlier > section + section {
   margin-top: 1.25rem;
 }

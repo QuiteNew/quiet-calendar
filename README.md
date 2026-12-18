@@ -47,13 +47,13 @@ move the picked day by a day or a week, Home and End go to the ends of the
 week, and Page Up and Page Down change the month.
 
 On a computer, a few keys do what the buttons do: **N** adds an entry, **T**
-goes back to today in the week or month, the left and right arrows move to the
-previous or next week or month, and **1** to **5** open Today, Week, Month,
-List and Settings. With a time block or a one-off reminder in the week
-focused, **Alt** and the arrows move it by a quarter hour or a day, and
-**Alt+Shift** with up and down moves a block's end. **Delete** removes the
-focused entry, which can be undone like any delete. Settings lists them all in
-a Keyboard card.
+goes back to today in the week, month or checklists, the left and right arrows
+move to the previous or next week, month or checklist day, and **1** to **6**
+open Today, Week, Month, List, Checklists and Settings. With a time block or a
+one-off reminder in the week focused, **Alt** and the arrows move it by a
+quarter hour or a day, and **Alt+Shift** with up and down moves a block's end.
+**Delete** removes the focused entry, which can be undone like any delete.
+Settings lists them all in a Keyboard card.
 
 The week view shows Monday to Sunday by hour. It opens at the current time,
 marks the current time with a line, and places overlapping time blocks side by
@@ -86,6 +86,15 @@ closed. Without sync they only work while the app is open, and alerts missed
 while it was closed show when you open it again, unless they are more than a
 day old. **Snooze 10 min** in the banner adds a one-off reminder with the same
 title ten minutes later, so it comes back as a notification too.
+
+Checklists is a tab of its own for things to tick off each day, like a habit
+tracker. The Every day checklist is always there and has no end: add what you
+want to do each day, and every day starts with all of it unticked. What you
+tick is kept for that day, the arrows in the header or the left and right keys
+move to other days, past days can still be ticked, and days to come can be
+looked at but not ticked yet. Removing an item takes it off from the day shown
+on, while earlier days keep it and whether it was done. For now checklists stay
+on the device they were made on.
 
 Entries are saved in the browser. When sync is turned on, every change is also
 sent to your server and the other devices pick it up within half a minute. If
@@ -217,6 +226,12 @@ it is allowed.
 - [x] ~~Sliding between weeks and days~~
 - [x] ~~Accessibility pass: contrast, screen reader names, keyboard in the
       month~~
+- [x] ~~Repeating time blocks, notes on blocks, skipping a day, and .ics
+      export~~
+- [x] ~~A Checklists tab with the Every day checklist~~
+- [ ] Checklists: sync, lists between two dates, goal lists with a deadline,
+      lists for time blocks
+- [ ] Checklists: export to Excel, and statistics
 - [ ] Choose where the server runs and set it up with https
 - [ ] A document that explains how the code works
 
@@ -265,6 +280,9 @@ quiet-calendar/
 │   │   ├── useDrawBlock.ts     # drawing a new block in an empty day
 │   │   ├── MonthView.tsx       # the month grid and the picked day
 │   │   └── ListView.tsx        # every entry in a searchable list
+│   ├── checklists/
+│   │   ├── checklist.ts        # items on a day, ticking, removing
+│   │   └── ChecklistsView.tsx  # the checklists on the day shown
 │   ├── notifications/
 │   │   ├── schedule.ts         # which alerts are due in a time window
 │   │   ├── useReminderNotifications.ts  # checks every 10 s, shows alerts

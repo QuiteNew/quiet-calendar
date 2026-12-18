@@ -8,6 +8,8 @@ const empty = (): CalendarData => ({
   blocks: [],
   unsynced: [],
   deleted: [],
+  checklists: [],
+  checks: [],
 })
 
 /** Reads saved data from localStorage. Falls back to empty data if missing or corrupt. */
@@ -21,6 +23,8 @@ export function loadData(): CalendarData {
       blocks: Array.isArray(parsed.blocks) ? parsed.blocks : [],
       unsynced: Array.isArray(parsed.unsynced) ? parsed.unsynced : [],
       deleted: Array.isArray(parsed.deleted) ? parsed.deleted : [],
+      checklists: Array.isArray(parsed.checklists) ? parsed.checklists : [],
+      checks: Array.isArray(parsed.checks) ? parsed.checks : [],
     }
   } catch {
     return empty()

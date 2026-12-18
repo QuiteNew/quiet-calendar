@@ -1,4 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
+import {
+  EVERY_DAY,
+  emptyEveryDay,
+  removeItem,
+  toggleCheck,
+} from '../checklists/checklist'
 import { loadData, saveData } from './storage'
 import type { CalendarData, EntryKind, Reminder, TimeBlock } from './types'
 
@@ -125,5 +131,41 @@ export function useCalendarData() {
     removeBlock: (id: string) => setData((d) => deleteEntry(d, 'block', id)),
     restore: (kind: EntryKind, entry: Entry) =>
       setData((d) => restoreEntry(d, kind, entry)),
+
+    checklists: data.checklists,
+    checks: data.checks,
+    /** Adds an item to a checklist from `day` on. */
+    addChecklistItem: (list: string, title: string, day: string) =>
+      setData((d) => {
+        const found =
+          d.checklists.find((x) => x.id === list) ??
+          (list === EVERY_DAY ? emptyEveryDay() : null)
+        if (!found) return d
+        const changed = {
+          ...found,
+          items: [...found.items, { id: newId(), title, since: day }],
+          updatedAt: Date.now(),
+        }
+        return {
+          ...d,
+          checklists: [...d.checklists.filter((x) => x.id !== list), changed],
+        }
+      }),
+    /** Takes an item off a checklist from `day` on. */
+    removeChecklistItem: (list: string, item: string, day: string) =>
+      setData((d) => ({
+        ...d,
+        checklists: d.checklists.map((x) =>
+          x.id === list
+            ? { ...removeItem(x, item, day), updatedAt: Date.now() }
+            : x,
+        ),
+      })),
+    /** Ticks an item on a checklist on `day`, or unticks it. */
+    toggleCheck: (list: string, day: string, item: string) =>
+      setData((d) => ({
+        ...d,
+        checks: toggleCheck(d.checks, list, day, item),
+      })),
   }
 }

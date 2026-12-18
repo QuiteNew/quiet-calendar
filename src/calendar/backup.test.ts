@@ -21,6 +21,8 @@ const data = (over: Partial<CalendarData> = {}): CalendarData => ({
   blocks: [],
   unsynced: [],
   deleted: [],
+  checklists: [],
+  checks: [],
   ...over,
 })
 const backupOf = (over: Partial<CalendarData>) =>

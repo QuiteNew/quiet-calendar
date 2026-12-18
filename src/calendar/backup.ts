@@ -116,5 +116,9 @@ export function importBackup(
 
   for (const r of backup.reminders) reminders = bring(reminders, r)
   for (const b of backup.blocks) blocks = bring(blocks, b)
-  return { data: { reminders, blocks, unsynced, deleted }, added, updated }
+  return {
+    data: { ...data, reminders, blocks, unsynced, deleted },
+    added,
+    updated,
+  }
 }

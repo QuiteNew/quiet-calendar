@@ -3,10 +3,18 @@ import { EntryForm, type Editing } from './calendar/EntryForm'
 import { ListView } from './calendar/ListView'
 import { TodayView } from './calendar/TodayView'
 import { WeekView } from './calendar/WeekView'
-import { addDays, dayKey, formatTime, startOfWeek } from './calendar/dates'
+import {
+  addDays,
+  dayKey,
+  formatTime,
+  isSameDay,
+  startOfDay,
+  startOfWeek,
+} from './calendar/dates'
 import { MonthView } from './calendar/MonthView'
 import type { Reminder, TimeBlock } from './calendar/types'
 import { useCalendarData } from './calendar/useCalendarData'
+import { ChecklistsView } from './checklists/ChecklistsView'
 import { DueBanner } from './notifications/DueBanner'
 import { useNativeNotifications } from './notifications/useNativeNotifications'
 import { usePushSubscription } from './notifications/usePushSubscription'
@@ -19,13 +27,14 @@ import { Sheet } from './Sheet'
 import { UndoBar } from './UndoBar'
 import { useShortcuts } from './useShortcuts'
 
-type View = 'today' | 'week' | 'month' | 'list' | 'settings'
+type View = 'today' | 'week' | 'month' | 'list' | 'checklists' | 'settings'
 
 const VIEWS: { view: View; label: string; icon: IconName }[] = [
   { view: 'today', label: 'Today', icon: 'today' },
   { view: 'week', label: 'Week', icon: 'week' },
   { view: 'month', label: 'Month', icon: 'month' },
   { view: 'list', label: 'List', icon: 'list' },
+  { view: 'checklists', label: 'Checklists', icon: 'checklist' },
   { view: 'settings', label: 'Settings', icon: 'settings' },
 ]
 
@@ -36,6 +45,7 @@ function App() {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
   const [todayPresses, setTodayPresses] = useState(0)
   const [month, setMonth] = useState(() => firstOfMonth(new Date()))
+  const [checkDay, setCheckDay] = useState(() => startOfDay(new Date()))
   const calendar = useCalendarData()
   const [editing, setEditing] = useState<Editing | null>(null)
   // The day a repeating entry was opened on, so that day can be skipped.
@@ -131,19 +141,23 @@ function App() {
     offerUndo(`Skipped “${item.entry.title}” on ${date}`, item)
   }
 
-  // The arrows in the header move by a week or a month.
-  const unit = view === 'month' ? 'month' : 'week'
+  // The arrows in the header move by a week, a month, or for the
+  // checklists a day.
+  const unit =
+    view === 'month' ? 'month' : view === 'checklists' ? 'day' : 'week'
   const step = (by: number) => {
     if (view === 'month') {
       setMonth((m) => new Date(m.getFullYear(), m.getMonth() + by, 1))
-    } else setWeekStart((w) => addDays(w, 7 * by))
+    } else if (view === 'checklists') setCheckDay((d) => addDays(d, by))
+    else setWeekStart((w) => addDays(w, 7 * by))
   }
 
-  const onCalendar = view !== 'settings'
-  const stepping = view === 'week' || view === 'month'
+  const onCalendar = view !== 'settings' && view !== 'checklists'
+  const stepping = view === 'week' || view === 'month' || view === 'checklists'
   const goToToday = () => {
     setWeekStart(startOfWeek(new Date()))
     setMonth(firstOfMonth(new Date()))
+    setCheckDay(startOfDay(new Date()))
     setTodayPresses((n) => n + 1)
   }
 
@@ -213,7 +227,9 @@ function App() {
                       })
                     : view === 'list'
                       ? 'All entries'
-                      : 'Settings'}
+                      : view === 'checklists'
+                        ? 'Checklists'
+                        : 'Settings'}
             </h1>
             {view === 'today' && (
               <p className="page-sub">
@@ -224,8 +240,18 @@ function App() {
                 })}
               </p>
             )}
+            {view === 'checklists' && (
+              <p className="page-sub">
+                {isSameDay(checkDay, new Date()) && 'Today, '}
+                {checkDay.toLocaleDateString(undefined, {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                })}
+              </p>
+            )}
           </div>
-          {onCalendar && (
+          {(onCalendar || stepping) && (
             <div className="page-actions">
               {stepping && (
                 <nav className="week-nav" aria-label={unit}>
@@ -246,10 +272,12 @@ function App() {
                   </button>
                 </nav>
               )}
-              <button className="primary" onClick={() => setAdding({})}>
-                <Icon name="plus" />
-                New
-              </button>
+              {onCalendar && (
+                <button className="primary" onClick={() => setAdding({})}>
+                  <Icon name="plus" />
+                  New
+                </button>
+              )}
             </div>
           )}
         </header>
@@ -389,6 +417,24 @@ function App() {
             }}
           />
         )}
+        {view === 'checklists' && (
+          <ChecklistsView
+            day={dayKey(checkDay)}
+            today={dayKey(new Date())}
+            checklists={calendar.checklists}
+            checks={calendar.checks}
+            onAdd={(list, title) =>
+              calendar.addChecklistItem(list, title, dayKey(checkDay))
+            }
+            onRemove={(list, item) =>
+              calendar.removeChecklistItem(list, item, dayKey(checkDay))
+            }
+            onToggle={(list, item) =>
+              calendar.toggleCheck(list, dayKey(checkDay), item)
+            }
+          />
+        )}
+
         {view === 'list' && (
           <ListView
             reminders={calendar.reminders}

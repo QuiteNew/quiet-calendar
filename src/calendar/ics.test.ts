@@ -8,6 +8,8 @@ const empty: CalendarData = {
   blocks: [],
   unsynced: [],
   deleted: [],
+  checklists: [],
+  checks: [],
 }
 
 /** The file's lines with folded ones joined back together. */

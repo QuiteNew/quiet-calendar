@@ -44,6 +44,42 @@ export interface TimeBlock {
   updatedAt?: number
 }
 
+/** Something to tick off on a checklist. */
+export interface ChecklistItem {
+  id: string
+  title: string
+  /** The first day it is on the list, as a local date (2026-12-18). */
+  since: string
+  /** The day it was taken off the list, if it was. Earlier days keep it. */
+  until?: string
+}
+
+/**
+ * A list of things to tick off. One kept forever is ticked every day, each
+ * item from the day it was added.
+ */
+export interface Checklist {
+  id: string
+  title: string
+  kind: 'forever'
+  items: ChecklistItem[]
+  /** When this was last changed, in ms. The newer change wins when syncing. */
+  updatedAt?: number
+}
+
+/** The items ticked on one checklist on one day. */
+export interface DayChecks {
+  /** The checklist and the day, as `every-day@2026-12-18`. */
+  id: string
+  checklist: string
+  /** A local date, 2026-12-18. */
+  day: string
+  /** Ids of the items done. */
+  done: string[]
+  /** When this was last changed, in ms. The newer change wins when syncing. */
+  updatedAt?: number
+}
+
 export type EntryKind = 'reminder' | 'block'
 
 /** An entry deleted on this device that the sync server hasn't heard about. */
@@ -60,4 +96,7 @@ export interface CalendarData {
   unsynced: string[]
   /** Deletions not yet sent to the sync server. */
   deleted: Deletion[]
+  checklists: Checklist[]
+  /** What was ticked on each checklist, one record per checklist and day. */
+  checks: DayChecks[]
 }
