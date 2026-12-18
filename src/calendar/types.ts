@@ -36,6 +36,8 @@ export interface TimeBlock {
    * the day of `start` on. Empty or missing means it happens once.
    */
   days?: Weekday[]
+  /** Days a repeating block doesn't happen on, as local dates (2026-12-21). */
+  skipped?: string[]
   /** Notify this many minutes before the block starts (0 = at the start). */
   alertMinutesBefore?: number
   /** When this was last changed, in ms. The newer change wins when syncing. */

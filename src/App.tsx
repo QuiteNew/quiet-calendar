@@ -38,7 +38,7 @@ function App() {
   const [month, setMonth] = useState(() => firstOfMonth(new Date()))
   const calendar = useCalendarData()
   const [editing, setEditing] = useState<Editing | null>(null)
-  // The day a repeating reminder was opened on, so that day can be skipped.
+  // The day a repeating entry was opened on, so that day can be skipped.
   const [editingOn, setEditingOn] = useState<Date>()
   // Adding and editing happen in a sheet over the calendar.
   // A new entry being added, starting at `at` when a time was picked, or
@@ -110,20 +110,25 @@ function App() {
     setEditing({ kind: 'reminder', entry })
     setEditingOn(on)
   }
-  const editBlock = (entry: TimeBlock) => setEditing({ kind: 'block', entry })
+  const editBlock = (entry: TimeBlock, on?: Date) => {
+    setEditing({ kind: 'block', entry })
+    setEditingOn(on)
+  }
 
-  const skipDay = (r: Reminder, day: Date) => {
-    const skipped = [...(r.skipped ?? []), dayKey(day)].sort()
-    calendar.updateReminder(r.id, { ...r, skipped })
+  // Leaves out one day of a repeating reminder or block.
+  const skipDay = (item: Editing, day: Date) => {
+    const skipped = [...(item.entry.skipped ?? []), dayKey(day)].sort()
+    if (item.kind === 'block') {
+      calendar.updateBlock(item.entry.id, { ...item.entry, skipped })
+    } else {
+      calendar.updateReminder(item.entry.id, { ...item.entry, skipped })
+    }
     const date = day.toLocaleDateString(undefined, {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
     })
-    offerUndo(`Skipped “${r.title}” on ${date}`, {
-      kind: 'reminder',
-      entry: r,
-    })
+    offerUndo(`Skipped “${item.entry.title}” on ${date}`, item)
   }
 
   // The arrows in the header move by a week or a month.
@@ -316,9 +321,7 @@ function App() {
             }}
             occurrence={editingOn}
             onSkip={() => {
-              if (editing?.kind === 'reminder' && editingOn) {
-                skipDay(editing.entry, editingOn)
-              }
+              if (editing && editingOn) skipDay(editing, editingOn)
               closeSheet()
             }}
             onClose={closeSheet}

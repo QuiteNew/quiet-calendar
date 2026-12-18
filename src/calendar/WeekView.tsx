@@ -29,7 +29,8 @@ interface Props {
   blocks: TimeBlock[]
   /** Opens a reminder, with the day it goes off on that was picked. */
   onEditReminder: (r: Reminder, on: Date) => void
-  onEditBlock: (b: TimeBlock) => void
+  /** Opens a block, with the day of the time that was picked. */
+  onEditBlock: (b: TimeBlock, on: Date) => void
   /** Moves to the next week (1) or the one before (-1). */
   onStep: (by: 1 | -1) => void
   /**
@@ -424,7 +425,7 @@ export function WeekView({
             {placeBlocks(shownBlocks, day.getTime()).map(
               ({ b, from, to, end, top, height, column, columns }) => {
                 const times = `${formatTime(from)} – ${formatTime(to)}`
-                const open = clickable(() => onEditBlock(b))
+                const open = clickable(() => onEditBlock(b, from))
                 const movable = !isRepeating(b)
                 return (
                   <div

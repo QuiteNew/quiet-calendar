@@ -13,7 +13,8 @@ interface Props {
   blocks: TimeBlock[]
   /** Opens a reminder, with the day it goes off on that was picked. */
   onEditReminder: (r: Reminder, on: Date) => void
-  onEditBlock: (b: TimeBlock) => void
+  /** Opens a block, with the day of the time that was picked. */
+  onEditBlock: (b: TimeBlock, on: Date) => void
   /** Moves to the next month (1) or the one before (-1). */
   onStep: (by: 1 | -1) => void
 }
@@ -118,7 +119,7 @@ export function MonthView({
 
   const open = (item: DayItem) =>
     item.kind === 'block'
-      ? onEditBlock(item.entry)
+      ? onEditBlock(item.entry, item.at)
       : onEditReminder(item.entry, item.at)
   const pickedItems = itemsOn(picked, reminders, blocks)
 

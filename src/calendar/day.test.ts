@@ -106,3 +106,16 @@ test('a repeating block shows on its days, also past midnight', () => {
   // Not before the first one.
   assert.deepEqual(times(2), [])
 })
+
+test('a repeating block is left out on a day it skips', () => {
+  const gym = {
+    id: 'gym',
+    title: 'Gym',
+    start: at(7, 7),
+    end: at(7, 8),
+    days: [0, 2] as (0 | 2)[],
+    skipped: ['2026-12-16'],
+  }
+  assert.equal(itemsOn(new Date(2026, 11, 16), [], [gym]).length, 0)
+  assert.equal(itemsOn(new Date(2026, 11, 14), [], [gym]).length, 1)
+})

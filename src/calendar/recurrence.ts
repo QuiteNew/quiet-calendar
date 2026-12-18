@@ -72,6 +72,7 @@ export function blockTimes(
   ) {
     if (day < startOfDay(first)) continue
     if (!block.days!.includes(weekdayOf(day) as Weekday)) continue
+    if (block.skipped?.includes(dayKey(day))) continue
     const start = new Date(day)
     start.setHours(first.getHours(), first.getMinutes(), 0, 0)
     if (overlaps(start)) {

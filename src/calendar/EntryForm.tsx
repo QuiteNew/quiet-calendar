@@ -31,7 +31,7 @@ interface Props {
   onDuplicate?: () => void
   /** The day a repeating reminder was opened on, which it can skip. */
   occurrence?: Date
-  /** Skips the repeating reminder being edited on `occurrence`. */
+  /** Skips the repeating entry being edited on `occurrence`. */
   onSkip?: () => void
   /** Closes the form without adding anything. */
   onClose?: () => void
@@ -127,8 +127,8 @@ export function EntryForm({
     ),
   )
   const [days, setDays] = useState<Weekday[]>(from?.entry.days ?? [])
-  // Only the reminder being edited keeps its skipped days, not a copy.
-  const [skipped, setSkipped] = useState(reminder?.skipped ?? [])
+  // Only the entry being edited keeps its skipped days, not a copy.
+  const [skipped, setSkipped] = useState(editing?.entry.skipped ?? [])
   const today = dayKey(new Date())
   const [againEvery, setAgainEvery] = useState(
     fromReminder?.followUp ? String(fromReminder.followUp.everyMinutes) : '',
@@ -189,6 +189,9 @@ export function EntryForm({
     }
     const startDate = new Date(start)
     if (Number.isNaN(startDate.getTime())) return setError('Pick a time.')
+    // Skipped days stay with the entry for as long as it repeats.
+    const keptSkipped =
+      days.length > 0 && skipped.length > 0 ? skipped : undefined
 
     if (kind === 'reminder') {
       const every = toInt(againEvery)
@@ -202,8 +205,7 @@ export function EntryForm({
         at: startDate.toISOString(),
         days: days.length > 0 ? days : undefined,
         followUp: every > 0 ? { everyMinutes: every, times } : undefined,
-        // Skipped days stay with the reminder for as long as it repeats.
-        skipped: days.length > 0 && skipped.length > 0 ? skipped : undefined,
+        skipped: keptSkipped,
       }
       if (reminder) onUpdateReminder(reminder.id, fields)
       else onAddReminder(fields)
@@ -220,6 +222,7 @@ export function EntryForm({
         start: startDate.toISOString(),
         end: endDate.toISOString(),
         days: days.length > 0 ? days : undefined,
+        skipped: keptSkipped,
         alertMinutesBefore:
           blockAlert.trim() === '' ? undefined : toInt(blockAlert),
       }
@@ -374,7 +377,7 @@ export function EntryForm({
               ))}
           </div>
         )}
-        {reminder && isRepeating(reminder) && occurrence && onSkip && (
+        {editing && isRepeating(editing.entry) && occurrence && onSkip && (
           <button type="button" className="skip-day" onClick={onSkip}>
             Skip{' '}
             {occurrence.toLocaleDateString(undefined, {
