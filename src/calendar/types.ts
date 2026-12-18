@@ -72,6 +72,11 @@ export interface Checklist {
   to?: string
   /** For a list that goes with a time block, the block's id. */
   block?: string
+  /**
+   * A time of day, as 21:00, for a reminder on each day the list runs while
+   * something on it is still unticked.
+   */
+  remindAt?: string
   items: ChecklistItem[]
   /** When this was last changed, in ms. The newer change wins when syncing. */
   updatedAt?: number

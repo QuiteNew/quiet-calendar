@@ -1,5 +1,14 @@
-import type { Reminder, TimeBlock } from '../src/calendar/types.ts'
-import { alertsBetween, type Alert } from '../src/notifications/schedule.ts'
+import type {
+  Checklist,
+  DayChecks,
+  Reminder,
+  TimeBlock,
+} from '../src/calendar/types.ts'
+import {
+  alertsBetween,
+  type Alert,
+  type Lists,
+} from '../src/notifications/schedule.ts'
 import type { PushSubscriptionData } from './push.ts'
 import type { Store } from './store.ts'
 
@@ -32,12 +41,15 @@ export async function pushDueAlerts(
 
   const reminders: Reminder[] = []
   const blocks: TimeBlock[] = []
-  for (const entry of store.currentEntries()) {
-    if (entry.kind === 'reminder') reminders.push(entry.data as Reminder)
-    else if (entry.kind === 'block') blocks.push(entry.data as TimeBlock)
+  const lists: Lists = { checklists: [], checks: [] }
+  for (const { kind, data } of store.currentEntries()) {
+    if (kind === 'reminder') reminders.push(data as Reminder)
+    else if (kind === 'block') blocks.push(data as TimeBlock)
+    else if (kind === 'checklist') lists.checklists.push(data as Checklist)
+    else if (kind === 'checks') lists.checks.push(data as DayChecks)
   }
 
-  for (const alert of alertsBetween(reminders, blocks, from, now)) {
+  for (const alert of alertsBetween(reminders, blocks, from, now, lists)) {
     for (const subscription of subscriptions) {
       try {
         const alive = await deliver(subscription, alert)

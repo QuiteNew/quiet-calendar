@@ -1,6 +1,20 @@
-import { formatTime } from '../calendar/dates.ts'
+import { addDays, dayKey, formatTime, startOfDay } from '../calendar/dates.ts'
 import { blockTimes, firingsBetween } from '../calendar/recurrence.ts'
-import type { Reminder, TimeBlock } from '../calendar/types.ts'
+import type {
+  Checklist,
+  DayChecks,
+  Reminder,
+  TimeBlock,
+} from '../calendar/types.ts'
+import { isActiveOn, isDone, itemsOn } from '../checklists/checklist.ts'
+
+/** Checklists and what was ticked, for their daily reminders. */
+export interface Lists {
+  checklists: Checklist[]
+  checks: DayChecks[]
+}
+
+const NO_LISTS: Lists = { checklists: [], checks: [] }
 
 /** One notification to show. */
 export interface Alert {
@@ -13,12 +27,55 @@ export interface Alert {
   entry: { title: string; description?: string }
 }
 
+/**
+ * A checklist's reminder on each day in (from, to] that the list runs and
+ * still has something left to tick, saying how much.
+ */
+function checklistAlerts(
+  { checklists, checks }: Lists,
+  blocks: TimeBlock[],
+  from: number,
+  to: number,
+): Alert[] {
+  const alerts: Alert[] = []
+  for (const list of checklists) {
+    if (!list.remindAt) continue
+    const [h, m] = list.remindAt.split(':').map(Number)
+    for (
+      let day = startOfDay(new Date(from));
+      day.getTime() <= to;
+      day = addDays(day, 1)
+    ) {
+      const at = new Date(day)
+      at.setHours(h, m, 0, 0)
+      const key = dayKey(day)
+      if (at.getTime() <= from || at.getTime() > to) continue
+      if (!isActiveOn(list, key, blocks)) continue
+      const items = itemsOn(list, key)
+      const left = items.filter((x) => !isDone(list, checks, x, key)).length
+      if (left === 0) continue
+      alerts.push({
+        key: `checklist:${list.id}@${key}`,
+        title: list.title,
+        body:
+          left === items.length
+            ? `${left === 1 ? '1 thing' : `${left} things`} to tick today`
+            : `${left} of ${items.length} still to tick today`,
+        at: at.getTime(),
+        entry: { title: list.title },
+      })
+    }
+  }
+  return alerts
+}
+
 /** All alerts due in (from, to], oldest first. */
 export function alertsBetween(
   reminders: Reminder[],
   blocks: TimeBlock[],
   from: number,
   to: number,
+  lists: Lists = NO_LISTS,
 ): Alert[] {
   const alerts: Alert[] = []
   for (const r of reminders) {
@@ -60,5 +117,6 @@ export function alertsBetween(
       })
     }
   }
+  alerts.push(...checklistAlerts(lists, blocks, from, to))
   return alerts.sort((a, b) => a.at - b.at)
 }

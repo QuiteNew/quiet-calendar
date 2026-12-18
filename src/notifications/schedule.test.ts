@@ -26,3 +26,49 @@ test('a repeating block alerts before each of its days', () => {
   assert.equal(new Date(alerts[0].at).getMinutes(), 50)
   assert.equal(new Set(alerts.map((a) => a.key)).size, 3)
 })
+
+test('a checklist reminds on its days only while something is left', () => {
+  const list = {
+    id: 'every-day',
+    title: 'Every day',
+    kind: 'forever' as const,
+    remindAt: '21:00',
+    items: [
+      { id: 'read', title: 'Read', since: '2026-12-10' },
+      { id: 'walk', title: 'Walk', since: '2026-12-10' },
+    ],
+  }
+  const checks = [
+    // Everything done on the 16th, half on the 17th.
+    {
+      id: 'every-day@2026-12-16',
+      checklist: 'every-day',
+      day: '2026-12-16',
+      done: ['read', 'walk'],
+    },
+    {
+      id: 'every-day@2026-12-17',
+      checklist: 'every-day',
+      day: '2026-12-17',
+      done: ['walk'],
+    },
+  ]
+  const alerts = alertsBetween(
+    [],
+    [],
+    new Date(2026, 11, 16).getTime(),
+    new Date(2026, 11, 19).getTime(),
+    { checklists: [list], checks },
+  )
+  assert.deepEqual(
+    alerts.map((a) => [
+      new Date(a.at).getDate(),
+      new Date(a.at).getHours(),
+      a.body,
+    ]),
+    [
+      [17, 21, '1 of 2 still to tick today'],
+      [18, 21, '2 things to tick today'],
+    ],
+  )
+})

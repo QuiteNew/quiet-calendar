@@ -106,9 +106,15 @@ function App() {
     return () => clearTimeout(timer)
   }, [undo, holdUndo])
 
+  // Checklists with a reminder alert like entries do.
+  const checklistLists = {
+    checklists: calendar.checklists,
+    checks: calendar.checks,
+  }
   const nativeNotifications = useNativeNotifications(
     calendar.reminders,
     calendar.blocks,
+    checklistLists,
   )
   const sync = useSync(calendar.data, calendar.updateAll)
   const push = usePushSubscription(sync.serverUrl, sync.token)
@@ -116,6 +122,7 @@ function App() {
   const notifications = useReminderNotifications(
     calendar.reminders,
     calendar.blocks,
+    checklistLists,
   )
 
   const weekEnd = addDays(weekStart, 6)

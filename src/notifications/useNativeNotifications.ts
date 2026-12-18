@@ -3,6 +3,7 @@ import { LocalNotifications } from '@capacitor/local-notifications'
 import { useCallback, useEffect, useRef } from 'react'
 import type { Reminder, TimeBlock } from '../calendar/types'
 import { planNativeSchedule } from './nativePlan'
+import type { Lists } from './schedule'
 
 export const isNativeApp = Capacitor.isNativePlatform()
 
@@ -19,7 +20,11 @@ function notificationId(key: string): number {
   return hash & 0x7fffffff
 }
 
-async function reschedule(reminders: Reminder[], blocks: TimeBlock[]) {
+async function reschedule(
+  reminders: Reminder[],
+  blocks: TimeBlock[],
+  lists: Lists,
+) {
   const { display } = await LocalNotifications.checkPermissions()
   if (display !== 'granted') return
 
@@ -30,7 +35,12 @@ async function reschedule(reminders: Reminder[], blocks: TimeBlock[]) {
     })
   }
 
-  const { alerts, nudgeAt } = planNativeSchedule(reminders, blocks, Date.now())
+  const { alerts, nudgeAt } = planNativeSchedule(
+    reminders,
+    blocks,
+    Date.now(),
+    lists,
+  )
   const notifications = alerts.map((a) => ({
     id: notificationId(a.key),
     title: a.title,
@@ -58,27 +68,32 @@ async function reschedule(reminders: Reminder[], blocks: TimeBlock[]) {
 export function useNativeNotifications(
   reminders: Reminder[],
   blocks: TimeBlock[],
+  lists: Lists,
 ) {
-  const latest = useRef({ reminders, blocks })
+  const latest = useRef({ reminders, blocks, lists })
   useEffect(() => {
-    latest.current = { reminders, blocks }
+    latest.current = { reminders, blocks, lists }
   })
+  const { checklists, checks } = lists
 
   useEffect(() => {
     if (!isNativeApp) return
     const timer = setTimeout(
-      () => reschedule(reminders, blocks).catch(console.error),
+      () =>
+        reschedule(reminders, blocks, { checklists, checks }).catch(
+          console.error,
+        ),
       AFTER_CHANGE_MS,
     )
     return () => clearTimeout(timer)
-  }, [reminders, blocks])
+  }, [reminders, blocks, checklists, checks])
 
   useEffect(() => {
     if (!isNativeApp) return
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
-      const { reminders, blocks } = latest.current
-      reschedule(reminders, blocks).catch(console.error)
+      const { reminders, blocks, lists } = latest.current
+      reschedule(reminders, blocks, lists).catch(console.error)
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
@@ -87,8 +102,8 @@ export function useNativeNotifications(
   /** Schedules right away, for example just after permission was given. */
   const rescheduleNow = useCallback(() => {
     if (!isNativeApp) return
-    const { reminders, blocks } = latest.current
-    reschedule(reminders, blocks).catch(console.error)
+    const { reminders, blocks, lists } = latest.current
+    reschedule(reminders, blocks, lists).catch(console.error)
   }, [])
 
   return { rescheduleNow }

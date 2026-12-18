@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DAY_MS } from '../calendar/dates'
 import type { Reminder, TimeBlock } from '../calendar/types'
-import { alertsBetween, type Alert } from './schedule'
+import { alertsBetween, type Alert, type Lists } from './schedule'
 
 const CHECK_EVERY_MS = 10_000
 /** Alerts missed by more than this while the app was closed are skipped. */
@@ -25,13 +25,14 @@ function showNotification(alert: Alert) {
 export function useReminderNotifications(
   reminders: Reminder[],
   blocks: TimeBlock[],
+  lists: Lists,
 ) {
-  const latest = useRef({ reminders, blocks })
+  const latest = useRef({ reminders, blocks, lists })
   const shown = useRef(new Set<string>())
   const [due, setDue] = useState<Alert[]>([])
 
   useEffect(() => {
-    latest.current = { reminders, blocks }
+    latest.current = { reminders, blocks, lists }
   })
 
   useEffect(() => {
@@ -46,6 +47,7 @@ export function useReminderNotifications(
         latest.current.blocks,
         from,
         now,
+        latest.current.lists,
       ).filter((a) => !shown.current.has(a.key))
       if (fresh.length === 0) return
       for (const a of fresh) {

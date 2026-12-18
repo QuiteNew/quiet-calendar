@@ -1,6 +1,6 @@
 import { DAY_MS } from '../calendar/dates.ts'
 import type { Reminder, TimeBlock } from '../calendar/types.ts'
-import { alertsBetween, type Alert } from './schedule.ts'
+import { alertsBetween, type Alert, type Lists } from './schedule.ts'
 
 /** How far ahead notifications are handed to Android. */
 export const LOOK_AHEAD_MS = 30 * DAY_MS
@@ -28,16 +28,22 @@ export function planNativeSchedule(
   reminders: Reminder[],
   blocks: TimeBlock[],
   now: number,
+  lists?: Lists,
 ): NativePlan {
-  const all = alertsBetween(reminders, blocks, now, now + LOOK_AHEAD_MS)
+  const all = alertsBetween(reminders, blocks, now, now + LOOK_AHEAD_MS, lists)
   // One place is kept for the reminder to open the app.
   const alerts = all.slice(0, MAX_SCHEDULED - 1)
   const coveredUntil =
     all.length > alerts.length ? alerts.at(-1)!.at : now + LOOK_AHEAD_MS
   const more =
     all.length > alerts.length ||
-    alertsBetween(reminders, blocks, coveredUntil, coveredUntil + LATER_MS)
-      .length > 0
+    alertsBetween(
+      reminders,
+      blocks,
+      coveredUntil,
+      coveredUntil + LATER_MS,
+      lists,
+    ).length > 0
   if (!more) return { alerts, nudgeAt: null }
   const dayBefore = coveredUntil - DAY_MS
   return { alerts, nudgeAt: dayBefore > now ? dayBefore : coveredUntil }

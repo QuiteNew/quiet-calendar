@@ -76,7 +76,14 @@ export function ChecklistForm({
     }
     setBlock(id)
   }
+  const [remindAt, setRemindAt] = useState(editing?.remindAt ?? '')
   const [error, setError] = useState('')
+  // Goals are ticked once, so only lists ticked each day get a reminder.
+  const save = (fields: Omit<ChecklistFields, 'remindAt'>) =>
+    onSave({
+      ...fields,
+      remindAt: kind !== 'goal' && remindAt ? remindAt : undefined,
+    })
   // Every day is always there, so it can be renamed but not ended or deleted.
   const fixed = editing?.id === EVERY_DAY
 
@@ -86,19 +93,19 @@ export function ChecklistForm({
     if (!name) return setError('Give it a name.')
     if (kind === 'block') {
       if (!block) return setError('Add a time block first, then its list.')
-      onSave({ title: name, kind, block, from: undefined, to: undefined })
+      save({ title: name, kind, block, from: undefined, to: undefined })
     } else if (kind === 'goal') {
       if (!to) return setError('Pick a deadline.')
       if (to < goalFrom)
         return setError("The deadline can't be before the goal starts.")
-      onSave({ title: name, kind, from: goalFrom, to, block: undefined })
+      save({ title: name, kind, from: goalFrom, to, block: undefined })
     } else if (kind === 'period') {
       if (!from || !to) return setError('Pick the first and last day.')
       if (to < from)
         return setError('The last day must not be before the first.')
-      onSave({ title: name, kind, from, to, block: undefined })
+      save({ title: name, kind, from, to, block: undefined })
     } else
-      onSave({
+      save({
         title: name,
         kind,
         from: undefined,
@@ -198,6 +205,21 @@ export function ChecklistForm({
             />
           </label>
         </div>
+      )}
+
+      {kind !== 'goal' && (
+        <label className="field">
+          <span>Remind me at</span>
+          <input
+            type="time"
+            value={remindAt}
+            onChange={(e) => setRemindAt(e.target.value)}
+          />
+          <small className="field-hint">
+            Optional. Only on days the list runs, and only while something on it
+            is still unticked.
+          </small>
+        </label>
       )}
 
       {error && (
