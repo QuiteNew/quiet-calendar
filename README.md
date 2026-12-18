@@ -46,14 +46,15 @@ side move by a month. With a keyboard the grid is a single stop: the arrow keys
 move the picked day by a day or a week, Home and End go to the ends of the
 week, and Page Up and Page Down change the month.
 
-On a computer, a few keys do what the buttons do: **N** adds an entry, **T**
-goes back to today in the week, month or checklists, the left and right arrows
-move to the previous or next week, month or checklist day, and **1** to **6**
-open Today, Week, Month, List, Checklists and Settings. With a time block or a
-one-off reminder in the week focused, **Alt** and the arrows move it by a
-quarter hour or a day, and **Alt+Shift** with up and down moves a block's end.
-**Delete** removes the focused entry, which can be undone like any delete.
-Settings lists them all in a Keyboard card.
+On a computer, a few keys do what the buttons do: **N** adds an entry, or a
+checklist on the Checklists tab, **T** goes back to today in the week, month or
+checklists, the left and right arrows move to the previous or next week, month
+or checklist day, and **1** to **6** open Today, Week, Month, List, Checklists
+and Settings. With a time block or a one-off reminder in the week focused,
+**Alt** and the arrows move it by a quarter hour or a day, and **Alt+Shift**
+with up and down moves a block's end. **Delete** removes the focused entry,
+which can be undone like any delete. Settings lists them all in a Keyboard
+card.
 
 The week view shows Monday to Sunday by hour. It opens at the current time,
 marks the current time with a line, and places overlapping time blocks side by
@@ -93,7 +94,13 @@ want to do each day, and every day starts with all of it unticked. What you
 tick is kept for that day, the arrows in the header or the left and right keys
 move to other days, past days can still be ticked, and days to come can be
 looked at but not ticked yet. Removing an item takes it off from the day shown
-on, while earlier days keep it and whether it was done.
+on, while earlier days keep it and whether it was done. New checklist in the
+header adds more lists, either kept forever like Every day or running between
+two dates, such as "Exam weeks" from Dec 14 to Dec 31. A list for a period only
+shows on its days, says which day of the period it is, and counts an item on
+every day of the period, even one added halfway. The pencil on each list
+renames it, changes its days or deletes it, which can be undone; Every day can
+only be renamed.
 
 Entries are saved in the browser. When sync is turned on, every change is also
 sent to your server and the other devices pick it up within half a minute. If
@@ -231,8 +238,8 @@ it is allowed.
       export~~
 - [x] ~~A Checklists tab with the Every day checklist~~
 - [x] ~~Checklists sync and go into backups~~
-- [ ] Checklists: lists between two dates, goal lists with a deadline, lists
-      for time blocks
+- [x] ~~More checklists, and checklists between two dates~~
+- [ ] Checklists: goal lists with a deadline, lists for time blocks
 - [ ] Checklists: export to Excel, and statistics
 - [ ] Choose where the server runs and set it up with https
 - [ ] A document that explains how the code works

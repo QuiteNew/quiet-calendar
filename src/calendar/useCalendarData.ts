@@ -3,14 +3,23 @@ import {
   EVERY_DAY,
   checksId,
   emptyEveryDay,
+  firstDayFor,
   removeItem,
   toggleCheck,
 } from '../checklists/checklist'
 import { loadData, saveData } from './storage'
-import type { CalendarData, EntryKind, Reminder, TimeBlock } from './types'
+import type {
+  CalendarData,
+  Checklist,
+  EntryKind,
+  Reminder,
+  TimeBlock,
+} from './types'
 
 type ReminderFields = Omit<Reminder, 'id' | 'updatedAt'>
 type BlockFields = Omit<TimeBlock, 'id' | 'updatedAt'>
+/** What the checklist sheet sets: its name, and for a period its days. */
+export type ChecklistFields = Pick<Checklist, 'title' | 'kind' | 'from' | 'to'>
 type Entry = Reminder | TimeBlock
 
 /**
@@ -144,7 +153,10 @@ export function useCalendarData() {
         if (!found) return d
         const changed = {
           ...found,
-          items: [...found.items, { id: newId(), title, since: day }],
+          items: [
+            ...found.items,
+            { id: newId(), title, since: firstDayFor(found, day) },
+          ],
           updatedAt: Date.now(),
         }
         return {
@@ -153,6 +165,62 @@ export function useCalendarData() {
           unsynced: markUnsynced(d, list),
         }
       }),
+    addChecklist: (fields: ChecklistFields) => {
+      const id = newId()
+      setData((d) => ({
+        ...d,
+        checklists: [
+          ...d.checklists,
+          { ...fields, id, items: [], updatedAt: Date.now() },
+        ],
+        unsynced: markUnsynced(d, id),
+      }))
+    },
+    /**
+     * Renames a checklist or changes its days. Items that counted from the
+     * start of a period move with it.
+     */
+    updateChecklist: (id: string, fields: ChecklistFields) =>
+      setData((d) => {
+        const list =
+          d.checklists.find((x) => x.id === id) ??
+          (id === EVERY_DAY ? emptyEveryDay() : null)
+        if (!list) return d
+        const start = list.from
+        const items = list.items.map((x) =>
+          start && fields.from && x.since <= start
+            ? { ...x, since: fields.from }
+            : x,
+        )
+        const changed = { ...list, ...fields, items, updatedAt: Date.now() }
+        return {
+          ...d,
+          checklists: [...d.checklists.filter((x) => x.id !== id), changed],
+          unsynced: markUnsynced(d, id),
+        }
+      }),
+    /** Deletes a checklist. Its ticks stay, in case it is put back. */
+    removeChecklist: (id: string) =>
+      setData((d) => ({
+        ...d,
+        checklists: d.checklists.filter((x) => x.id !== id),
+        unsynced: markUnsynced(d, id),
+        deleted: [
+          ...d.deleted.filter((x) => x.id !== id),
+          { id, kind: 'checklist', updatedAt: Date.now() },
+        ],
+      })),
+    /** Puts a deleted checklist back as it was. */
+    restoreChecklist: (list: Checklist) =>
+      setData((d) => ({
+        ...d,
+        checklists: [
+          ...d.checklists.filter((x) => x.id !== list.id),
+          { ...list, updatedAt: Date.now() },
+        ],
+        unsynced: markUnsynced(d, list.id),
+        deleted: d.deleted.filter((x) => x.id !== list.id),
+      })),
     /** Takes an item off a checklist from `day` on. */
     removeChecklistItem: (list: string, item: string, day: string) =>
       setData((d) => ({

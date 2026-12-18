@@ -12,8 +12,9 @@ import {
   startOfWeek,
 } from './calendar/dates'
 import { MonthView } from './calendar/MonthView'
-import type { Reminder, TimeBlock } from './calendar/types'
+import type { Checklist, Reminder, TimeBlock } from './calendar/types'
 import { useCalendarData } from './calendar/useCalendarData'
+import { ChecklistForm } from './checklists/ChecklistForm'
 import { ChecklistsView } from './checklists/ChecklistsView'
 import { DueBanner } from './notifications/DueBanner'
 import { useNativeNotifications } from './notifications/useNativeNotifications'
@@ -46,6 +47,10 @@ function App() {
   const [todayPresses, setTodayPresses] = useState(0)
   const [month, setMonth] = useState(() => firstOfMonth(new Date()))
   const [checkDay, setCheckDay] = useState(() => startOfDay(new Date()))
+  // A checklist being made or changed, in its own sheet.
+  const [checklistSheet, setChecklistSheet] = useState<{
+    editing?: Checklist
+  } | null>(null)
   const calendar = useCalendarData()
   const [editing, setEditing] = useState<Editing | null>(null)
   // The day a repeating entry was opened on, so that day can be skipped.
@@ -67,18 +72,24 @@ function App() {
     setEditing(null)
   }
 
-  // An entry deleted, or a block dragged to new times, can be put back the
-  // way it was for a few seconds, longer while the pointer or focus is on
-  // the undo bar.
+  // An entry or checklist deleted, or a block dragged to new times, can be
+  // put back the way it was for a few seconds, longer while the pointer or
+  // focus is on the undo bar.
   const [undo, setUndo] = useState<{
     message: string
-    before: Editing
+    /** What was changed, so the bar starts over for something else. */
+    key: string
+    restore: () => void
   } | null>(null)
   const [holdUndo, setHoldUndo] = useState(false)
-  const offerUndo = (message: string, before: Editing) => {
-    setUndo({ message, before })
+  const offerRestore = (message: string, key: string, restore: () => void) => {
+    setUndo({ message, key, restore })
     setHoldUndo(false)
   }
+  const offerUndo = (message: string, before: Editing) =>
+    offerRestore(message, before.entry.id, () =>
+      calendar.restore(before.kind, before.entry),
+    )
   const deleteEntry = (gone: Editing) => {
     if (gone.kind === 'block') calendar.removeBlock(gone.entry.id)
     else calendar.removeReminder(gone.entry.id)
@@ -164,6 +175,7 @@ function App() {
   // Keys for the same things as the buttons, listed in Settings.
   useShortcuts({
     ...(onCalendar && { n: () => setAdding({}) }),
+    ...(view === 'checklists' && { n: () => setChecklistSheet({}) }),
     ...(stepping && {
       t: goToToday,
       ArrowLeft: () => step(-1),
@@ -278,6 +290,15 @@ function App() {
                   New
                 </button>
               )}
+              {view === 'checklists' && (
+                <button
+                  className="primary"
+                  onClick={() => setChecklistSheet({})}
+                >
+                  <Icon name="plus" />
+                  New checklist
+                </button>
+              )}
             </div>
           )}
         </header>
@@ -356,12 +377,42 @@ function App() {
           />
         </Sheet>
 
+        <Sheet
+          open={checklistSheet !== null}
+          onClose={() => setChecklistSheet(null)}
+          label={checklistSheet?.editing ? 'Edit checklist' : 'New checklist'}
+          shows={checklistSheet?.editing?.id ?? 'new'}
+        >
+          {checklistSheet && (
+            <ChecklistForm
+              key={checklistSheet.editing?.id ?? 'new'}
+              editing={checklistSheet.editing}
+              day={dayKey(checkDay)}
+              onSave={(fields) => {
+                const editing = checklistSheet.editing
+                if (editing) calendar.updateChecklist(editing.id, fields)
+                else calendar.addChecklist(fields)
+              }}
+              onDelete={() => {
+                const gone = checklistSheet.editing
+                if (!gone) return
+                calendar.removeChecklist(gone.id)
+                offerRestore(`Deleted “${gone.title}”`, gone.id, () =>
+                  calendar.restoreChecklist(gone),
+                )
+                setChecklistSheet(null)
+              }}
+              onClose={() => setChecklistSheet(null)}
+            />
+          )}
+        </Sheet>
+
         {undo && (
           <UndoBar
-            key={undo.before.entry.id}
+            key={undo.key}
             message={undo.message}
             onUndo={() => {
-              calendar.restore(undo.before.kind, undo.before.entry)
+              undo.restore()
               setUndo(null)
             }}
             onHold={setHoldUndo}
@@ -432,6 +483,7 @@ function App() {
             onToggle={(list, item) =>
               calendar.toggleCheck(list, dayKey(checkDay), item)
             }
+            onEdit={(list) => setChecklistSheet({ editing: list })}
           />
         )}
 

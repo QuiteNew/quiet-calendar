@@ -52,7 +52,7 @@ export function Settings({ notifications, sync, backup }: Props) {
             <dt>
               <kbd>N</kbd>
             </dt>
-            <dd>New entry</dd>
+            <dd>New entry, or a new checklist on the Checklists tab</dd>
             <dt>
               <kbd>T</kbd>
             </dt>

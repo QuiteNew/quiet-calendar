@@ -55,13 +55,18 @@ export interface ChecklistItem {
 }
 
 /**
- * A list of things to tick off. One kept forever is ticked every day, each
- * item from the day it was added.
+ * A list of things to tick off each day. One kept forever is ticked every
+ * day, each item from the day it was added; one for a period only on the
+ * days from `from` to `to`.
  */
 export interface Checklist {
   id: string
   title: string
-  kind: 'forever'
+  kind: 'forever' | 'period'
+  /** The first day of a period, as a local date (2026-12-18). */
+  from?: string
+  /** The last day of a period, included. */
+  to?: string
   items: ChecklistItem[]
   /** When this was last changed, in ms. The newer change wins when syncing. */
   updatedAt?: number

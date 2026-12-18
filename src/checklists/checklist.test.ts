@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   doneOn,
+  firstDayFor,
+  isActiveOn,
+  listsOn,
   emptyEveryDay,
   itemsOn,
   removeItem,
@@ -42,5 +45,44 @@ test('removing keeps an item on earlier days, or drops a new one', () => {
   assert.equal(
     gone.items.find((x) => x.id === 'walk'),
     undefined,
+  )
+})
+
+test('a period runs from its first to its last day, both included', () => {
+  const december = {
+    id: 'dec',
+    title: 'December',
+    kind: 'period' as const,
+    from: '2026-12-01',
+    to: '2026-12-31',
+    items: [],
+  }
+  assert.equal(isActiveOn(december, '2026-11-30'), false)
+  assert.equal(isActiveOn(december, '2026-12-01'), true)
+  assert.equal(isActiveOn(december, '2026-12-31'), true)
+  assert.equal(isActiveOn(december, '2027-01-01'), false)
+  // Items added mid-period count from its first day.
+  assert.equal(firstDayFor(december, '2026-12-18'), '2026-12-01')
+  assert.equal(firstDayFor(list, '2026-12-18'), '2026-12-18')
+})
+
+test('a day lists Every day first, then forever lists, then periods', () => {
+  const period = (id: string, to: string) => ({
+    id,
+    title: id,
+    kind: 'period' as const,
+    from: '2026-12-01',
+    to,
+    items: [],
+  })
+  const lists = [
+    period('long', '2027-03-01'),
+    period('short', '2026-12-24'),
+    period('over', '2026-12-10'),
+    { ...emptyEveryDay(), id: 'morning', title: 'Morning' },
+  ]
+  assert.deepEqual(
+    listsOn(lists, '2026-12-18').map((x) => x.id),
+    ['every-day', 'morning', 'short', 'long'],
   )
 })

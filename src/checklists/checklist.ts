@@ -11,6 +11,33 @@ export const emptyEveryDay = (): Checklist => ({
   items: [],
 })
 
+/** Whether `list` is ticked on `day`: always, or within its period. */
+export function isActiveOn(list: Checklist, day: string): boolean {
+  if (list.kind === 'forever') return true
+  return !!list.from && !!list.to && list.from <= day && day <= list.to
+}
+
+/**
+ * The checklists to show on `day`: Every day first, even before anything is
+ * added to it, then other lists kept forever, then the periods running that
+ * day, the one ending soonest first.
+ */
+export function listsOn(lists: Checklist[], day: string): Checklist[] {
+  const everyDay = lists.find((x) => x.id === EVERY_DAY) ?? emptyEveryDay()
+  const rank = (x: Checklist) => (x.kind === 'forever' ? '' : (x.to ?? ''))
+  const others = lists
+    .filter((x) => x.id !== EVERY_DAY && isActiveOn(x, day))
+    .sort((a, b) => rank(a).localeCompare(rank(b)))
+  return [everyDay, ...others]
+}
+
+/**
+ * The first day a new item is on `list`: the day it is added, or for a
+ * period the whole period, so it counts on every one of its days.
+ */
+export const firstDayFor = (list: Checklist, day: string) =>
+  list.kind === 'period' && list.from ? list.from : day
+
 /** The items on `list` on `day`: added by then and not taken off before. */
 export function itemsOn(list: Checklist, day: string): ChecklistItem[] {
   return list.items.filter(

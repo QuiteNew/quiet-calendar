@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
 import type { Checklist, DayChecks } from '../calendar/types'
-import { EVERY_DAY, doneOn, emptyEveryDay, itemsOn } from './checklist'
+import { doneOn, itemsOn, listsOn } from './checklist'
 
 interface Props {
   /** The day shown, as a local date (2026-12-18). */
@@ -13,6 +13,21 @@ interface Props {
   onAdd: (list: string, title: string) => void
   onRemove: (list: string, item: string) => void
   onToggle: (list: string, item: string) => void
+  /** Opens the checklist's sheet, to rename, change or delete it. */
+  onEdit: (list: Checklist) => void
+}
+
+/** "Dec 1 – Dec 31, day 18 of 31" for the day shown in a period. */
+function periodLine(list: Checklist, day: string): string {
+  const date = (key: string) => {
+    const [y, m, d] = key.split('-').map(Number)
+    return new Date(y, m - 1, d)
+  }
+  const short = (key: string) =>
+    date(key).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  const days = (a: string, b: string) =>
+    Math.round((date(b).getTime() - date(a).getTime()) / 86_400_000) + 1
+  return `${short(list.from!)} – ${short(list.to!)}, day ${days(list.from!, day)} of ${days(list.from!, list.to!)}`
 }
 
 /** One checklist on the day shown, with a field to add to it. */
@@ -24,12 +39,20 @@ function ChecklistCard({
   onAdd,
   onRemove,
   onToggle,
+  onEdit,
 }: Omit<Props, 'checklists'> & { list: Checklist }) {
   const [title, setTitle] = useState('')
   const items = itemsOn(list, day)
   const done = doneOn(checks, list.id, day)
   const ahead = day > today
   const count = items.filter((x) => done.includes(x.id)).length
+  const meta = [
+    list.kind === 'period' && periodLine(list, day),
+    items.length > 0 &&
+      (ahead ? 'Not yet' : `${count} of ${items.length} done`),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   function add(e: FormEvent) {
     e.preventDefault()
@@ -43,18 +66,27 @@ function ChecklistCard({
   return (
     <section className="card checklist" aria-labelledby={headingId}>
       <header className="checklist-head">
-        <h2 id={headingId}>{list.title}</h2>
-        {items.length > 0 && (
-          <p className="checklist-count">
-            {ahead ? 'Not yet' : `${count} of ${items.length} done`}
-          </p>
-        )}
+        <div>
+          <h2 id={headingId}>{list.title}</h2>
+          {meta && <p className="checklist-meta">{meta}</p>}
+        </div>
+        <button
+          className="icon-button check-remove"
+          aria-label={`Edit “${list.title}”`}
+          title="Edit"
+          onClick={() => onEdit(list)}
+        >
+          <Icon name="edit" />
+        </button>
       </header>
 
       {items.length === 0 ? (
         <p className="card-note">
-          Add what you want to do every day. Each day starts with everything
-          unticked, and what you tick is kept for that day.
+          {list.kind === 'period'
+            ? 'Add what you want to do on each day of this period.'
+            : 'Add what you want to do every day.'}{' '}
+          Each day starts with everything unticked, and what you tick is kept
+          for that day.
         </p>
       ) : (
         <ul className="checklist-items">
@@ -101,16 +133,11 @@ function ChecklistCard({
   )
 }
 
-/**
- * The checklists on one day. The one kept forever is always first, even
- * before anything is added to it.
- */
+/** The checklists that run on the day shown, Every day first. */
 export function ChecklistsView({ checklists, ...rest }: Props) {
-  const everyDay = checklists.find((x) => x.id === EVERY_DAY) ?? emptyEveryDay()
-  const others = checklists.filter((x) => x.id !== EVERY_DAY)
   return (
     <div className="checklists">
-      {[everyDay, ...others].map((list) => (
+      {listsOn(checklists, rest.day).map((list) => (
         <ChecklistCard key={list.id} list={list} {...rest} />
       ))}
     </div>

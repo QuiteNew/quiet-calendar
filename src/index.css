@@ -1469,14 +1469,33 @@ input::placeholder {
 
 .checklist-head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
 }
 
-.checklist-count {
+.checklist-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.checklist-head h2 {
+  margin-bottom: 0.15rem;
+}
+
+.card .checklist-meta {
+  margin: 0;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+.checklist-head {
+  margin-bottom: 0.5rem;
+}
+
+/* A choice inside a form field keeps to its own width. */
+.field .segmented {
+  align-self: flex-start;
 }
 
 .checklist-items {
