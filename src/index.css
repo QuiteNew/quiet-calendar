@@ -1602,6 +1602,22 @@ input::placeholder {
   background: var(--hover);
 }
 
+/* A checklist's line on Today: its name, how far it is, and an arrow. */
+.agenda-row.checklist-summary {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+}
+
+.checklist-summary-count {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.checklist-summary .icon {
+  color: var(--muted);
+}
+
 /* Day or Statistics, above the lists. */
 .checklists-mode {
   margin: 0 0 1rem;

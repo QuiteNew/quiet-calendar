@@ -34,10 +34,11 @@ reminder or block opened from a day in Today, the week or the month can skip
 just that day, which can be undone, and the rest of its days stay as they are.
 Upcoming skipped days are listed in its sheet, where one can be brought back.
 
-The app opens on Today. At the top it shows what is on now and how long is left,
-or what comes next and how soon, then the rest of the day and tomorrow as a
-simple list with times on the left. What has already happened today is folded
-away under Earlier today.
+The app opens on Today. At the top it shows what is on now and how long is
+left, or what comes next and how soon, then today's checklists with how many
+items each has done, which open the Checklists tab, then the rest of the day
+and tomorrow as a simple list with times on the left. What has already happened
+today is folded away under Earlier today.
 
 The month view shows the month as weeks from Monday, with each day's first few
 entries in the grid, or a dot for each on a phone. Picking a day lists

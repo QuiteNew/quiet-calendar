@@ -1,8 +1,9 @@
+import { ChecklistSummary } from '../checklists/ChecklistSummary'
 import { useNow } from '../useNow'
 import { AgendaRow } from './AgendaRow'
-import { addDays, formatTime } from './dates'
+import { addDays, dayKey, formatTime } from './dates'
 import { formatDuration, isAhead, itemsOn, type DayItem } from './day'
-import type { Reminder, TimeBlock } from './types'
+import type { Checklist, DayChecks, Reminder, TimeBlock } from './types'
 
 interface Props {
   reminders: Reminder[]
@@ -11,20 +12,28 @@ interface Props {
   onEditReminder: (r: Reminder, on: Date) => void
   /** Opens a block, with the day of the time that was picked. */
   onEditBlock: (b: TimeBlock, on: Date) => void
+  checklists: Checklist[]
+  checks: DayChecks[]
+  /** Opens the Checklists tab on today. */
+  onOpenChecklists: () => void
 }
 
 const minutesBetween = (from: Date, to: Date) =>
   (to.getTime() - from.getTime()) / 60_000
 
 /**
- * Today at a glance: what is on now or next, the rest of the day, and
- * tomorrow. What has already happened is folded away at the bottom.
+ * Today at a glance: what is on now or next, how today's checklists are
+ * going, the rest of the day, and tomorrow. What has already happened is
+ * folded away at the bottom.
  */
 export function TodayView({
   reminders,
   blocks,
   onEditReminder,
   onEditBlock,
+  checklists,
+  checks,
+  onOpenChecklists,
 }: Props) {
   const now = useNow()
   const today = itemsOn(now, reminders, blocks)
@@ -89,6 +98,14 @@ export function TodayView({
           </p>
         )}
       </section>
+
+      <ChecklistSummary
+        checklists={checklists}
+        checks={checks}
+        blocks={blocks}
+        day={dayKey(now)}
+        onOpen={onOpenChecklists}
+      />
 
       {ahead.length > 0 && (
         <section>

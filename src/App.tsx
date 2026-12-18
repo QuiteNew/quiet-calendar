@@ -436,6 +436,13 @@ function App() {
             blocks={calendar.blocks}
             onEditReminder={editReminder}
             onEditBlock={editBlock}
+            checklists={calendar.checklists}
+            checks={calendar.checks}
+            onOpenChecklists={() => {
+              setCheckDay(startOfDay(new Date()))
+              setChecklistMode('day')
+              setView('checklists')
+            }}
           />
         )}
         {view === 'month' && (
