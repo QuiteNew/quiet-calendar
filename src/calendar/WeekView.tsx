@@ -27,7 +27,8 @@ interface Props {
   todayPresses?: number
   reminders: Reminder[]
   blocks: TimeBlock[]
-  onEditReminder: (r: Reminder) => void
+  /** Opens a reminder, with the day it goes off on that was picked. */
+  onEditReminder: (r: Reminder, on: Date) => void
   onEditBlock: (b: TimeBlock) => void
   /** Moves to the next week (1) or the one before (-1). */
   onStep: (by: 1 | -1) => void
@@ -464,7 +465,7 @@ export function WeekView({
             )}
 
             {placeReminders(shownReminders, day).map(({ r, at, top }) => {
-              const open = clickable(() => onEditReminder(r))
+              const open = clickable(() => onEditReminder(r, at))
               const movable = !isRepeating(r)
               return (
                 <div

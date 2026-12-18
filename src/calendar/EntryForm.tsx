@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
 import { WEEKDAY_LABELS, formatTime, toLocalInputValue } from './dates'
 import { parseQuickEntry, type QuickEntry } from './quickAdd'
+import { isRepeating } from './recurrence'
 import type { Reminder, TimeBlock, Weekday } from './types'
 
 type Kind = 'reminder' | 'block'
@@ -28,6 +29,10 @@ interface Props {
   onDelete?: () => void
   /** Starts a new entry filled in from the one being edited. */
   onDuplicate?: () => void
+  /** The day a repeating reminder was opened on, which it can skip. */
+  occurrence?: Date
+  /** Skips the repeating reminder being edited on `occurrence`. */
+  onSkip?: () => void
   /** Closes the form without adding anything. */
   onClose?: () => void
 }
@@ -82,6 +87,8 @@ export function EntryForm({
   onDoneEditing,
   onDelete,
   onDuplicate,
+  occurrence,
+  onSkip,
   onClose,
 }: Props) {
   const reminder = editing?.kind === 'reminder' ? editing.entry : undefined
@@ -171,6 +178,8 @@ export function EntryForm({
         at: startDate.toISOString(),
         days: days.length > 0 ? days : undefined,
         followUp: every > 0 ? { everyMinutes: every, times } : undefined,
+        // Skipped days stay with the reminder for as long as it repeats.
+        skipped: days.length > 0 ? reminder?.skipped : undefined,
       }
       if (reminder) onUpdateReminder(reminder.id, fields)
       else onAddReminder(fields)
@@ -315,6 +324,17 @@ export function EntryForm({
               </label>
             ))}
           </div>
+          {reminder && isRepeating(reminder) && occurrence && onSkip && (
+            <button type="button" className="skip-day" onClick={onSkip}>
+              Skip{' '}
+              {occurrence.toLocaleDateString(undefined, {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+              })}{' '}
+              only
+            </button>
+          )}
         </fieldset>
       )}
 

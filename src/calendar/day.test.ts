@@ -70,3 +70,15 @@ test("a block's line shows its length, alert and note", () => {
     '2 h 30 min, alert 5 min before · Laptop',
   )
 })
+
+test('a repeating reminder is left out on a day it skips', () => {
+  const pilates = {
+    id: 'pilates',
+    title: 'Pilates',
+    at: at(7, 8),
+    days: [0, 2] as (0 | 2)[],
+    skipped: ['2026-12-16'],
+  }
+  assert.equal(itemsOn(new Date(2026, 11, 16), [pilates], []).length, 0)
+  assert.equal(itemsOn(new Date(2026, 11, 21), [pilates], []).length, 1)
+})

@@ -3,7 +3,7 @@ import { EntryForm, type Editing } from './calendar/EntryForm'
 import { ListView } from './calendar/ListView'
 import { TodayView } from './calendar/TodayView'
 import { WeekView } from './calendar/WeekView'
-import { addDays, formatTime, startOfWeek } from './calendar/dates'
+import { addDays, dayKey, formatTime, startOfWeek } from './calendar/dates'
 import { MonthView } from './calendar/MonthView'
 import type { Reminder, TimeBlock } from './calendar/types'
 import { useCalendarData } from './calendar/useCalendarData'
@@ -38,6 +38,8 @@ function App() {
   const [month, setMonth] = useState(() => firstOfMonth(new Date()))
   const calendar = useCalendarData()
   const [editing, setEditing] = useState<Editing | null>(null)
+  // The day a repeating reminder was opened on, so that day can be skipped.
+  const [editingOn, setEditingOn] = useState<Date>()
   // Adding and editing happen in a sheet over the calendar.
   // A new entry being added, starting at `at` when a time was picked, or
   // as a copy of another entry.
@@ -104,9 +106,25 @@ function App() {
     year: 'numeric',
   })}`
 
-  const editReminder = (entry: Reminder) =>
+  const editReminder = (entry: Reminder, on?: Date) => {
     setEditing({ kind: 'reminder', entry })
+    setEditingOn(on)
+  }
   const editBlock = (entry: TimeBlock) => setEditing({ kind: 'block', entry })
+
+  const skipDay = (r: Reminder, day: Date) => {
+    const skipped = [...(r.skipped ?? []), dayKey(day)].sort()
+    calendar.updateReminder(r.id, { ...r, skipped })
+    const date = day.toLocaleDateString(undefined, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    })
+    offerUndo(`Skipped “${r.title}” on ${date}`, {
+      kind: 'reminder',
+      entry: r,
+    })
+  }
 
   // The arrows in the header move by a week or a month.
   const unit = view === 'month' ? 'month' : 'week'
@@ -295,6 +313,13 @@ function App() {
             onDuplicate={() => {
               setEditing(null)
               setAdding({ copy: editing ?? undefined })
+            }}
+            occurrence={editingOn}
+            onSkip={() => {
+              if (editing?.kind === 'reminder' && editingOn) {
+                skipDay(editing.entry, editingOn)
+              }
+              closeSheet()
             }}
             onClose={closeSheet}
           />

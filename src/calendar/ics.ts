@@ -92,6 +92,12 @@ function firstOccurrence(at: Date, days: number[]): Date {
   return at
 }
 
+/** A skipped day such as 2026-12-21 at the time of `at`, in floating time. */
+function skippedAt(day: string, at: Date): string {
+  const [y, m, d] = day.split('-').map(Number)
+  return local(new Date(y, m - 1, d, at.getHours(), at.getMinutes()))
+}
+
 function reminderEvent(r: Reminder, stamp: string): string[] {
   const at = new Date(r.at)
   // A weekly rule picks its days by the start's own clock, so a repeating
@@ -109,6 +115,10 @@ function reminderEvent(r: Reminder, stamp: string): string[] {
     start,
     ...(isRepeating(r)
       ? [`RRULE:FREQ=WEEKLY;BYDAY=${r.days!.map((d) => BYDAY[d]).join(',')}`]
+      : []),
+    // Skipped days, at the time the reminder would have gone off.
+    ...(isRepeating(r) && r.skipped?.length
+      ? [`EXDATE:${r.skipped.map((day) => skippedAt(day, at)).join(',')}`]
       : []),
     `SUMMARY:${escapeText(r.title)}`,
     ...(r.description ? [`DESCRIPTION:${escapeText(r.description)}`] : []),

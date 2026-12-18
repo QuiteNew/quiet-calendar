@@ -7,7 +7,8 @@ import type { Reminder, TimeBlock } from './types'
 interface Props {
   reminders: Reminder[]
   blocks: TimeBlock[]
-  onEditReminder: (r: Reminder) => void
+  /** Opens a reminder, with the day it goes off on that was picked. */
+  onEditReminder: (r: Reminder, on: Date) => void
   onEditBlock: (b: TimeBlock) => void
 }
 
@@ -37,7 +38,9 @@ export function TodayView({
   const next = ahead.find((x) => x.at > now)
 
   const open = (item: DayItem) =>
-    item.kind === 'block' ? onEditBlock(item.entry) : onEditReminder(item.entry)
+    item.kind === 'block'
+      ? onEditBlock(item.entry)
+      : onEditReminder(item.entry, item.at)
 
   const row = (item: DayItem) => (
     <AgendaRow

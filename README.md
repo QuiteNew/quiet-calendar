@@ -25,10 +25,12 @@ ranges like 9-11 or 7-8pm, "in 20 min", and "every" with days, "day",
 
 Reminders have a title, an optional description that is shown in the
 notification, and a time. They can repeat weekly on chosen days and can be sent
-again every few minutes, a set number of times. Time blocks reserve a stretch of
-time, can have a note of their own, and can alert you a chosen number of minutes
-before they start. The note shows under the block in Today and the list, and in
-its alert.
+again every few minutes, a set number of times. A repeating reminder opened
+from a day in Today, the week or the month can skip just that day, which can be
+undone, and the rest of its days stay as they are. Time blocks reserve a
+stretch of time, can have a note of their own, and can alert you a chosen
+number of minutes before they start. The note shows under the block in Today
+and the list, and in its alert.
 
 The app opens on Today. At the top it shows what is on now and how long is left,
 or what comes next and how soon, then the rest of the day and tomorrow as a
@@ -93,8 +95,8 @@ since the backup was made, and replaces an entry only when the file has a newer
 version, so it never throws anything away. Export for other calendars saves an
 .ics file that other calendar apps can open: blocks come with their alert, and
 reminders are events with no length that alarm when they go off, with repeat
-days and follow-ups kept. It is a copy that doesn't stay in sync and can't be
-imported back.
+days, skipped days and follow-ups kept. It is a copy that doesn't stay in sync
+and can't be imported back.
 
 ## Running the sync server
 

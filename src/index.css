@@ -1021,6 +1021,12 @@ input::placeholder {
     color var(--fast) var(--ease);
 }
 
+/* Under the repeat days, skips the day the reminder was opened on. */
+.skip-day {
+  align-self: flex-start;
+  margin-top: 0.45rem;
+}
+
 .weekdays label:hover {
   background: var(--hover);
 }

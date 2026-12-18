@@ -59,7 +59,7 @@ test('a time block becomes an event with its note and alert', () => {
   }
 })
 
-test('a repeating reminder becomes a weekly event from its first day', () => {
+test('a repeating reminder becomes a weekly event without its skipped days', () => {
   // Wednesday 16 December at 8:00 local time, on Mondays and Thursdays.
   const at = new Date(2026, 11, 16, 8, 0)
   const lines = unfold(
@@ -72,12 +72,14 @@ test('a repeating reminder becomes a weekly event from its first day', () => {
           at: at.toISOString(),
           days: [0, 3],
           followUp: { everyMinutes: 10, times: 2 },
+          skipped: ['2026-12-21', '2026-12-24'],
         },
       ],
     }),
   )
   assert.ok(lines.includes('DTSTART:20261217T080000'))
   assert.ok(lines.includes('RRULE:FREQ=WEEKLY;BYDAY=MO,TH'))
+  assert.ok(lines.includes('EXDATE:20261221T080000,20261224T080000'))
   assert.deepEqual(
     lines.filter((l) => l.startsWith('TRIGGER:')),
     ['TRIGGER:PT0M', 'TRIGGER:PT10M', 'TRIGGER:PT20M'],

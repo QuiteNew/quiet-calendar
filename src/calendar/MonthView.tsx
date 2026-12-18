@@ -11,7 +11,8 @@ interface Props {
   month: Date
   reminders: Reminder[]
   blocks: TimeBlock[]
-  onEditReminder: (r: Reminder) => void
+  /** Opens a reminder, with the day it goes off on that was picked. */
+  onEditReminder: (r: Reminder, on: Date) => void
   onEditBlock: (b: TimeBlock) => void
   /** Moves to the next month (1) or the one before (-1). */
   onStep: (by: 1 | -1) => void
@@ -116,7 +117,9 @@ export function MonthView({
     .map((d) => d.toLocaleDateString(undefined, { weekday: 'short' }))
 
   const open = (item: DayItem) =>
-    item.kind === 'block' ? onEditBlock(item.entry) : onEditReminder(item.entry)
+    item.kind === 'block'
+      ? onEditBlock(item.entry)
+      : onEditReminder(item.entry, item.at)
   const pickedItems = itemsOn(picked, reminders, blocks)
 
   return (

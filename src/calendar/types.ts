@@ -13,6 +13,8 @@ export interface Reminder {
   at: string
   /** Weekdays to repeat on. Empty or missing means it goes off once. */
   days?: Weekday[]
+  /** Days a repeating reminder doesn't go off on, as local dates (2026-12-21). */
+  skipped?: string[]
   /** Send the notification again `times` more times, `everyMinutes` apart. */
   followUp?: { everyMinutes: number; times: number }
   /** When this was last changed, in ms. The newer change wins when syncing. */

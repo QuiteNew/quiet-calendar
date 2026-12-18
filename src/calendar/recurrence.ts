@@ -1,4 +1,4 @@
-import { addDays, isSameDay, startOfDay, weekdayOf } from './dates.ts'
+import { addDays, dayKey, isSameDay, startOfDay, weekdayOf } from './dates.ts'
 import type { Reminder } from './types.ts'
 
 export const isRepeating = (r: Reminder) => (r.days?.length ?? 0) > 0
@@ -9,6 +9,7 @@ export function occurrenceOn(reminder: Reminder, day: Date): Date | null {
   if (!isRepeating(reminder)) return isSameDay(first, day) ? first : null
   if (startOfDay(day) < startOfDay(first)) return null
   if (!reminder.days!.includes(weekdayOf(day) as never)) return null
+  if (reminder.skipped?.includes(dayKey(day))) return null
   const at = startOfDay(day)
   at.setHours(first.getHours(), first.getMinutes(), 0, 0)
   return at
