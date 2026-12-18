@@ -1,5 +1,5 @@
 import { DAY_MS, startOfDay } from './dates.ts'
-import { isRepeating, occurrenceOn } from './recurrence.ts'
+import { blockTimes, isRepeating, occurrenceOn } from './recurrence.ts'
 import type { Reminder, TimeBlock } from './types.ts'
 
 /** One thing on a given day: a reminder going off, or a block of time. */
@@ -21,10 +21,8 @@ export function itemsOn(
     if (at) items.push({ kind: 'reminder', entry: r, at })
   }
   for (const b of blocks) {
-    const at = new Date(b.start)
-    const end = new Date(b.end)
-    if (at.getTime() < to && end.getTime() > from) {
-      items.push({ kind: 'block', entry: b, at, end })
+    for (const { start, end } of blockTimes(b, new Date(from), new Date(to))) {
+      items.push({ kind: 'block', entry: b, at: start, end })
     }
   }
   return items.sort((x, y) => x.at.getTime() - y.at.getTime())

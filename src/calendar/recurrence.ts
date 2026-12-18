@@ -1,7 +1,9 @@
 import { addDays, dayKey, isSameDay, startOfDay, weekdayOf } from './dates.ts'
-import type { Reminder } from './types.ts'
+import type { Reminder, TimeBlock, Weekday } from './types.ts'
 
-export const isRepeating = (r: Reminder) => (r.days?.length ?? 0) > 0
+/** Whether a reminder or time block repeats on some weekdays. */
+export const isRepeating = (entry: { days?: Weekday[] }) =>
+  (entry.days?.length ?? 0) > 0
 
 /** When `reminder` goes off on `day`, or null if it doesn't. Ignores follow-ups. */
 export function occurrenceOn(reminder: Reminder, day: Date): Date | null {
@@ -41,4 +43,40 @@ export function firingsBetween(
     }
   }
   return result
+}
+
+/**
+ * Each time `block` runs that overlaps [from, to): the block itself, or for a
+ * repeating one, a copy of it on each of its days.
+ */
+export function blockTimes(
+  block: TimeBlock,
+  from: Date,
+  to: Date,
+): { start: Date; end: Date }[] {
+  const first = new Date(block.start)
+  const length = new Date(block.end).getTime() - first.getTime()
+  const overlaps = (start: Date) =>
+    start < to && start.getTime() + length > from.getTime()
+  if (!isRepeating(block)) {
+    return overlaps(first)
+      ? [{ start: first, end: new Date(first.getTime() + length) }]
+      : []
+  }
+  const times = []
+  // Start a day early, for a time that runs past midnight into `from`.
+  for (
+    let day = startOfDay(new Date(from.getTime() - length));
+    day < to;
+    day = addDays(day, 1)
+  ) {
+    if (day < startOfDay(first)) continue
+    if (!block.days!.includes(weekdayOf(day) as Weekday)) continue
+    const start = new Date(day)
+    start.setHours(first.getHours(), first.getMinutes(), 0, 0)
+    if (overlaps(start)) {
+      times.push({ start, end: new Date(start.getTime() + length) })
+    }
+  }
+  return times
 }

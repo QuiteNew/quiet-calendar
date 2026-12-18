@@ -126,7 +126,7 @@ export function EntryForm({
       new Date(fromBlock?.end ?? endsAt ?? firstStart + 60 * 60 * 1000),
     ),
   )
-  const [days, setDays] = useState<Weekday[]>(fromReminder?.days ?? [])
+  const [days, setDays] = useState<Weekday[]>(from?.entry.days ?? [])
   // Only the reminder being edited keeps its skipped days, not a copy.
   const [skipped, setSkipped] = useState(reminder?.skipped ?? [])
   const today = dayKey(new Date())
@@ -210,11 +210,16 @@ export function EntryForm({
     } else {
       const endDate = new Date(end)
       if (!(endDate > startDate)) return setError('End must be after start.')
+      const length = endDate.getTime() - startDate.getTime()
+      if (days.length > 0 && length > 24 * 60 * 60 * 1000) {
+        return setError('A repeating block can last a day at most.')
+      }
       const fields = {
         title: name,
         description: description.trim() || undefined,
         start: startDate.toISOString(),
         end: endDate.toISOString(),
+        days: days.length > 0 ? days : undefined,
         alertMinutesBefore:
           blockAlert.trim() === '' ? undefined : toInt(blockAlert),
       }
@@ -313,7 +318,7 @@ export function EntryForm({
       <div className="field-pair">
         <label className="field">
           <span>
-            {kind === 'block' ? 'Starts' : days.length > 0 ? 'First on' : 'At'}
+            {days.length > 0 ? 'First on' : kind === 'block' ? 'Starts' : 'At'}
           </span>
           <input
             type="datetime-local"
@@ -333,56 +338,54 @@ export function EntryForm({
         )}
       </div>
 
-      {kind === 'reminder' && (
-        <fieldset className="field">
-          <legend>Repeat on</legend>
-          <div className="weekdays">
-            {WEEKDAY_LABELS.map((label, i) => (
-              <label key={label}>
-                <input
-                  type="checkbox"
-                  checked={days.includes(i as Weekday)}
-                  onChange={() => toggleDay(i as Weekday)}
-                />
-                <span>{label}</span>
-              </label>
-            ))}
+      <fieldset className="field">
+        <legend>Repeat on</legend>
+        <div className="weekdays">
+          {WEEKDAY_LABELS.map((label, i) => (
+            <label key={label}>
+              <input
+                type="checkbox"
+                checked={days.includes(i as Weekday)}
+                onChange={() => toggleDay(i as Weekday)}
+              />
+              <span>{label}</span>
+            </label>
+          ))}
+        </div>
+        {days.length > 0 && skipped.some((d) => d >= today) && (
+          <div className="skipped">
+            <span>Skipped</span>
+            {skipped
+              .filter((d) => d >= today)
+              .map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  className="skipped-day"
+                  onClick={(e) => {
+                    bringBack(e.currentTarget)
+                    setSkipped((s) => s.filter((x) => x !== d))
+                  }}
+                >
+                  <span className="visually-hidden">Bring back </span>
+                  {skippedLabel(d)}
+                  <Icon name="close" />
+                </button>
+              ))}
           </div>
-          {days.length > 0 && skipped.some((d) => d >= today) && (
-            <div className="skipped">
-              <span>Skipped</span>
-              {skipped
-                .filter((d) => d >= today)
-                .map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    className="skipped-day"
-                    onClick={(e) => {
-                      bringBack(e.currentTarget)
-                      setSkipped((s) => s.filter((x) => x !== d))
-                    }}
-                  >
-                    <span className="visually-hidden">Bring back </span>
-                    {skippedLabel(d)}
-                    <Icon name="close" />
-                  </button>
-                ))}
-            </div>
-          )}
-          {reminder && isRepeating(reminder) && occurrence && onSkip && (
-            <button type="button" className="skip-day" onClick={onSkip}>
-              Skip{' '}
-              {occurrence.toLocaleDateString(undefined, {
-                weekday: 'short',
-                day: 'numeric',
-                month: 'short',
-              })}{' '}
-              only
-            </button>
-          )}
-        </fieldset>
-      )}
+        )}
+        {reminder && isRepeating(reminder) && occurrence && onSkip && (
+          <button type="button" className="skip-day" onClick={onSkip}>
+            Skip{' '}
+            {occurrence.toLocaleDateString(undefined, {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+            })}{' '}
+            only
+          </button>
+        )}
+      </fieldset>
 
       {kind === 'reminder' ? (
         <fieldset className="field">

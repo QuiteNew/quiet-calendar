@@ -82,3 +82,27 @@ test('a repeating reminder is left out on a day it skips', () => {
   assert.equal(itemsOn(new Date(2026, 11, 16), [pilates], []).length, 0)
   assert.equal(itemsOn(new Date(2026, 11, 21), [pilates], []).length, 1)
 })
+
+test('a repeating block shows on its days, also past midnight', () => {
+  // Mondays and Wednesdays 22:00 to 1:00, from Monday 7 December.
+  const late = {
+    id: 'late',
+    title: 'Night shift',
+    start: at(7, 22),
+    end: at(8, 1),
+    days: [0, 2] as (0 | 2)[],
+  }
+  const times = (day: number) =>
+    itemsOn(new Date(2026, 11, day), [], [late]).map((x) => [
+      x.at.getDate(),
+      x.at.getHours(),
+      x.kind === 'block' && x.end.getHours(),
+    ])
+  // Wednesday the 16th: that evening's shift.
+  assert.deepEqual(times(16), [[16, 22, 1]])
+  // Thursday the 17th: the end of Wednesday's.
+  assert.deepEqual(times(17), [[16, 22, 1]])
+  assert.deepEqual(times(18), [])
+  // Not before the first one.
+  assert.deepEqual(times(2), [])
+})

@@ -31,6 +31,11 @@ export interface TimeBlock {
   start: string
   /** ISO 8601 timestamp, after `start`. */
   end: string
+  /**
+   * Weekdays to repeat on, at the same times and for the same length, from
+   * the day of `start` on. Empty or missing means it happens once.
+   */
+  days?: Weekday[]
   /** Notify this many minutes before the block starts (0 = at the start). */
   alertMinutesBefore?: number
   /** When this was last changed, in ms. The newer change wins when syncing. */

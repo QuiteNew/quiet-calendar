@@ -1,5 +1,5 @@
 import { formatTime } from '../calendar/dates.ts'
-import { firingsBetween } from '../calendar/recurrence.ts'
+import { blockTimes, firingsBetween } from '../calendar/recurrence.ts'
 import type { Reminder, TimeBlock } from '../calendar/types.ts'
 
 /** One notification to show. */
@@ -35,13 +35,21 @@ export function alertsBetween(
   }
   for (const b of blocks) {
     if (b.alertMinutesBefore == null) continue
-    const start = new Date(b.start).getTime()
-    const at = start - b.alertMinutesBefore * 60_000
-    if (at > from && at <= to) {
+    const before = b.alertMinutesBefore * 60_000
+    // Times starting in (from, to] once moved earlier by the alert.
+    const times = blockTimes(
+      b,
+      new Date(from + before),
+      new Date(to + before + 1),
+    )
+    for (const t of times) {
+      const start = t.start.getTime()
+      const at = start - before
+      if (at <= from || at > to) continue
       const when =
         b.alertMinutesBefore === 0
-          ? `Starting now · until ${formatTime(new Date(b.end))}`
-          : `Starts in ${b.alertMinutesBefore} min · ${formatTime(new Date(start))}`
+          ? `Starting now · until ${formatTime(t.end)}`
+          : `Starts in ${b.alertMinutesBefore} min · ${formatTime(t.start)}`
       const note = b.description?.trim()
       alerts.push({
         key: `block:${b.id}@${at}`,

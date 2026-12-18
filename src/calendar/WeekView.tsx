@@ -3,7 +3,7 @@ import { Icon } from '../Icon'
 import { PHONE_QUERY, useMediaQuery } from '../useMediaQuery'
 import { useNow } from '../useNow'
 import { useSlideDirection, useSwipe } from '../useSwipe'
-import { isRepeating, occurrenceOn } from './recurrence'
+import { blockTimes, isRepeating, occurrenceOn } from './recurrence'
 import { useBlockDrag, type Movable } from './useBlockDrag'
 import { useDrawBlock } from './useDrawBlock'
 import type { Editing } from './EntryForm'
@@ -50,19 +50,24 @@ const toPx = (minutes: number) => (minutes / 60) * HOUR_PX
 const REMINDER_PX = 20
 
 /**
- * Time blocks on the day starting at `dayStart`, clipped to that day. Blocks
- * that overlap are split into columns so they sit side by side.
+ * Time blocks on the day starting at `dayStart`, clipped to that day, with
+ * `from` and `to` saying when each really runs. Blocks that overlap are split
+ * into columns so they sit side by side.
  */
 function placeBlocks(blocks: TimeBlock[], dayStart: number) {
   const dayEnd = dayStart + DAY_MS
   const items = blocks
-    .map((b) => ({
-      b,
-      start: Math.max(new Date(b.start).getTime(), dayStart),
-      end: Math.min(new Date(b.end).getTime(), dayEnd),
-      column: 0,
-      columns: 1,
-    }))
+    .flatMap((b) =>
+      blockTimes(b, new Date(dayStart), new Date(dayEnd)).map((t) => ({
+        b,
+        from: t.start,
+        to: t.end,
+        start: Math.max(t.start.getTime(), dayStart),
+        end: Math.min(t.end.getTime(), dayEnd),
+        column: 0,
+        columns: 1,
+      })),
+    )
     .filter((x) => x.start < x.end)
     .sort((x, y) => x.start - y.start || y.end - x.end)
 
@@ -163,8 +168,8 @@ export function WeekView({
   const shownDays = phone ? [days[pickedDay]] : days
   const body = useRef<HTMLDivElement>(null)
 
-  // Blocks and one-off reminders can be moved, by dragging or with keys.
-  // Repeating reminders can't, since a move would shift every time.
+  // One-off blocks and reminders can be moved, by dragging or with keys.
+  // Repeating ones can't, since a move would shift every time.
   const moveEntry = (item: Movable, start: Date, end: Date) => {
     const r = reminders.find((x) => x.id === item.id)
     const b = blocks.find((x) => x.id === item.id)
@@ -230,8 +235,9 @@ export function WeekView({
     if (plain && (e.key === 'Delete' || e.key === 'Backspace')) {
       e.preventDefault()
       onDelete(item)
-    } else if (item.kind === 'block') onMoveKey(e, item.entry)
-    else if (!isRepeating(item.entry)) onMoveKey(e, asMovable(item.entry))
+    } else if (isRepeating(item.entry)) return
+    else if (item.kind === 'block') onMoveKey(e, item.entry)
+    else onMoveKey(e, asMovable(item.entry))
   }
 
   const shownReminders = drag.preview
@@ -416,9 +422,10 @@ export function WeekView({
             )}
 
             {placeBlocks(shownBlocks, day.getTime()).map(
-              ({ b, end, top, height, column, columns }) => {
-                const times = `${formatTime(new Date(b.start))} – ${formatTime(new Date(b.end))}`
+              ({ b, from, to, end, top, height, column, columns }) => {
+                const times = `${formatTime(from)} – ${formatTime(to)}`
                 const open = clickable(() => onEditBlock(b))
+                const movable = !isRepeating(b)
                 return (
                   <div
                     key={b.id}
@@ -432,7 +439,10 @@ export function WeekView({
                     }}
                     data-entry={b.id}
                     title={b.description}
-                    onPointerDown={(e) => drag.startDrag(e, b)}
+                    {...(movable && {
+                      onPointerDown: (e: React.PointerEvent) =>
+                        drag.startDrag(e, b),
+                    })}
                     style={{
                       top,
                       height,
@@ -442,6 +452,7 @@ export function WeekView({
                   >
                     <span className="item-title">
                       {b.title}
+                      {!movable && <Icon name="repeat" />}
                       {b.alertMinutesBefore != null && <Icon name="bell" />}
                     </span>
                     {/* Too short to show the times, they are still read out. */}
@@ -452,7 +463,7 @@ export function WeekView({
                     </span>
                     {/* Dragging the bottom edge changes when it ends, on the
                         day it ends. */}
-                    {end === Date.parse(b.end) && (
+                    {movable && end === to.getTime() && (
                       <span
                         className="block-resize"
                         aria-hidden

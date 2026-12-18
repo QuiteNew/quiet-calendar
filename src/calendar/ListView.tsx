@@ -70,10 +70,23 @@ export function ListView({
   const today = startOfDay(new Date()).getTime()
 
   const timeOfDay = (d: Date) => d.getHours() * 60 + d.getMinutes()
-  const repeating: DayItem[] = reminders
-    .filter((r) => isRepeating(r) && matches(query, r.title, r.description))
-    .map((r) => ({ kind: 'reminder' as const, entry: r, at: new Date(r.at) }))
-    .sort((x, y) => timeOfDay(x.at) - timeOfDay(y.at))
+  const repeating: DayItem[] = [
+    ...reminders
+      .filter((r) => isRepeating(r) && matches(query, r.title, r.description))
+      .map((r) => ({
+        kind: 'reminder' as const,
+        entry: r,
+        at: new Date(r.at),
+      })),
+    ...blocks
+      .filter((b) => isRepeating(b) && matches(query, b.title, b.description))
+      .map((b) => ({
+        kind: 'block' as const,
+        entry: b,
+        at: new Date(b.start),
+        end: new Date(b.end),
+      })),
+  ].sort((x, y) => timeOfDay(x.at) - timeOfDay(y.at))
 
   const dated: DayItem[] = [
     ...reminders
@@ -84,7 +97,7 @@ export function ListView({
         at: new Date(r.at),
       })),
     ...blocks
-      .filter((b) => matches(query, b.title, b.description))
+      .filter((b) => !isRepeating(b) && matches(query, b.title, b.description))
       .map((b) => ({
         kind: 'block' as const,
         entry: b,
@@ -142,9 +155,9 @@ export function ListView({
           <ul className="agenda">
             {repeating.map((item) => (
               <AgendaRow
-                key={item.entry.id}
+                key={`${item.kind}-${item.entry.id}`}
                 item={item}
-                meta={daysLabel((item.entry as Reminder).days!)}
+                meta={daysLabel(item.entry.days!)}
                 onOpen={open}
               />
             ))}

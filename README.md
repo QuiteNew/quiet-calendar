@@ -29,9 +29,10 @@ again every few minutes, a set number of times. A repeating reminder opened
 from a day in Today, the week or the month can skip just that day, which can be
 undone, and the rest of its days stay as they are. Upcoming skipped days are
 listed in the reminder's sheet, where one can be brought back. Time blocks
-reserve a stretch of time, can have a note of their own, and can alert you a
-chosen number of minutes before they start. The note shows under the block in
-Today and the list, and in its alert.
+reserve a stretch of time, can repeat weekly on chosen days in the same way,
+can have a note of their own, and can alert you a chosen number of minutes
+before they start. The note shows under the block in Today and the list, and in
+its alert.
 
 The app opens on Today. At the top it shows what is on now and how long is left,
 or what comes next and how soon, then the rest of the day and tomorrow as a
@@ -58,25 +59,25 @@ The week view shows Monday to Sunday by hour. It opens at the current time,
 marks the current time with a line, and places overlapping time blocks side by
 side. Clicking or tapping an empty spot opens a new time block starting at that
 half hour, with the cursor in the title, and dragging down an empty part of a
-day with the mouse or a pen opens one for the range drawn. A block or a one-off
+day with the mouse or a pen opens one for the range drawn. A one-off block or
 reminder can be dragged with the mouse or a pen to another time, or to another
 day, and a block's bottom edge can be dragged to change when it ends. A finger
 does the same after a long press, so a quick swipe or scroll over an entry
 still swipes or scrolls. Everything lands on the quarter hour within the same
 day, holding an entry near the top or bottom of the grid scrolls it, and Escape
-while dragging puts it back. Repeating reminders stay where they are, since
-moving one would move every time it goes off. On a phone it shows one day, and
-a swipe to the side moves to the next or previous day, into the next week at
-Sunday, and so do the arrow keys in its day picker; on a larger touch screen a
-swipe moves by a week. The new days slide in from the side they come from. The
-list view shows every entry in one place, with repeating reminders first, then
-upcoming entries by day and past ones folded away, and a search box for titles
-and descriptions. Its rows look like the ones in Today, and entries from
-earlier today are dimmed. Clicking an entry in either view opens it for
-editing, and the edit sheet is also where it can be deleted, or duplicated into
-a new entry with the same details. A bar at the bottom offers to undo a delete
-or a move for a few seconds. Times follow the device's own 12 or 24
-hour setting.
+while dragging puts it back. Repeating reminders and blocks stay where they
+are, since moving one would move every time it comes round. On a phone it shows
+one day, and a swipe to the side moves to the next or previous day, into the
+next week at Sunday, and so do the arrow keys in its day picker; on a larger
+touch screen a swipe moves by a week. The new days slide in from the side they
+come from. The list view shows every entry in one place, with repeating
+reminders and blocks first, then upcoming entries by day and past ones folded
+away, and a search box for titles and descriptions. Its rows look like the ones
+in Today, and entries from earlier today are dimmed. Clicking an entry in
+either view opens it for editing, and the edit sheet is also where it can be
+deleted, or duplicated into a new entry with the same details. A bar at the
+bottom offers to undo a delete or a move for a few seconds. Times follow the
+device's own 12 or 24 hour setting.
 
 Notifications appear as system notifications once you allow them, and as a
 banner at the top of the page either way. With sync turned on, the sync server
