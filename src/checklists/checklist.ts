@@ -1,4 +1,11 @@
-import type { Checklist, ChecklistItem, DayChecks } from '../calendar/types.ts'
+import { addDays, dayKey, fromDayKey } from '../calendar/dates.ts'
+import { blockTimes } from '../calendar/recurrence.ts'
+import type {
+  Checklist,
+  ChecklistItem,
+  DayChecks,
+  TimeBlock,
+} from '../calendar/types.ts'
 
 /** The checklist that is always there, ticked every day. */
 export const EVERY_DAY = 'every-day'
@@ -11,22 +18,53 @@ export const emptyEveryDay = (): Checklist => ({
   items: [],
 })
 
-/** Whether `list` shows on `day`: always, or from its first to last day. */
-export function isActiveOn(list: Checklist, day: string): boolean {
+/** When the time block of `list` starts on `day`, if it does. */
+export function blockOn(
+  list: Checklist,
+  day: string,
+  blocks: TimeBlock[],
+): { start: Date; end: Date } | undefined {
+  const block = blocks.find((b) => b.id === list.block)
+  if (!block) return undefined
+  const from = fromDayKey(day)
+  return blockTimes(block, from, addDays(from, 1)).find(
+    (t) => dayKey(t.start) === day,
+  )
+}
+
+/**
+ * Whether `list` shows on `day`: always, from its first to last day, or on
+ * the days its time block starts. A list whose block was deleted shows every
+ * day, so it can still be looked at or deleted.
+ */
+export function isActiveOn(
+  list: Checklist,
+  day: string,
+  blocks: TimeBlock[] = [],
+): boolean {
   if (list.kind === 'forever') return true
+  if (list.kind === 'block') {
+    if (!blocks.some((b) => b.id === list.block)) return true
+    return blockOn(list, day, blocks) !== undefined
+  }
   return !!list.from && !!list.to && list.from <= day && day <= list.to
 }
 
 /**
  * The checklists to show on `day`: Every day first, even before anything is
- * added to it, then other lists kept forever, then the periods running that
- * day, the one ending soonest first.
+ * added to it, then other lists kept forever, then those for time blocks
+ * that day, then the periods and goals running, the one ending soonest first.
  */
-export function listsOn(lists: Checklist[], day: string): Checklist[] {
+export function listsOn(
+  lists: Checklist[],
+  day: string,
+  blocks: TimeBlock[] = [],
+): Checklist[] {
   const everyDay = lists.find((x) => x.id === EVERY_DAY) ?? emptyEveryDay()
-  const rank = (x: Checklist) => (x.kind === 'forever' ? '' : (x.to ?? ''))
+  const rank = (x: Checklist) =>
+    x.kind === 'forever' ? '' : x.kind === 'block' ? '0' : (x.to ?? '')
   const others = lists
-    .filter((x) => x.id !== EVERY_DAY && isActiveOn(x, day))
+    .filter((x) => x.id !== EVERY_DAY && isActiveOn(x, day, blocks))
     .sort((a, b) => rank(a).localeCompare(rank(b)))
   return [everyDay, ...others]
 }
@@ -36,7 +74,9 @@ export function listsOn(lists: Checklist[], day: string): Checklist[] {
  * period the whole period, so it counts on every one of its days.
  */
 export const firstDayFor = (list: Checklist, day: string) =>
-  list.kind !== 'forever' && list.from ? list.from : day
+  (list.kind === 'period' || list.kind === 'goal') && list.from
+    ? list.from
+    : day
 
 /**
  * Whether `item` on `list` counts as done on `day`: ticked that day, or for

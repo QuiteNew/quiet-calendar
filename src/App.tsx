@@ -388,6 +388,7 @@ function App() {
               key={checklistSheet.editing?.id ?? 'new'}
               editing={checklistSheet.editing}
               day={dayKey(checkDay)}
+              blocks={calendar.blocks}
               onSave={(fields) => {
                 const editing = checklistSheet.editing
                 if (editing) calendar.updateChecklist(editing.id, fields)
@@ -474,6 +475,7 @@ function App() {
             today={dayKey(new Date())}
             checklists={calendar.checklists}
             checks={calendar.checks}
+            blocks={calendar.blocks}
             onAdd={(list, title) =>
               calendar.addChecklistItem(list, title, dayKey(checkDay))
             }

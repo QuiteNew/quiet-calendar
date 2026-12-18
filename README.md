@@ -94,15 +94,19 @@ want to do each day, and every day starts with all of it unticked. What you
 tick is kept for that day, the arrows in the header or the left and right keys
 move to other days, past days can still be ticked, and days to come can be
 looked at but not ticked yet. Removing an item takes it off from the day shown
-on, while earlier days keep it and whether it was done. New checklist in the
-header adds more lists, either kept forever like Every day or running between
-two dates, such as "Exam weeks" from Dec 14 to Dec 31. A list for a period only
-shows on its days, says which day of the period it is, and counts an item on
-every day of the period, even one added halfway. A goal, such as "Pass the
-driving test" due Dec 31, is a list of steps that are each ticked once: a step
-stays ticked from the day it was done, and the list counts down the days to its
-deadline. The pencil on each list renames it, changes its days or deletes it,
-which can be undone; Every day can only be renamed.
+on, while earlier days keep it and whether it was done.
+
+New checklist in the header adds more lists: ones kept forever like Every day,
+or ones running between two dates, such as "Exam weeks" from Dec 14 to Dec 31.
+A list for a period only shows on its days, says which day of the period it is,
+and counts an item on every day of the period, even one added halfway. A goal,
+such as "Pass the driving test" due Dec 31, is a list of steps that are each
+ticked once: a step stays ticked from the day it was done, and the list counts
+down the days to its deadline. A list can also go with a time block, such as a
+"Gym" list for a block on Tuesdays and Thursdays: it shows only on the days the
+block happens, with its times, and is ticked afresh each time. The pencil on
+each list renames it, changes its days or deletes it, which can be undone;
+Every day can only be renamed.
 
 Entries are saved in the browser. When sync is turned on, every change is also
 sent to your server and the other devices pick it up within half a minute. If
@@ -242,7 +246,7 @@ it is allowed.
 - [x] ~~Checklists sync and go into backups~~
 - [x] ~~More checklists, and checklists between two dates~~
 - [x] ~~Goal checklists with a deadline~~
-- [ ] Checklists for time blocks
+- [x] ~~Checklists for time blocks~~
 - [ ] Checklists: export to Excel, and statistics
 - [ ] Choose where the server runs and set it up with https
 - [ ] A document that explains how the code works

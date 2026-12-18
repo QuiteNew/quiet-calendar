@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
-import type { Checklist } from '../calendar/types'
+import { WEEKDAY_LABELS, formatTime } from '../calendar/dates'
+import { isRepeating } from '../calendar/recurrence'
+import type { Checklist, TimeBlock } from '../calendar/types'
 import type { ChecklistFields } from '../calendar/useCalendarData'
 import { EVERY_DAY } from './checklist'
 
@@ -9,6 +11,8 @@ interface Props {
   editing?: Checklist
   /** The day shown, where a new period starts. */
   day: string
+  /** Time blocks a list can go with. */
+  blocks: TimeBlock[]
   onSave: (fields: ChecklistFields) => void
   onDelete?: () => void
   onClose: () => void
@@ -22,10 +26,24 @@ function addToDay(day: string, days: number): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-/** Makes a checklist or changes one: its name, and whether it ends. */
+/** "Gym, Tu Th 7:00 PM" or "Dentist, Dec 22, 4:00 PM". */
+function blockLabel(b: TimeBlock): string {
+  const start = new Date(b.start)
+  const when = isRepeating(b)
+    ? b.days!.map((d) => WEEKDAY_LABELS[d]).join(' ')
+    : start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) +
+      ','
+  return `${b.title}, ${when} ${formatTime(start)}`
+}
+
+/**
+ * Makes a checklist or changes one: its name, and whether it runs every day,
+ * between two dates, until a goal, or with a time block.
+ */
 export function ChecklistForm({
   editing,
   day,
+  blocks,
   onSave,
   onDelete,
   onClose,
@@ -36,25 +54,57 @@ export function ChecklistForm({
   const [to, setTo] = useState(editing?.to ?? addToDay(day, 29))
   // A goal starts the day it is made, or keeps the start it had.
   const goalFrom = editing?.kind === 'goal' ? editing.from! : day
+  // Blocks to pick from: repeating ones, then one-offs still to come, and
+  // whichever one the list already goes with.
+  const [now] = useState(Date.now)
+  const choices = [
+    ...blocks.filter(isRepeating),
+    ...blocks
+      .filter((b) => !isRepeating(b) && Date.parse(b.end) > now)
+      .sort((a, b) => a.start.localeCompare(b.start)),
+    ...blocks.filter(
+      (b) =>
+        b.id === editing?.block && !isRepeating(b) && Date.parse(b.end) <= now,
+    ),
+  ]
+  const [block, setBlock] = useState(editing?.block ?? choices[0]?.id ?? '')
+  // A list for a block is named after it until a name is typed.
+  const pickBlock = (id: string) => {
+    const old = blocks.find((b) => b.id === block)
+    if (!title.trim() || title === old?.title) {
+      setTitle(blocks.find((b) => b.id === id)?.title ?? title)
+    }
+    setBlock(id)
+  }
   const [error, setError] = useState('')
   // Every day is always there, so it can be renamed but not ended or deleted.
   const fixed = editing?.id === EVERY_DAY
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    const name = title.trim()
+    const name = title.trim() || blocks.find((b) => b.id === block)?.title
     if (!name) return setError('Give it a name.')
-    if (kind === 'goal') {
+    if (kind === 'block') {
+      if (!block) return setError('Add a time block first, then its list.')
+      onSave({ title: name, kind, block, from: undefined, to: undefined })
+    } else if (kind === 'goal') {
       if (!to) return setError('Pick a deadline.')
       if (to < goalFrom)
         return setError("The deadline can't be before the goal starts.")
-      onSave({ title: name, kind, from: goalFrom, to })
+      onSave({ title: name, kind, from: goalFrom, to, block: undefined })
     } else if (kind === 'period') {
       if (!from || !to) return setError('Pick the first and last day.')
       if (to < from)
         return setError('The last day must not be before the first.')
-      onSave({ title: name, kind, from, to })
-    } else onSave({ title: name, kind, from: undefined, to: undefined })
+      onSave({ title: name, kind, from, to, block: undefined })
+    } else
+      onSave({
+        title: name,
+        kind,
+        from: undefined,
+        to: undefined,
+        block: undefined,
+      })
     onClose()
   }
 
@@ -78,38 +128,41 @@ export function ChecklistForm({
       </label>
 
       {!fixed && (
-        <fieldset className="field">
-          <legend>Runs</legend>
-          <div className="segmented">
-            <label>
-              <input
-                type="radio"
-                name="checklist-kind"
-                checked={kind === 'forever'}
-                onChange={() => setKind('forever')}
-              />
-              Every day
-            </label>
-            <label>
-              <input
-                type="radio"
-                name="checklist-kind"
-                checked={kind === 'period'}
-                onChange={() => setKind('period')}
-              />
-              Between dates
-            </label>
-            <label>
-              <input
-                type="radio"
-                name="checklist-kind"
-                checked={kind === 'goal'}
-                onChange={() => setKind('goal')}
-              />
-              Goal
-            </label>
-          </div>
-        </fieldset>
+        <label className="field">
+          <span>Runs</span>
+          <select
+            value={kind}
+            onChange={(e) => setKind(e.target.value as Checklist['kind'])}
+          >
+            <option value="forever">Every day</option>
+            <option value="period">Between two dates</option>
+            <option value="goal">Until a goal is reached</option>
+            <option value="block">With a time block</option>
+          </select>
+        </label>
+      )}
+
+      {kind === 'block' && (
+        <label className="field">
+          <span>Time block</span>
+          <select
+            value={block}
+            onChange={(e) => pickBlock(e.target.value)}
+            disabled={choices.length === 0}
+          >
+            {choices.length === 0 && (
+              <option value="">No time blocks yet</option>
+            )}
+            {choices.map((b) => (
+              <option key={b.id} value={b.id}>
+                {blockLabel(b)}
+              </option>
+            ))}
+          </select>
+          <small className="field-hint">
+            It shows on each day the block happens, ticked afresh each time.
+          </small>
+        </label>
       )}
 
       {kind === 'goal' && (

@@ -35,6 +35,12 @@ export function dayKey(date: Date): string {
   return toLocalInputValue(date).slice(0, 10)
 }
 
+/** Midnight local time on a day written as 2026-12-21. */
+export function fromDayKey(key: string): Date {
+  const [y, m, d] = key.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
 /** Formats a date as the value a `datetime-local` input expects. */
 export function toLocalInputValue(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')

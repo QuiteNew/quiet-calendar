@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import {
   doneOn,
   firstDayFor,
+  blockOn,
   isActiveOn,
   isDone,
   toggleGoalItem,
@@ -105,4 +106,27 @@ test('a goal item is done from the day it was ticked on', () => {
   assert.equal(isDone(ticked, [], item, '2026-12-30'), true)
   const unticked = toggleGoalItem(ticked, 'book', '2026-12-20')
   assert.equal(unticked.items[0].doneOn, undefined)
+})
+
+test('a list for a time block shows on the days the block starts', () => {
+  // Tuesdays and Thursdays 22:00 to 23:30, from Tuesday 15 December.
+  const gym = {
+    id: 'gym',
+    title: 'Gym',
+    start: new Date(2026, 11, 15, 22).toISOString(),
+    end: new Date(2026, 11, 15, 23, 30).toISOString(),
+    days: [1, 3] as (1 | 3)[],
+  }
+  const kit = {
+    id: 'kit',
+    title: 'Gym kit',
+    kind: 'block' as const,
+    block: 'gym',
+    items: [],
+  }
+  assert.equal(isActiveOn(kit, '2026-12-17', [gym]), true)
+  assert.equal(isActiveOn(kit, '2026-12-18', [gym]), false)
+  assert.equal(blockOn(kit, '2026-12-22', [gym])?.start.getHours(), 22)
+  // With its block deleted, the list still shows so it can be dealt with.
+  assert.equal(isActiveOn(kit, '2026-12-18', []), true)
 })

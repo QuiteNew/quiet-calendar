@@ -20,7 +20,10 @@ import type {
 type ReminderFields = Omit<Reminder, 'id' | 'updatedAt'>
 type BlockFields = Omit<TimeBlock, 'id' | 'updatedAt'>
 /** What the checklist sheet sets: its name, and for a period its days. */
-export type ChecklistFields = Pick<Checklist, 'title' | 'kind' | 'from' | 'to'>
+export type ChecklistFields = Pick<
+  Checklist,
+  'title' | 'kind' | 'from' | 'to' | 'block'
+>
 type Entry = Reminder | TimeBlock
 
 /**

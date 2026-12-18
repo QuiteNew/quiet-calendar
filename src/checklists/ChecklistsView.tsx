@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
-import type { Checklist, DayChecks } from '../calendar/types'
-import { isDone, itemsOn, listsOn } from './checklist'
+import { formatTime, fromDayKey } from '../calendar/dates'
+import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
+import { blockOn, isDone, itemsOn, listsOn } from './checklist'
 
 interface Props {
   /** The day shown, as a local date (2026-12-18). */
@@ -10,6 +11,8 @@ interface Props {
   today: string
   checklists: Checklist[]
   checks: DayChecks[]
+  /** Time blocks, for the lists that go with one. */
+  blocks: TimeBlock[]
   onAdd: (list: string, title: string) => void
   onRemove: (list: string, item: string) => void
   onToggle: (list: string, item: string) => void
@@ -17,10 +20,7 @@ interface Props {
   onEdit: (list: Checklist) => void
 }
 
-const date = (key: string) => {
-  const [y, m, d] = key.split('-').map(Number)
-  return new Date(y, m - 1, d)
-}
+const date = fromDayKey
 const short = (key: string) =>
   date(key).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
 /** How many days from `a` to `b`, both included. */
@@ -29,9 +29,24 @@ const daysFrom = (a: string, b: string) =>
 
 /**
  * Where the day shown is in a list's time: "Dec 1 – Dec 31, day 18 of 31"
- * for a period, "Due Dec 31, 13 days left" for a goal.
+ * for a period, "Due Dec 31, 13 days left" for a goal, and the block's
+ * times for a list that goes with a time block.
  */
-function timeLine(list: Checklist, day: string): string | null {
+function timeLine(
+  list: Checklist,
+  day: string,
+  blocks: TimeBlock[],
+): string | null {
+  if (list.kind === 'block') {
+    const block = blocks.find((b) => b.id === list.block)
+    const time = blockOn(list, day, blocks)
+    if (!block) return 'Its time block was deleted'
+    if (!time) return null
+    const times = `${formatTime(time.start)} – ${formatTime(time.end)}`
+    return block.title === list.title
+      ? times
+      : `With “${block.title}”, ${times}`
+  }
   if (list.kind === 'period') {
     return `${short(list.from!)} – ${short(list.to!)}, day ${daysFrom(list.from!, day)} of ${daysFrom(list.from!, list.to!)}`
   }
@@ -50,6 +65,7 @@ function ChecklistCard({
   day,
   today,
   checks,
+  blocks,
   onAdd,
   onRemove,
   onToggle,
@@ -61,7 +77,7 @@ function ChecklistCard({
   const ahead = day > today
   const count = items.filter(done).length
   const meta = [
-    timeLine(list, day),
+    timeLine(list, day, blocks),
     items.length > 0 &&
       (ahead && list.kind !== 'goal'
         ? 'Not yet'
@@ -103,7 +119,9 @@ function ChecklistCard({
             : `${
                 list.kind === 'period'
                   ? 'Add what you want to do on each day of this period.'
-                  : 'Add what you want to do every day.'
+                  : list.kind === 'block'
+                    ? 'Add what you want to do each time this block happens.'
+                    : 'Add what you want to do every day.'
               } Each day starts with everything unticked, and what you tick is kept for that day.`}
         </p>
       ) : (
@@ -155,7 +173,7 @@ function ChecklistCard({
 export function ChecklistsView({ checklists, ...rest }: Props) {
   return (
     <div className="checklists">
-      {listsOn(checklists, rest.day).map((list) => (
+      {listsOn(checklists, rest.day, rest.blocks).map((list) => (
         <ChecklistCard key={list.id} list={list} {...rest} />
       ))}
     </div>

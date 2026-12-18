@@ -60,15 +60,18 @@ export interface ChecklistItem {
  * A list of things to tick off. One kept forever is ticked every day, each
  * item from the day it was added; one for a period only on the days from
  * `from` to `to`. A goal's items are each ticked once, by its deadline `to`.
+ * One for a time block is ticked on each day the block happens.
  */
 export interface Checklist {
   id: string
   title: string
-  kind: 'forever' | 'period' | 'goal'
+  kind: 'forever' | 'period' | 'goal' | 'block'
   /** The first day of a period or goal, as a local date (2026-12-18). */
   from?: string
   /** The last day of a period, or a goal's deadline, included. */
   to?: string
+  /** For a list that goes with a time block, the block's id. */
+  block?: string
   items: ChecklistItem[]
   /** When this was last changed, in ms. The newer change wins when syncing. */
   updatedAt?: number
