@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
-import { formatTime, fromDayKey } from '../calendar/dates'
+import { dayKey, formatTime, fromDayKey, inWeekOrder } from '../calendar/dates'
+import { isRepeating } from '../calendar/recurrence'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { saveFile, wasCancelled } from '../saveFile'
 import { useSlideDirection, useSwipe } from '../useSwipe'
@@ -72,6 +73,74 @@ function timeLine(
     }`
   }
   return null
+}
+
+/**
+ * When a list runs, for one that doesn't on the day shown: "Starts Jan 4,
+ * runs to Jan 20", "Ended Dec 10", or the days of its time block.
+ */
+function whenItRuns(list: Checklist, day: string, blocks: TimeBlock[]): string {
+  if (list.kind === 'block') {
+    const block = blocks.find((b) => b.id === list.block)
+    if (!block) return 'Its time block was deleted'
+    const on = isRepeating(block)
+      ? inWeekOrder(block.days!)
+          .map((d) =>
+            new Date(2024, 0, 1 + d).toLocaleDateString(undefined, {
+              weekday: 'short',
+            }),
+          )
+          .join(', ')
+      : short(dayKey(new Date(block.start)))
+    return `With “${block.title}” on ${on}`
+  }
+  if (list.from && day < list.from) {
+    return `Starts ${short(list.from)}, ${list.kind === 'goal' ? 'due' : 'runs to'} ${short(list.to!)}`
+  }
+  return list.kind === 'goal'
+    ? `Was due ${short(list.to!)}`
+    : `Ended ${short(list.to!)}`
+}
+
+/**
+ * The lists that don't run on the day shown, folded away under the others,
+ * so one that starts later or has ended can still be found and changed.
+ */
+function NotOnThisDay({
+  checklists,
+  day,
+  blocks,
+  onEdit,
+}: {
+  checklists: Checklist[]
+  day: string
+  blocks: TimeBlock[]
+  onEdit: (list: Checklist) => void
+}) {
+  const shown = new Set(listsOn(checklists, day, blocks).map((x) => x.id))
+  const others = checklists.filter((x) => !shown.has(x.id))
+  if (others.length === 0) return null
+  return (
+    <details className="earlier not-on-day">
+      <summary>Not on this day ({others.length})</summary>
+      <ul className="agenda">
+        {others.map((list) => (
+          <li key={list.id}>
+            <button
+              className="agenda-row checklist-summary"
+              onClick={() => onEdit(list)}
+            >
+              <span className="check-title">{list.title}</span>
+              <span className="checklist-summary-count">
+                {whenItRuns(list, day, blocks)}
+              </span>
+              <Icon name="edit" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
 }
 
 /** One checklist on the day shown, with a field to add to it. */
@@ -266,9 +335,17 @@ export function ChecklistsView({
       ) : mode === 'missed' ? (
         <ChecklistMissed checklists={checklists} onTick={onTick} {...rest} />
       ) : (
-        listsOn(checklists, rest.day, rest.blocks).map((list) => (
-          <ChecklistCard key={list.id} list={list} {...rest} />
-        ))
+        <>
+          {listsOn(checklists, rest.day, rest.blocks).map((list) => (
+            <ChecklistCard key={list.id} list={list} {...rest} />
+          ))}
+          <NotOnThisDay
+            checklists={checklists}
+            day={rest.day}
+            blocks={rest.blocks}
+            onEdit={rest.onEdit}
+          />
+        </>
       )}
       {sheets.length > 0 && (
         <div className="checklists-export">

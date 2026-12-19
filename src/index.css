@@ -1652,6 +1652,15 @@ input::placeholder {
   margin-bottom: 0;
 }
 
+/* Lists not running on the day shown, folded under the others. */
+.not-on-day {
+  margin-bottom: 1rem;
+}
+
+.not-on-day .agenda {
+  margin-top: 0.5rem;
+}
+
 /* Day or Statistics, above the lists. */
 .checklists-mode {
   margin: 0 0 1rem;
