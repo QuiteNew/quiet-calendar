@@ -95,8 +95,9 @@ test('checklists and their ticks come back from a backup', () => {
   const result = importBackup(data(), backup, 99)
   assert.deepEqual(result.data.checklists, [{ ...list, updatedAt: 99 }])
   assert.deepEqual(result.data.checks, [{ ...ticks, updatedAt: 99 }])
-  // The checklist counts as an entry, a day's ticks don't.
-  assert.equal(result.added, 1)
+  // The checklist is counted as one, a day's ticks aren't counted.
+  assert.equal(result.addedLists, 1)
+  assert.equal(result.added, 0)
 })
 
 test('a backup from before checklists still imports', () => {

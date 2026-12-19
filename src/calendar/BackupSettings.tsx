@@ -4,7 +4,18 @@ import { backupFileName, importBackup, makeBackup, parseBackup } from './backup'
 import { makeIcs } from './ics'
 import type { CalendarData } from './types'
 
-const plural = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`
+const entries = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`
+const lists = (n: number) => `${n} ${n === 1 ? 'checklist' : 'checklists'}`
+
+/** "3 entries and 1 checklist", leaving out what is none. */
+function counted(entryCount: number, listCount: number): string {
+  return [
+    entryCount > 0 && entries(entryCount),
+    listCount > 0 && lists(listCount),
+  ]
+    .filter(Boolean)
+    .join(' and ')
+}
 
 /** Export the calendar to a file and import it back. */
 export function BackupSettings({
@@ -48,14 +59,15 @@ export function BackupSettings({
     if (typeof backup === 'string') return setError(backup)
     const result = importBackup(data, backup)
     updateAll(() => result.data)
-    const done = [
-      result.added > 0 && `added ${plural(result.added)}`,
-      result.updated > 0 && `updated ${plural(result.updated)}`,
-    ].filter(Boolean)
+    const added = counted(result.added, result.addedLists)
+    const updated = counted(result.updated, result.updatedLists)
+    const done = [added && `added ${added}`, updated && `updated ${updated}`]
+      .filter(Boolean)
+      .join(', ')
     setMessage(
-      done.length === 0
-        ? 'Everything in this backup is already in your calendar.'
-        : `Done: ${done.join(' and ')}.`,
+      done
+        ? `Done: ${done}.`
+        : 'Everything in this backup is already in your calendar.',
     )
   }
 

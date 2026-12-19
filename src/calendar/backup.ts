@@ -136,36 +136,51 @@ export function importBackup(
   data: CalendarData,
   backup: Backup,
   now = Date.now(),
-): { data: CalendarData; added: number; updated: number } {
+): {
+  data: CalendarData
+  /** Reminders and time blocks added or replaced. */
+  added: number
+  updated: number
+  /** Checklists added or replaced. */
+  addedLists: number
+  updatedLists: number
+} {
   let { reminders, blocks, checklists, checks, unsynced, deleted } = data
-  let added = 0
-  let updated = 0
+  const counts = {
+    entry: { added: 0, updated: 0 },
+    list: { added: 0, updated: 0 },
+    // A day's ticks aren't counted on their own.
+    ticks: { added: 0, updated: 0 },
+  }
 
   function bring<T extends { id: string; updatedAt?: number }>(
     list: T[],
     entry: T,
-    // A day's ticks aren't an entry of their own to count.
-    count = true,
+    kind: keyof typeof counts,
   ): T[] {
     const local = list.find((x) => x.id === entry.id)
     if (local && (local.updatedAt ?? 0) >= (entry.updatedAt ?? 0)) return list
     if (!unsynced.includes(entry.id)) unsynced = [...unsynced, entry.id]
     deleted = deleted.filter((x) => x.id !== entry.id)
     if (local) {
-      if (count) updated++
+      counts[kind].updated++
       return list.map((x) => (x.id === entry.id ? entry : x))
     }
-    if (count) added++
+    counts[kind].added++
     return [...list, { ...entry, updatedAt: now }]
   }
 
-  for (const r of backup.reminders) reminders = bring(reminders, r)
-  for (const b of backup.blocks) blocks = bring(blocks, b)
-  for (const c of backup.checklists ?? []) checklists = bring(checklists, c)
-  for (const c of backup.checks ?? []) checks = bring(checks, c, false)
+  for (const r of backup.reminders) reminders = bring(reminders, r, 'entry')
+  for (const b of backup.blocks) blocks = bring(blocks, b, 'entry')
+  for (const c of backup.checklists ?? []) {
+    checklists = bring(checklists, c, 'list')
+  }
+  for (const c of backup.checks ?? []) checks = bring(checks, c, 'ticks')
   return {
     data: { ...data, reminders, blocks, checklists, checks, unsynced, deleted },
-    added,
-    updated,
+    added: counts.entry.added,
+    updated: counts.entry.updated,
+    addedLists: counts.list.added,
+    updatedLists: counts.list.updated,
   }
 }
