@@ -503,9 +503,16 @@ function App() {
             onAdd={(list, title) =>
               calendar.addChecklistItem(list, title, dayKey(checkDay))
             }
-            onRemove={(list, item) =>
-              calendar.removeChecklistItem(list, item, dayKey(checkDay))
-            }
+            onRemove={(listId, itemId) => {
+              const list = calendar.checklists.find((x) => x.id === listId)
+              const at = list?.items.findIndex((x) => x.id === itemId) ?? -1
+              if (!list || at < 0) return
+              const item = list.items[at]
+              calendar.removeChecklistItem(listId, itemId, dayKey(checkDay))
+              offerRestore(`Removed “${item.title}”`, item.id, () =>
+                calendar.restoreChecklistItem(listId, item, at),
+              )
+            }}
             onToggle={(list, item) =>
               calendar.toggleCheck(list, dayKey(checkDay), item)
             }

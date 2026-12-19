@@ -95,7 +95,8 @@ want to do each day, and every day starts with all of it unticked. What you
 tick is kept for that day, the arrows in the header or the left and right keys
 move to other days, past days can still be ticked, and days to come can be
 looked at but not ticked yet. Removing an item takes it off from the day shown
-on, while earlier days keep it and whether it was done.
+on, while earlier days keep it and whether it was done. A removed item can be
+put back from the undo bar for a few seconds.
 
 New checklist in the header adds more lists: ones kept forever like Every day,
 or ones running between two dates, such as "Exam weeks" from Dec 14 to Dec 31.

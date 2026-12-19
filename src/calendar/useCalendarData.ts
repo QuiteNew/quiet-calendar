@@ -12,6 +12,7 @@ import { loadData, saveData } from './storage'
 import type {
   CalendarData,
   Checklist,
+  ChecklistItem,
   EntryKind,
   Reminder,
   TimeBlock,
@@ -232,6 +233,30 @@ export function useCalendarData() {
         checklists: d.checklists.map((x) =>
           x.id === list
             ? { ...removeItem(x, item, day), updatedAt: Date.now() }
+            : x,
+        ),
+        unsynced: markUnsynced(d, list),
+      })),
+    /**
+     * Puts an item back on a checklist as it was before it was removed,
+     * leaving whatever else changed on the list since then.
+     */
+    restoreChecklistItem: (list: string, item: ChecklistItem, at: number) =>
+      setData((d) => ({
+        ...d,
+        checklists: d.checklists.map((x) =>
+          x.id === list
+            ? {
+                ...x,
+                items: [
+                  ...x.items.slice(0, at),
+                  item,
+                  ...x.items.slice(at),
+                ].filter(
+                  (y, i, all) => all.findIndex((z) => z.id === y.id) === i,
+                ),
+                updatedAt: Date.now(),
+              }
             : x,
         ),
         unsynced: markUnsynced(d, list),
