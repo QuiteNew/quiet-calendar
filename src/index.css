@@ -1688,9 +1688,14 @@ input::placeholder {
 
 /* One square a day: filled when done, an outline when missed, a dot when
    the item wasn't on the list, so the shapes differ as well as the colours. */
+.stats-span {
+  width: fit-content;
+  margin: 0 0 1rem;
+}
+
+/* The columns are set inline: one per day, at most 30 to a row. */
 .stats-strip {
   display: grid;
-  grid-template-columns: repeat(30, minmax(0, 0.75rem));
   gap: 2px;
   margin-top: 0.45rem;
 }

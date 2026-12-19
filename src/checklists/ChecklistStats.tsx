@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { fromDayKey } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { EVERY_DAY } from './checklist'
@@ -10,7 +11,9 @@ interface Props {
   today: string
 }
 
-const SPAN = 30
+/** The periods the statistics can cover, in days. */
+const SPANS = [7, 30, 90] as const
+type Span = (typeof SPANS)[number]
 
 const LABELS: Record<Exclude<DayResult, null>, string> = {
   done: 'done',
@@ -28,9 +31,10 @@ const longDate = (day: string) =>
 /** How a list that is ticked each day went, item by item. */
 function DailyStats({
   list,
+  span,
   ...rest
-}: Omit<Props, 'checklists'> & { list: Checklist }) {
-  const stats = listStats(list, rest.checks, rest.blocks, rest.today, SPAN)
+}: Omit<Props, 'checklists'> & { list: Checklist; span: Span }) {
+  const stats = listStats(list, rest.checks, rest.blocks, rest.today, span)
   const done = stats.reduce((n, x) => n + x.done, 0)
   const counted = stats.reduce((n, x) => n + x.counted, 0)
   return (
@@ -39,7 +43,7 @@ function DailyStats({
       <p className="checklist-meta">
         {counted === 0
           ? 'Nothing to count yet'
-          : `${Math.round((done / counted) * 100)}% done in the last ${SPAN} days`}
+          : `${Math.round((done / counted) * 100)}% done in the last ${span} days`}
       </p>
       <ul className="stats-items">
         {stats.map((s) => (
@@ -51,9 +55,15 @@ function DailyStats({
                 {s.counted > 0 && `, ${s.done} of ${s.counted} days`}
               </span>
             </div>
-            {/* The last 30 days, oldest first. The numbers beside it say the
-                same for screen readers. */}
-            <div className="stats-strip" aria-hidden>
+            {/* The days of the period, oldest first, at most 30 to a row.
+                The numbers beside it say the same for screen readers. */}
+            <div
+              className="stats-strip"
+              aria-hidden
+              style={{
+                gridTemplateColumns: `repeat(${Math.min(span, 30)}, minmax(0, 0.75rem))`,
+              }}
+            >
               {s.days.map(({ day, result }) => (
                 <span
                   key={day}
@@ -102,9 +112,11 @@ function GoalStats({ list, today }: { list: Checklist; today: string }) {
 
 /**
  * Every checklist with something on it: for lists ticked each day, each
- * item's streak, best run and last 30 days; for goals, each step.
+ * item's streak, best run and how the last 7, 30 or 90 days went; for goals,
+ * each step.
  */
 export function ChecklistStats({ checklists, ...rest }: Props) {
+  const [span, setSpan] = useState<Span>(30)
   const lists = [
     ...checklists.filter((x) => x.id === EVERY_DAY),
     ...checklists.filter((x) => x.id !== EVERY_DAY),
@@ -118,11 +130,25 @@ export function ChecklistStats({ checklists, ...rest }: Props) {
   }
   return (
     <>
+      <fieldset className="segmented stats-span">
+        <legend className="visually-hidden">Period</legend>
+        {SPANS.map((days) => (
+          <label key={days}>
+            <input
+              type="radio"
+              name="stats-span"
+              checked={span === days}
+              onChange={() => setSpan(days)}
+            />
+            {days} days
+          </label>
+        ))}
+      </fieldset>
       {lists.map((list) =>
         list.kind === 'goal' ? (
           <GoalStats key={list.id} list={list} today={rest.today} />
         ) : (
-          <DailyStats key={list.id} list={list} {...rest} />
+          <DailyStats key={list.id} list={list} span={span} {...rest} />
         ),
       )}
     </>
