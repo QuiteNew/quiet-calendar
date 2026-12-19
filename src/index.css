@@ -1618,6 +1618,32 @@ input::placeholder {
   color: var(--muted);
 }
 
+/* A checklist's items in its sheet, to rename and reorder. */
+.sheet-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet-items li {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.sheet-items input {
+  flex: 1;
+  min-width: 0;
+}
+
+.check-remove:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 /* Day or Statistics, above the lists. */
 .checklists-mode {
   margin: 0 0 1rem;

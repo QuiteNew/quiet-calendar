@@ -79,10 +79,31 @@ export function ChecklistForm({
   const [remindAt, setRemindAt] = useState(editing?.remindAt ?? '')
   const [error, setError] = useState('')
   // Goals are ticked once, so only lists ticked each day get a reminder.
-  const save = (fields: Omit<ChecklistFields, 'remindAt'>) =>
+  // The items still on the list, to rename or put in another order.
+  const [items, setItems] = useState(
+    () => editing?.items.filter((x) => !x.until) ?? [],
+  )
+  const rename = (id: string, title: string) =>
+    setItems((all) => all.map((x) => (x.id === id ? { ...x, title } : x)))
+  const move = (i: number, by: -1 | 1) =>
+    setItems((all) => {
+      const next = [...all]
+      ;[next[i], next[i + by]] = [next[i + by], next[i]]
+      return next
+    })
+  const save = (fields: Omit<ChecklistFields, 'remindAt' | 'items'>) =>
     onSave({
       ...fields,
       remindAt: kind !== 'goal' && remindAt ? remindAt : undefined,
+      items: {
+        order: items.map((x) => x.id),
+        // An emptied name keeps the old one.
+        titles: Object.fromEntries(
+          items
+            .filter((x) => x.title.trim())
+            .map((x) => [x.id, x.title.trim()]),
+        ),
+      },
     })
   // Every day is always there, so it can be renamed but not ended or deleted.
   const fixed = editing?.id === EVERY_DAY
@@ -205,6 +226,41 @@ export function ChecklistForm({
             />
           </label>
         </div>
+      )}
+
+      {items.length > 0 && (
+        <fieldset className="field">
+          <legend>Items</legend>
+          <ul className="sheet-items">
+            {items.map((item, i) => (
+              <li key={item.id}>
+                <input
+                  value={item.title}
+                  onChange={(e) => rename(item.id, e.target.value)}
+                  aria-label={`Name of item ${i + 1}`}
+                />
+                <button
+                  type="button"
+                  className="icon-button check-remove"
+                  aria-label={`Move “${item.title}” up`}
+                  disabled={i === 0}
+                  onClick={() => move(i, -1)}
+                >
+                  <Icon name="up" />
+                </button>
+                <button
+                  type="button"
+                  className="icon-button check-remove"
+                  aria-label={`Move “${item.title}” down`}
+                  disabled={i === items.length - 1}
+                  onClick={() => move(i, 1)}
+                >
+                  <Icon name="down" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
       )}
 
       {kind !== 'goal' && (

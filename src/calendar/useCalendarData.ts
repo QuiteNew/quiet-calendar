@@ -24,7 +24,13 @@ type BlockFields = Omit<TimeBlock, 'id' | 'updatedAt'>
 export type ChecklistFields = Pick<
   Checklist,
   'title' | 'kind' | 'from' | 'to' | 'block' | 'remindAt'
->
+> & {
+  /**
+   * Items renamed or put in a new order in the sheet: their ids in the new
+   * order and their new names. Items not named here keep their place after.
+   */
+  items?: { order: string[]; titles: Record<string, string> }
+}
 type Entry = Reminder | TimeBlock
 
 /**
@@ -192,12 +198,20 @@ export function useCalendarData() {
           (id === EVERY_DAY ? emptyEveryDay() : null)
         if (!list) return d
         const start = list.from
-        const items = list.items.map((x) =>
-          start && fields.from && x.since <= start
-            ? { ...x, since: fields.from }
-            : x,
-        )
-        const changed = { ...list, ...fields, items, updatedAt: Date.now() }
+        const { items: edits, ...rest } = fields
+        const place = (x: ChecklistItem) => {
+          const at = edits?.order.indexOf(x.id) ?? -1
+          return at < 0 ? Infinity : at
+        }
+        const items = [...list.items]
+          .sort((a, b) => place(a) - place(b))
+          .map((x) => ({ ...x, title: edits?.titles[x.id] ?? x.title }))
+          .map((x) =>
+            start && rest.from && x.since <= start
+              ? { ...x, since: rest.from }
+              : x,
+          )
+        const changed = { ...list, ...rest, items, updatedAt: Date.now() }
         return {
           ...d,
           checklists: [...d.checklists.filter((x) => x.id !== id), changed],
