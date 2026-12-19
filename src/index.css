@@ -1803,17 +1803,20 @@ input::placeholder {
  */
 .week,
 .week-body,
-.month {
+.month,
+.checklists {
   touch-action: pan-y pinch-zoom;
 }
 
 .week[data-slide='next'] :is(.day-name, .day-column),
-.month[data-slide='next'] .month-row:not(.month-weekdays) {
+.month[data-slide='next'] .month-row:not(.month-weekdays),
+.checklists[data-slide='next'] > .checklist {
   animation: slide-from-right var(--slow) var(--ease);
 }
 
 .week[data-slide='prev'] :is(.day-name, .day-column),
-.month[data-slide='prev'] .month-row:not(.month-weekdays) {
+.month[data-slide='prev'] .month-row:not(.month-weekdays),
+.checklists[data-slide='prev'] > .checklist {
   animation: slide-from-left var(--slow) var(--ease);
 }
 

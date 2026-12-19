@@ -3,6 +3,7 @@ import { Icon } from '../Icon'
 import { formatTime, fromDayKey } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { saveFile, wasCancelled } from '../saveFile'
+import { useSlideDirection, useSwipe } from '../useSwipe'
 import { blockOn, isDone, itemsOn, listsOn } from './checklist'
 import { ChecklistMissed } from './ChecklistMissed'
 import { ChecklistStats } from './ChecklistStats'
@@ -23,6 +24,8 @@ interface Props {
   onToggle: (list: string, item: string) => void
   /** Opens the checklist's sheet, to rename, change or delete it. */
   onEdit: (list: Checklist) => void
+  /** Moves to the next day (1) or the one before (-1), from a swipe. */
+  onStep: (by: 1 | -1) => void
   /** Ticks an item on a given day, from the Missed view. */
   onTick: (list: string, day: string, item: string) => void
   /** One day's lists, what was missed lately, or how they have gone. */
@@ -82,7 +85,7 @@ function ChecklistCard({
   onRemove,
   onToggle,
   onEdit,
-}: Omit<Props, 'checklists' | 'mode' | 'onMode' | 'onTick'> & {
+}: Omit<Props, 'checklists' | 'mode' | 'onMode' | 'onTick' | 'onStep'> & {
   list: Checklist
 }) {
   const [title, setTitle] = useState('')
@@ -194,8 +197,13 @@ export function ChecklistsView({
   mode,
   onMode,
   onTick,
+  onStep,
   ...rest
 }: Props) {
+  // In Day, a swipe to the side moves a day, and the lists slide in from
+  // the side the day came from.
+  const swipe = useSwipe(onStep)
+  const slide = useSlideDirection(fromDayKey(rest.day).getTime())
   const [error, setError] = useState('')
   const sheets = checklistSheets(
     checklists,
@@ -218,7 +226,10 @@ export function ChecklistsView({
   }
 
   return (
-    <div className="checklists">
+    <div
+      className="checklists"
+      {...(mode === 'day' && { ...swipe, 'data-slide': slide })}
+    >
       <fieldset className="segmented checklists-mode">
         <legend className="visually-hidden">Show</legend>
         <label>

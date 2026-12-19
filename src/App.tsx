@@ -518,6 +518,7 @@ function App() {
             }
             onEdit={(list) => setChecklistSheet({ editing: list })}
             onTick={calendar.toggleCheck}
+            onStep={step}
             mode={checklistMode}
             onMode={setChecklistMode}
           />
