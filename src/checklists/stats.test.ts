@@ -5,6 +5,7 @@ import {
   listStats,
   missedDays,
   overdueGoals,
+  shareBefore,
   weekdayShares,
 } from './stats.ts'
 
@@ -127,4 +128,15 @@ test("a day's share counts every daily list, and today only once done", () => {
     dayShare([list, morning], checks, [], '2026-12-18', '2026-12-18'),
     { done: 0, counted: 0 },
   )
+})
+
+test('the period before counts the days just before the last span', () => {
+  // Read is on from Dec 10. With 3 days up to Dec 18, the 3 before are
+  // Dec 13 to 15, and two of them were ticked.
+  const checks = ticked(13, 15, 17)
+  assert.equal(shareBefore(list, checks, [], '2026-12-18', 3), 2 / 3)
+  // With 7 days, the 7 before are Dec 5 to 11: only Dec 10 and 11 had Read
+  // on the list, and neither was ticked.
+  assert.equal(shareBefore(list, checks, [], '2026-12-18', 7), 0)
+  assert.equal(shareBefore(list, [], [], '2026-12-12', 7), null)
 })

@@ -4,6 +4,7 @@ import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { EVERY_DAY } from './checklist'
 import {
   listStats,
+  shareBefore,
   weekdayShares,
   type DayResult,
   type WeekdayShare,
@@ -91,13 +92,22 @@ function DailyStats({
   const stats = listStats(list, rest.checks, rest.blocks, rest.today, span)
   const done = stats.reduce((n, x) => n + x.done, 0)
   const counted = stats.reduce((n, x) => n + x.counted, 0)
+  const now = Math.round((done / counted) * 100)
+  const share = shareBefore(list, rest.checks, rest.blocks, rest.today, span)
+  const before = share === null ? null : Math.round(share * 100)
   return (
     <section className="card checklist" aria-label={list.title}>
       <h2>{list.title}</h2>
       <p className="checklist-meta">
         {counted === 0
           ? 'Nothing to count yet'
-          : `${Math.round((done / counted) * 100)}% done in the last ${span} days`}
+          : `${now}% done in the last ${span} days${
+              before === null
+                ? ''
+                : before === now
+                  ? `, the same as the ${span} days before`
+                  : `, ${before < now ? 'up' : 'down'} from ${before}% the ${span} days before`
+            }`}
       </p>
       <WeekdayBars
         shares={weekdayShares(list, rest.checks, rest.blocks, rest.today, span)}
