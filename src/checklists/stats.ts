@@ -162,3 +162,27 @@ export function weekdayShares(
   }
   return shares
 }
+
+/**
+ * How `day` went over every list ticked each day: items done, and items that
+ * counted, which on today leaves out what is still open.
+ */
+export function dayShare(
+  lists: Checklist[],
+  checks: DayChecks[],
+  blocks: TimeBlock[],
+  day: string,
+  today: string,
+): { done: number; counted: number } {
+  let done = 0
+  let counted = 0
+  for (const list of lists) {
+    if (list.kind === 'goal') continue
+    for (const item of list.items) {
+      const result = resultOn(list, checks, blocks, item, day, today)
+      if (result === 'done') done++
+      if (result === 'done' || result === 'missed') counted++
+    }
+  }
+  return { done, counted }
+}

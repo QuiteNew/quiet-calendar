@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { listStats, missedDays, overdueGoals, weekdayShares } from './stats.ts'
+import {
+  dayShare,
+  listStats,
+  missedDays,
+  overdueGoals,
+  weekdayShares,
+} from './stats.ts'
 
 const list = {
   id: 'every-day',
@@ -101,5 +107,24 @@ test('weekday shares count each weekday of the period on its own', () => {
       [0, 0],
       [0, 0],
     ],
+  )
+})
+
+test("a day's share counts every daily list, and today only once done", () => {
+  const morning = {
+    id: 'm',
+    title: 'Morning',
+    kind: 'forever' as const,
+    items: [{ id: 'tea', title: 'Tea', since: '2026-12-10' }],
+  }
+  const checks = ticked(17)
+  assert.deepEqual(
+    dayShare([list, morning], checks, [], '2026-12-17', '2026-12-18'),
+    { done: 1, counted: 2 },
+  )
+  // Today nothing is done yet, so nothing counts.
+  assert.deepEqual(
+    dayShare([list, morning], checks, [], '2026-12-18', '2026-12-18'),
+    { done: 0, counted: 0 },
   )
 })

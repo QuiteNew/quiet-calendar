@@ -7,6 +7,7 @@ import {
   addDays,
   dayKey,
   formatTime,
+  fromDayKey,
   isSameDay,
   startOfDay,
   startOfWeek,
@@ -270,6 +271,9 @@ function App() {
             {view === 'checklists' && checklistMode === 'stats' && (
               <p className="page-sub">How each checklist has gone</p>
             )}
+            {view === 'checklists' && checklistMode === 'month' && (
+              <p className="page-sub">How each day went</p>
+            )}
             {view === 'checklists' && checklistMode === 'missed' && (
               <p className="page-sub">What was left undone this past week</p>
             )}
@@ -528,6 +532,10 @@ function App() {
             onEdit={(list) => setChecklistSheet({ editing: list })}
             onTick={calendar.toggleCheck}
             onStep={step}
+            onPickDay={(day) => {
+              setCheckDay(fromDayKey(day))
+              setChecklistMode('day')
+            }}
             mode={checklistMode}
             onMode={setChecklistMode}
           />

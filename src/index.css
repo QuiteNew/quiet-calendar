@@ -1661,6 +1661,96 @@ input::placeholder {
   margin-top: 0.5rem;
 }
 
+/*
+ * The checklists' month: each day shaded by how much was done, in four steps
+ * of the accent from light to full, and an outline when nothing was.
+ */
+.heat-head {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.heat-head h2 {
+  margin: 0;
+}
+
+.heat-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 3rem));
+  gap: 4px;
+  justify-content: center;
+}
+
+.heat-weekday {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.heat-day {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  font-size: 0.8rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.heat-day.heat-0 {
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+
+.heat-day.heat-1 {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.heat-day.heat-2 {
+  background: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.heat-day.heat-3 {
+  background: color-mix(in srgb, var(--accent) 75%, transparent);
+}
+
+.heat-day.heat-4 {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.heat-day.today {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.heat-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0.9rem 0 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.heat-legend .heat-day {
+  width: 0.9rem;
+}
+
+.heat-legend span:first-child {
+  margin-right: 0.3rem;
+}
+
+.heat-legend span:last-child {
+  margin-left: 0.3rem;
+}
+
 /* Day or Statistics, above the lists. */
 .checklists-mode {
   margin: 0 0 1rem;

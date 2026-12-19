@@ -7,6 +7,7 @@ import { saveFile, wasCancelled } from '../saveFile'
 import { useSlideDirection, useSwipe } from '../useSwipe'
 import { blockOn, isDone, itemsOn, listsOn } from './checklist'
 import { ChecklistMissed } from './ChecklistMissed'
+import { ChecklistMonth } from './ChecklistMonth'
 import { ChecklistStats } from './ChecklistStats'
 import { checklistFileName, checklistSheets } from './export'
 import { makeXlsx } from './xlsx'
@@ -27,6 +28,8 @@ interface Props {
   onEdit: (list: Checklist) => void
   /** Moves to the next day (1) or the one before (-1), from a swipe. */
   onStep: (by: 1 | -1) => void
+  /** Opens a day in Day, from the Month view. */
+  onPickDay: (day: string) => void
   /** Ticks an item on a given day, from the Missed view. */
   onTick: (list: string, day: string, item: string) => void
   /** One day's lists, what was missed lately, or how they have gone. */
@@ -34,7 +37,7 @@ interface Props {
   onMode: (mode: ChecklistMode) => void
 }
 
-export type ChecklistMode = 'day' | 'missed' | 'stats'
+export type ChecklistMode = 'day' | 'month' | 'missed' | 'stats'
 
 const date = fromDayKey
 const short = (key: string) =>
@@ -154,7 +157,10 @@ function ChecklistCard({
   onRemove,
   onToggle,
   onEdit,
-}: Omit<Props, 'checklists' | 'mode' | 'onMode' | 'onTick' | 'onStep'> & {
+}: Omit<
+  Props,
+  'checklists' | 'mode' | 'onMode' | 'onTick' | 'onStep' | 'onPickDay'
+> & {
   list: Checklist
 }) {
   const [title, setTitle] = useState('')
@@ -267,6 +273,7 @@ export function ChecklistsView({
   onMode,
   onTick,
   onStep,
+  onPickDay,
   ...rest
 }: Props) {
   // In Day, a swipe to the side moves a day, and the lists slide in from
@@ -314,6 +321,15 @@ export function ChecklistsView({
           <input
             type="radio"
             name="checklists-mode"
+            checked={mode === 'month'}
+            onChange={() => onMode('month')}
+          />
+          Month
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="checklists-mode"
             checked={mode === 'missed'}
             onChange={() => onMode('missed')}
           />
@@ -332,6 +348,15 @@ export function ChecklistsView({
 
       {mode === 'stats' ? (
         <ChecklistStats checklists={checklists} {...rest} />
+      ) : mode === 'month' ? (
+        <ChecklistMonth
+          checklists={checklists}
+          checks={rest.checks}
+          blocks={rest.blocks}
+          today={rest.today}
+          day={rest.day}
+          onPickDay={onPickDay}
+        />
       ) : mode === 'missed' ? (
         <ChecklistMissed checklists={checklists} onTick={onTick} {...rest} />
       ) : (
