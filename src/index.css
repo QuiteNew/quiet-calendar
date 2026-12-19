@@ -1708,20 +1708,40 @@ input::placeholder {
 }
 
 .heat-day.heat-1 {
-  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .heat-day.heat-2 {
-  background: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 .heat-day.heat-3 {
-  background: color-mix(in srgb, var(--accent) 75%, transparent);
+  background: color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
 .heat-day.heat-4 {
-  color: var(--on-accent);
   background: var(--accent);
+}
+
+/* The full shade takes the ink made for the accent; the others the text's. */
+.heat-day.heat-4 {
+  color: var(--on-accent);
+}
+
+/*
+ * On the dark background the steps below full stay lighter, so the light
+ * numbers on them keep enough contrast.
+ */
+[data-theme='dark'] .heat-day.heat-1 {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+[data-theme='dark'] .heat-day.heat-2 {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+[data-theme='dark'] .heat-day.heat-3 {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .heat-day.today {
