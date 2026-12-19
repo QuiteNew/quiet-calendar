@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { listStats, missedDays, overdueGoals } from './stats.ts'
+import { listStats, missedDays, overdueGoals, weekdayShares } from './stats.ts'
 
 const list = {
   id: 'every-day',
@@ -83,5 +83,23 @@ test('a goal past its deadline with steps left is overdue', () => {
   assert.deepEqual(
     overdueGoals(lists, '2026-12-18').map((x) => x.id),
     ['2026-12-10'],
+  )
+})
+
+test('weekday shares count each weekday of the period on its own', () => {
+  // The 14th to the 18th: Monday to Friday. Done Monday, Wednesday and
+  // Thursday; Tuesday missed; today, Friday, still open so not counted.
+  const shares = weekdayShares(list, ticked(14, 16, 17), [], '2026-12-18', 5)
+  assert.deepEqual(
+    shares.map((x) => [x.done, x.counted]),
+    [
+      [1, 1],
+      [0, 1],
+      [1, 1],
+      [1, 1],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
   )
 })

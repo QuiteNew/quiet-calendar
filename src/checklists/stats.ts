@@ -1,4 +1,4 @@
-import { addDays, dayKey, fromDayKey } from '../calendar/dates.ts'
+import { addDays, dayKey, fromDayKey, weekdayOf } from '../calendar/dates.ts'
 import type {
   Checklist,
   ChecklistItem,
@@ -126,4 +126,39 @@ export function overdueGoals(lists: Checklist[], today: string): Checklist[] {
       x.to! < today &&
       x.items.some((item) => !item.until && !item.doneOn),
   )
+}
+
+/** How a list went on one weekday over a period: days done of days counted. */
+export interface WeekdayShare {
+  /** Monday = 0 … Sunday = 6, as stored on entries. */
+  weekday: number
+  done: number
+  counted: number
+}
+
+/**
+ * For each weekday, how often the items of a list ticked each day were done
+ * on it over the last `span` days, counting every item on every day.
+ */
+export function weekdayShares(
+  list: Checklist,
+  checks: DayChecks[],
+  blocks: TimeBlock[],
+  today: string,
+  span = 30,
+): WeekdayShare[] {
+  const shares = Array.from({ length: 7 }, (_, weekday) => ({
+    weekday,
+    done: 0,
+    counted: 0,
+  }))
+  for (const stats of listStats(list, checks, blocks, today, span)) {
+    for (const { day, result } of stats.days) {
+      if (result !== 'done' && result !== 'missed') continue
+      const share = shares[weekdayOf(fromDayKey(day))]
+      share.counted++
+      if (result === 'done') share.done++
+    }
+  }
+  return shares
 }

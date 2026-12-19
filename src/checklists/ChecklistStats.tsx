@@ -1,8 +1,13 @@
 import { useState } from 'react'
-import { fromDayKey } from '../calendar/dates'
+import { fromDayKey, weekOrder } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { EVERY_DAY } from './checklist'
-import { listStats, type DayResult } from './stats'
+import {
+  listStats,
+  weekdayShares,
+  type DayResult,
+  type WeekdayShare,
+} from './stats'
 
 interface Props {
   checklists: Checklist[]
@@ -28,6 +33,55 @@ const longDate = (day: string) =>
     month: 'short',
   })
 
+// 1 January 2024 was a Monday, so weekday `d` is the (1 + d)th.
+const weekdayName = (d: number, weekday: 'short' | 'long') =>
+  new Date(2024, 0, 1 + d).toLocaleDateString(undefined, { weekday })
+
+const percent = (s: WeekdayShare) => Math.round((s.done / s.counted) * 100)
+
+/**
+ * How often a list was done on each weekday, as a bar per day with its share
+ * written above it, and the day it is missed most. Left out until at least
+ * two weekdays have something to count.
+ */
+function WeekdayBars({ shares }: { shares: WeekdayShare[] }) {
+  const shown = weekOrder().map((d) => shares[d])
+  const counted = shown.filter((s) => s.counted > 0)
+  if (counted.length < 2) return null
+  const worst = [...counted].sort((a, b) => percent(a) - percent(b))[0]
+  const best = Math.max(...counted.map(percent))
+  return (
+    <div className="weekday-shares">
+      <ul className="weekday-bars">
+        {shown.map((s) => (
+          <li key={s.weekday}>
+            <span className="visually-hidden">
+              {weekdayName(s.weekday, 'long')}:{' '}
+            </span>
+            <span className="weekday-value">
+              {s.counted > 0 ? `${percent(s)}%` : '–'}
+            </span>
+            <span className="weekday-bar" aria-hidden>
+              {s.counted > 0 && (
+                <span style={{ height: `${Math.max(percent(s), 2)}%` }} />
+              )}
+            </span>
+            <span className="weekday-name" aria-hidden>
+              {weekdayName(s.weekday, 'short')}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {percent(worst) < best && (
+        <p className="stats-numbers">
+          Missed most on {weekdayName(worst.weekday, 'long')}s, done{' '}
+          {percent(worst)}% of the time.
+        </p>
+      )}
+    </div>
+  )
+}
+
 /** How a list that is ticked each day went, item by item. */
 function DailyStats({
   list,
@@ -45,6 +99,9 @@ function DailyStats({
           ? 'Nothing to count yet'
           : `${Math.round((done / counted) * 100)}% done in the last ${span} days`}
       </p>
+      <WeekdayBars
+        shares={weekdayShares(list, rest.checks, rest.blocks, rest.today, span)}
+      />
       <ul className="stats-items">
         {stats.map((s) => (
           <li key={s.item.id}>
