@@ -1,18 +1,54 @@
-import type { ComponentProps } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { BackupSettings } from './calendar/BackupSettings'
 import { NotificationToggle } from './notifications/NotificationToggle'
 import { PalettePicker, ThemePicker } from './PalettePicker'
 import { SyncSettings } from './sync/SyncSettings'
 import { PHONE_QUERY, useMediaQuery } from './useMediaQuery'
+import { chooseWeekStart, savedWeekStart, type WeekStart } from './weekStart'
 
 interface Props {
   notifications: ComponentProps<typeof NotificationToggle>
   sync: ComponentProps<typeof SyncSettings>
   backup: ComponentProps<typeof BackupSettings>
+  /** Called after the day weeks start on changed, to redraw the calendar. */
+  onWeekStart: () => void
+}
+
+/** Monday or Sunday, as one segmented choice. */
+function WeekStartPicker({ onChange }: { onChange: () => void }) {
+  const [current, setCurrent] = useState(savedWeekStart)
+  const pick = (day: WeekStart) => {
+    chooseWeekStart(day)
+    setCurrent(day)
+    onChange()
+  }
+  return (
+    <fieldset className="segmented theme-picker">
+      <legend className="visually-hidden">Weeks start on</legend>
+      <label>
+        <input
+          type="radio"
+          name="week-start"
+          checked={current === 'monday'}
+          onChange={() => pick('monday')}
+        />
+        Monday
+      </label>
+      <label>
+        <input
+          type="radio"
+          name="week-start"
+          checked={current === 'sunday'}
+          onChange={() => pick('sunday')}
+        />
+        Sunday
+      </label>
+    </fieldset>
+  )
 }
 
 /** Everything that isn't the calendar itself, one glass card per topic. */
-export function Settings({ notifications, sync, backup }: Props) {
+export function Settings({ notifications, sync, backup, onWeekStart }: Props) {
   const phone = useMediaQuery(PHONE_QUERY)
   return (
     <div className="settings">
@@ -34,6 +70,14 @@ export function Settings({ notifications, sync, backup }: Props) {
         </p>
         <ThemePicker />
         <PalettePicker labelledBy="settings-colour" />
+      </section>
+
+      <section className="card" aria-labelledby="settings-week">
+        <h2 id="settings-week">Week</h2>
+        <p className="card-note">
+          The day the week, the month and the repeat days start on.
+        </p>
+        <WeekStartPicker onChange={onWeekStart} />
       </section>
 
       <section className="card" aria-labelledby="settings-sync">

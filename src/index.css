@@ -1642,10 +1642,14 @@ input::placeholder {
   cursor: default;
 }
 
-/* Light or dark, above the colour swatches. */
+/* Light or dark above the colour swatches, and the day weeks start on. */
 .theme-picker {
   width: fit-content;
   margin: 0 0 1rem;
+}
+
+.theme-picker:last-child {
+  margin-bottom: 0;
 }
 
 /* Day or Statistics, above the lists. */

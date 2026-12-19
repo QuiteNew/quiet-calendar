@@ -351,6 +351,7 @@ function App() {
               phoneServer,
             }}
             backup={{ data: calendar.data, updateAll: calendar.updateAll }}
+            onWeekStart={() => setWeekStart((w) => startOfWeek(w))}
           />
         ) : null}
 

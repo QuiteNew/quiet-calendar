@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
-import { WEEKDAY_LABELS, formatTime } from '../calendar/dates'
+import { WEEKDAY_LABELS, formatTime, inWeekOrder } from '../calendar/dates'
 import { isRepeating } from '../calendar/recurrence'
 import type { Checklist, TimeBlock } from '../calendar/types'
 import type { ChecklistFields } from '../calendar/useCalendarData'
@@ -30,7 +30,9 @@ function addToDay(day: string, days: number): string {
 function blockLabel(b: TimeBlock): string {
   const start = new Date(b.start)
   const when = isRepeating(b)
-    ? b.days!.map((d) => WEEKDAY_LABELS[d]).join(' ')
+    ? inWeekOrder(b.days!)
+        .map((d) => WEEKDAY_LABELS[d])
+        .join(' ')
     : start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) +
       ','
   return `${b.title}, ${when} ${formatTime(start)}`

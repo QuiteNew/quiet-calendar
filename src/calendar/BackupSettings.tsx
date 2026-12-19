@@ -62,8 +62,8 @@ export function BackupSettings({
   return (
     <div className="backup-settings">
       <p>
-        Save every reminder and time block to a file, or bring them back from
-        one. Importing adds what is missing and keeps everything else.
+        Save every reminder, time block and checklist to a file, or bring them
+        back from one. Importing adds what is missing and keeps everything else.
       </p>
       <div className="sync-actions">
         <button onClick={() => handleExport('backup')}>Export to file</button>

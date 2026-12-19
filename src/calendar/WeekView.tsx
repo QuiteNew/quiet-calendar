@@ -15,7 +15,7 @@ import {
   formatTime,
   isSameDay,
   minutesIntoDay,
-  weekdayOf,
+  dayOfWeek,
 } from './dates'
 
 const HOUR_PX = 48
@@ -152,7 +152,7 @@ export function WeekView({
 
   // On a phone only one day fits. The picked day belongs to the week it was
   // picked in and is forgotten when Today is pressed; otherwise the view shows
-  // today, or Monday in other weeks.
+  // today, or the first day in other weeks.
   const phone = useMediaQuery(PHONE_QUERY)
   const [picked, setPicked] = useState<{
     week: number
@@ -164,7 +164,7 @@ export function WeekView({
     picked?.week === weekStart.getTime() && picked.todayPresses === todayPresses
       ? picked.day
       : thisWeek
-        ? weekdayOf(now)
+        ? dayOfWeek(now)
         : 0
   const shownDays = phone ? [days[pickedDay]] : days
   const body = useRef<HTMLDivElement>(null)
@@ -211,7 +211,7 @@ export function WeekView({
     let to: [Date, Date]
     if (day !== undefined && !e.shiftKey) {
       to = [addDays(start, day), addDays(end, day)]
-      const into = weekdayOf(start) + day
+      const into = dayOfWeek(start) + day
       if (phone) moveDay(day)
       else if (into < 0 || into > 6) onStep(day < 0 ? -1 : 1)
     } else if (minutes !== undefined && e.shiftKey) {
@@ -272,7 +272,7 @@ export function WeekView({
 
   // With a keyboard the day picker is a single stop on the picked day. The
   // arrows move it, into the next or last week too, and Home and End go to
-  // Monday and Sunday. Focus follows the picked day once it is drawn.
+  // the first and last day. Focus follows the picked day once it is drawn.
   const picker = useRef<HTMLDivElement>(null)
   const focusPicked = useRef(false)
   useEffect(() => {

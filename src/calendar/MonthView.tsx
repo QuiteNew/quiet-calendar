@@ -55,7 +55,7 @@ function dayForKey(key: string, day: Date): Date | null {
 }
 
 /**
- * The month as a grid of weeks, Monday first, with each day's first few
+ * The month as a grid of weeks, from the day weeks start on, with each day's first few
  * entries. Picking a day lists everything on it under the grid. A day
  * picked stays picked while its month is shown; give the view a new `key` to
  * forget it in the same month too, as Today does.
@@ -107,7 +107,8 @@ export function MonthView({
   const swipe = useSwipe(onStep)
   const slide = useSlideDirection(month.getTime())
 
-  // Whole weeks from the Monday on or before the 1st to the end of the month.
+  // Whole weeks from the first day of the week on or before the 1st to the
+  // end of the month.
   const first = startOfWeek(month)
   const last = new Date(month.getFullYear(), month.getMonth() + 1, 0)
   const span = Math.round((last.getTime() - first.getTime()) / DAY_MS)

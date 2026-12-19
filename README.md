@@ -41,12 +41,13 @@ items each has done, which open the Checklists tab, then the rest of the day
 and tomorrow as a simple list with times on the left. What has already happened
 today is folded away under Earlier today.
 
-The month view shows the month as weeks from Monday, with each day's first few
-entries in the grid, or a dot for each on a phone. Picking a day lists
-everything on it underneath, and the arrows in the header or a swipe to the
-side move by a month. With a keyboard the grid is a single stop: the arrow keys
-move the picked day by a day or a week, Home and End go to the ends of the
-week, and Page Up and Page Down change the month.
+The month view shows the month as weeks from Monday, or from Sunday when
+**Week** in Settings says so, with each day's first few entries in the grid, or
+a dot for each on a phone. Picking a day lists everything on it underneath, and
+the arrows in the header or a swipe to the side move by a month. With a
+keyboard the grid is a single stop: the arrow keys move the picked day by a day
+or a week, Home and End go to the ends of the week, and Page Up and Page Down
+change the month.
 
 On a computer, a few keys do what the buttons do: **N** adds an entry, or a
 checklist on the Checklists tab, **T** goes back to today in the week, month or
@@ -58,20 +59,22 @@ with up and down moves a block's end. **Delete** removes the focused entry,
 which can be undone like any delete. Settings lists them all in a Keyboard
 card.
 
-The week view shows Monday to Sunday by hour. It opens at the current time,
-marks the current time with a line, and places overlapping time blocks side by
-side. Clicking or tapping an empty spot opens a new time block starting at that
-half hour, with the cursor in the title, and dragging down an empty part of a
-day with the mouse or a pen opens one for the range drawn. A one-off block or
-reminder can be dragged with the mouse or a pen to another time, or to another
-day, and a block's bottom edge can be dragged to change when it ends. A finger
-does the same after a long press, so a quick swipe or scroll over an entry
-still swipes or scrolls. Everything lands on the quarter hour within the same
-day, holding an entry near the top or bottom of the grid scrolls it, and Escape
-while dragging puts it back. Repeating reminders and blocks stay where they
-are, since moving one would move every time it comes round. On a phone it shows
-one day, and a swipe to the side moves to the next or previous day, into the
-next week at Sunday, and so do the arrow keys in its day picker; on a larger
+The week view shows the seven days of the week by hour, Monday to Sunday or
+Sunday to Saturday as picked in Settings. Where nothing was picked, it follows
+the device's language. It opens at the current time, marks the current time
+with a line, and places overlapping time blocks side by side. Clicking or
+tapping an empty spot opens a new time block starting at that half hour, with
+the cursor in the title, and dragging down an empty part of a day with the
+mouse or a pen opens one for the range drawn. A one-off block or reminder can
+be dragged with the mouse or a pen to another time, or to another day, and a
+block's bottom edge can be dragged to change when it ends. A finger does the
+same after a long press, so a quick swipe or scroll over an entry still swipes
+or scrolls. Everything lands on the quarter hour within the same day, holding
+an entry near the top or bottom of the grid scrolls it, and Escape while
+dragging puts it back. Repeating reminders and blocks stay where they are,
+since moving one would move every time it comes round. On a phone it shows one
+day, and a swipe to the side moves to the next or previous day, into the next
+week past its last day, and so do the arrow keys in its day picker; on a larger
 touch screen a swipe moves by a week. The new days slide in from the side they
 come from. The list view shows every entry in one place, with repeating
 reminders and blocks first, then upcoming entries by day and past ones folded
@@ -289,6 +292,7 @@ quiet-calendar/
 │   ├── PalettePicker.tsx       # light or dark, and the colour swatches
 │   ├── palette.ts              # the palettes, saved and applied
 │   ├── theme.ts                # light, dark or the system's, saved and applied
+│   ├── weekStart.ts            # whether weeks start on Monday or Sunday
 │   ├── Icon.tsx                # line icons
 │   ├── Sheet.tsx               # the glass sheet for adding and editing
 │   ├── UndoBar.tsx             # the bar that takes a delete back

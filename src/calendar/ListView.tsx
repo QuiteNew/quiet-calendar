@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AgendaRow } from './AgendaRow'
-import { addDays, isSameDay, startOfDay } from './dates'
+import { addDays, inWeekOrder, isSameDay, startOfDay } from './dates'
 import { isAhead, type DayItem } from './day'
 import { isRepeating } from './recurrence'
 import type { Reminder, TimeBlock } from './types'
@@ -47,7 +47,7 @@ function daysLabel(days: number[]) {
   if (key === '01234') return 'Weekdays'
   if (key === '56') return 'Weekends'
   // 1 January 2024 was a Monday, so day `d` of the week is 1 + d.
-  const names = [...days].sort().map((d) =>
+  const names = inWeekOrder(days).map((d) =>
     new Date(2024, 0, 1 + d).toLocaleDateString(undefined, {
       weekday: 'short',
     }),

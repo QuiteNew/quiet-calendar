@@ -7,11 +7,39 @@ export function startOfDay(date: Date): Date {
   return d
 }
 
-/** Monday 00:00 of the week containing `date`, local time. */
+/**
+ * The weekday weeks start on, in the same numbering as weekdayOf: 0 for
+ * Monday or 6 for Sunday. Set from Settings as the app starts and when it
+ * changes; repeat days stored on entries don't depend on it.
+ */
+let firstWeekday = 0
+
+export function setFirstWeekday(day: 0 | 6): void {
+  firstWeekday = day
+}
+
+export const getFirstWeekday = () => firstWeekday
+
+/** Where `date` falls in its week as shown: 0 for its first day … 6. */
+export function dayOfWeek(date: Date): number {
+  return (weekdayOf(date) - firstWeekday + 7) % 7
+}
+
+/** The weekdays in the order a week shows them, such as Sunday first. */
+export function weekOrder(): number[] {
+  return Array.from({ length: 7 }, (_, i) => (firstWeekday + i) % 7)
+}
+
+/** Repeat days put in the order a week shows them. */
+export function inWeekOrder<T extends number>(days: T[]): T[] {
+  const place = (d: number) => (d - firstWeekday + 7) % 7
+  return [...days].sort((a, b) => place(a) - place(b))
+}
+
+/** Midnight at the start of the week containing `date`, local time. */
 export function startOfWeek(date: Date): Date {
   const d = startOfDay(date)
-  const offset = (d.getDay() + 6) % 7 // Monday = 0
-  d.setDate(d.getDate() - offset)
+  d.setDate(d.getDate() - dayOfWeek(d))
   return d
 }
 
@@ -65,7 +93,7 @@ export function formatHour(hour: number): string {
   })
 }
 
-/** Monday = 0 … Sunday = 6. */
+/** Monday = 0 … Sunday = 6, whichever day the week starts on. */
 export function weekdayOf(date: Date): number {
   return (date.getDay() + 6) % 7
 }

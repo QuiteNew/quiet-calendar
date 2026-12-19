@@ -1,6 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
-import { WEEKDAY_LABELS, dayKey, formatTime, toLocalInputValue } from './dates'
+import {
+  WEEKDAY_LABELS,
+  dayKey,
+  formatTime,
+  inWeekOrder,
+  toLocalInputValue,
+  weekOrder,
+} from './dates'
 import { parseQuickEntry, type QuickEntry } from './quickAdd'
 import { isRepeating } from './recurrence'
 import type { Reminder, TimeBlock, Weekday } from './types'
@@ -55,7 +62,7 @@ function describe(entry: QuickEntry): string {
   // 1 January 2024 was a Monday, so day `d` of the week is 1 + d.
   const every = (days: Weekday[]) =>
     new Intl.ListFormat(undefined).format(
-      days.map((d) =>
+      inWeekOrder(days).map((d) =>
         new Date(2024, 0, 1 + d).toLocaleDateString(undefined, {
           weekday: 'short',
         }),
@@ -349,14 +356,14 @@ export function EntryForm({
       <fieldset className="field">
         <legend>Repeat on</legend>
         <div className="weekdays">
-          {WEEKDAY_LABELS.map((label, i) => (
-            <label key={label}>
+          {weekOrder().map((i) => (
+            <label key={i}>
               <input
                 type="checkbox"
                 checked={days.includes(i as Weekday)}
                 onChange={() => toggleDay(i as Weekday)}
               />
-              <span>{label}</span>
+              <span>{WEEKDAY_LABELS[i]}</span>
             </label>
           ))}
         </div>
