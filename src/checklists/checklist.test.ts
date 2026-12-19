@@ -12,6 +12,7 @@ import {
   emptyEveryDay,
   itemsOn,
   removeItem,
+  setDone,
   toggleCheck,
 } from './checklist.ts'
 
@@ -153,4 +154,15 @@ test("a time block's lists say how far they have got that day", () => {
     [['kit', 1, 2]],
   )
   assert.deepEqual(blockProgress([kit], checks, 'other', '2026-12-17'), [])
+})
+
+test('setDone replaces what was ticked on that day only', () => {
+  let checks = toggleCheck([], 'every-day', '2026-12-18', 'read', 1)
+  checks = toggleCheck(checks, 'every-day', '2026-12-17', 'read', 2)
+  checks = setDone(checks, 'every-day', '2026-12-18', ['read', 'walk'], 3)
+  assert.deepEqual(doneOn(checks, 'every-day', '2026-12-18'), ['read', 'walk'])
+  assert.deepEqual(doneOn(checks, 'every-day', '2026-12-17'), ['read'])
+  checks = setDone(checks, 'every-day', '2026-12-18', [], 4)
+  assert.deepEqual(doneOn(checks, 'every-day', '2026-12-18'), [])
+  assert.equal(checks.length, 2)
 })

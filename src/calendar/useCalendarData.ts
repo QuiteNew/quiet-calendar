@@ -6,6 +6,7 @@ import {
   firstDayFor,
   toggleGoalItem,
   removeItem,
+  setDone,
   toggleCheck,
 } from '../checklists/checklist'
 import { loadData, saveData } from './storage'
@@ -287,6 +288,13 @@ export function useCalendarData() {
             : x,
         ),
         unsynced: markUnsynced(d, list),
+      })),
+    /** Ticks exactly the items `done` on a daily checklist on `day`. */
+    setChecks: (list: string, day: string, done: string[]) =>
+      setData((d) => ({
+        ...d,
+        checks: setDone(d.checks, list, day, done),
+        unsynced: markUnsynced(d, checksId(list, day)),
       })),
     /** Ticks an item on a checklist on `day`, or unticks it. */
     toggleCheck: (list: string, day: string, item: string) =>

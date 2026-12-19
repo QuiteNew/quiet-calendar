@@ -1931,6 +1931,12 @@ input::placeholder {
   color: var(--muted);
 }
 
+.checklist-all {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
+}
+
 .checklist-add {
   display: flex;
   gap: 0.5rem;

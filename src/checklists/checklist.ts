@@ -125,6 +125,19 @@ export function doneOn(
   return checks.find((c) => c.id === checksId(list, day))?.done ?? []
 }
 
+/** The checks with exactly the items `done` ticked on `list` on `day`. */
+export function setDone(
+  checks: DayChecks[],
+  list: string,
+  day: string,
+  done: string[],
+  now = Date.now(),
+): DayChecks[] {
+  const id = checksId(list, day)
+  const record: DayChecks = { id, checklist: list, day, done, updatedAt: now }
+  return [...checks.filter((c) => c.id !== id), record]
+}
+
 /** The checks with `item` ticked, or unticked if it was, on `list` on `day`. */
 export function toggleCheck(
   checks: DayChecks[],

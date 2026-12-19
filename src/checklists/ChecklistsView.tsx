@@ -24,6 +24,8 @@ interface Props {
   onAdd: (list: string, title: string) => void
   onRemove: (list: string, item: string) => void
   onToggle: (list: string, item: string) => void
+  /** Ticks every item on a list that is not a goal, on the day shown. */
+  onTickAll: (list: Checklist) => void
   /** Opens the checklist's sheet, to rename, change or delete it. */
   onEdit: (list: Checklist) => void
   /** Moves to the next day (1) or the one before (-1), from a swipe. */
@@ -156,6 +158,7 @@ function ChecklistCard({
   onAdd,
   onRemove,
   onToggle,
+  onTickAll,
   onEdit,
 }: Omit<
   Props,
@@ -245,6 +248,12 @@ function ChecklistCard({
             </li>
           ))}
         </ul>
+      )}
+
+      {list.kind !== 'goal' && !ahead && items.length - count > 1 && (
+        <div className="checklist-all">
+          <button onClick={() => onTickAll(list)}>Tick all</button>
+        </div>
       )}
 
       <form className="checklist-add" onSubmit={add}>

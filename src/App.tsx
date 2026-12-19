@@ -15,7 +15,7 @@ import {
 import { MonthView } from './calendar/MonthView'
 import type { Checklist, Reminder, TimeBlock } from './calendar/types'
 import { useCalendarData } from './calendar/useCalendarData'
-import { blockProgress } from './checklists/checklist'
+import { blockProgress, doneOn, itemsOn } from './checklists/checklist'
 import { ChecklistForm } from './checklists/ChecklistForm'
 import { ChecklistsView, type ChecklistMode } from './checklists/ChecklistsView'
 import { DueBanner } from './notifications/DueBanner'
@@ -564,6 +564,15 @@ function App() {
             onToggle={(list, item) =>
               calendar.toggleCheck(list, dayKey(checkDay), item)
             }
+            onTickAll={(list) => {
+              const day = dayKey(checkDay)
+              const before = doneOn(calendar.checks, list.id, day)
+              const all = itemsOn(list, day).map((x) => x.id)
+              calendar.setChecks(list.id, day, all)
+              offerRestore(`Ticked all of “${list.title}”`, list.id, () =>
+                calendar.setChecks(list.id, day, before),
+              )
+            }}
             onEdit={(list) => setChecklistSheet({ editing: list })}
             onTick={calendar.toggleCheck}
             onStep={step}
