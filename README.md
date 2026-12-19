@@ -53,11 +53,12 @@ On a computer, a few keys do what the buttons do: **N** adds an entry, or a
 checklist on the Checklists tab, **T** goes back to today in the week, month or
 checklists, the left and right arrows move to the previous or next week, month
 or checklist day, and **1** to **6** open Today, Week, Month, List, Checklists
-and Settings. With a time block or a one-off reminder in the week focused,
-**Alt** and the arrows move it by a quarter hour or a day, and **Alt+Shift**
-with up and down moves a block's end. **Delete** removes the focused entry,
-which can be undone like any delete. Settings lists them all in a Keyboard
-card.
+and Settings. On the Checklists tab, **[** and **]** move to the view before or
+after: Day, Month, Missed and Statistics. With a time block or a one-off
+reminder in the week focused, **Alt** and the arrows move it by a quarter hour
+or a day, and **Alt+Shift** with up and down moves a block's end. **Delete**
+removes the focused entry, which can be undone like any delete. Settings lists
+them all in a Keyboard card.
 
 The week view shows the seven days of the week by hour, Monday to Sunday or
 Sunday to Saturday as picked in Settings. Where nothing was picked, it follows

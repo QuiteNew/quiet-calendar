@@ -188,10 +188,22 @@ function App() {
     setTodayPresses((n) => n + 1)
   }
 
+  // The Checklists tab's views in the order of their switch, which [ and ]
+  // move through.
+  const switchChecklistMode = (by: 1 | -1) => {
+    const modes: ChecklistMode[] = ['day', 'month', 'missed', 'stats']
+    const at = modes.indexOf(checklistMode) + by
+    if (at >= 0 && at < modes.length) setChecklistMode(modes[at])
+  }
+
   // Keys for the same things as the buttons, listed in Settings.
   useShortcuts({
     ...(onCalendar && { n: () => setAdding({}) }),
-    ...(view === 'checklists' && { n: () => setChecklistSheet({}) }),
+    ...(view === 'checklists' && {
+      n: () => setChecklistSheet({}),
+      '[': () => switchChecklistMode(-1),
+      ']': () => switchChecklistMode(1),
+    }),
     ...(stepping && {
       t: goToToday,
       ArrowLeft: () => step(-1),
