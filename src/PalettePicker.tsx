@@ -1,5 +1,31 @@
 import { useState } from 'react'
 import { PALETTES, choosePalette, savedPalette } from './palette'
+import { THEMES, chooseTheme, savedTheme } from './theme'
+
+/** System, Light or Dark, as one segmented choice. */
+export function ThemePicker() {
+  const [current, setCurrent] = useState(savedTheme)
+
+  return (
+    <fieldset className="segmented theme-picker">
+      <legend className="visually-hidden">Light or dark</legend>
+      {THEMES.map((theme) => (
+        <label key={theme.id}>
+          <input
+            type="radio"
+            name="theme"
+            checked={current === theme.id}
+            onChange={() => {
+              chooseTheme(theme.id)
+              setCurrent(theme.id)
+            }}
+          />
+          {theme.name}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
 
 /** A row of colour swatches, one per palette, that recolours the app. */
 export function PalettePicker({ labelledBy }: { labelledBy: string }) {

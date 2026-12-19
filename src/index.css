@@ -74,7 +74,7 @@
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   font-family:
     -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI',
     Roboto, sans-serif;
@@ -132,48 +132,46 @@
   --hover: rgba(255, 255, 255, 0.35);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --accent: var(--accent-dark);
-    --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
-    --on-accent: var(--night-3);
+/*
+ * Dark mode. The page is marked light or dark as it loads, following the
+ * system or the choice in Settings (see index.html and theme.ts).
+ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --accent: var(--accent-dark);
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
+  --on-accent: var(--night-3);
 
-    --base: var(--night-3);
-    --text: var(--paper);
-    --muted: color-mix(in srgb, var(--paper) 62%, transparent);
-    --line: rgba(255, 255, 255, 0.09);
-    --glass: rgba(255, 255, 255, 0.07);
-    --glass-strong: color-mix(in srgb, var(--night-2) 82%, transparent);
-    --glass-border: rgba(255, 255, 255, 0.14);
-    --glass-highlight: rgba(255, 255, 255, 0.22);
-    --selected: rgba(255, 255, 255, 0.2);
-    --shadow: rgba(0, 0, 0, 0.45);
-    --danger: #ff8a80;
-    --now: #ff7a66;
-    --background:
-      radial-gradient(
-        70% 55% at 15% 0%,
-        color-mix(in srgb, var(--tint-1) 55%, transparent),
-        transparent
-      ),
-      radial-gradient(
-        55% 50% at 100% 30%,
-        color-mix(in srgb, var(--tint-2) 50%, transparent),
-        transparent
-      ),
-      radial-gradient(
-        70% 60% at 40% 110%,
-        color-mix(in srgb, var(--tint-3) 22%, transparent),
-        transparent
-      ),
-      linear-gradient(
-        160deg,
-        var(--night-1),
-        var(--night-2) 50%,
-        var(--night-3)
-      );
-    --hover: rgba(255, 255, 255, 0.05);
-  }
+  --base: var(--night-3);
+  --text: var(--paper);
+  --muted: color-mix(in srgb, var(--paper) 62%, transparent);
+  --line: rgba(255, 255, 255, 0.09);
+  --glass: rgba(255, 255, 255, 0.07);
+  --glass-strong: color-mix(in srgb, var(--night-2) 82%, transparent);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-highlight: rgba(255, 255, 255, 0.22);
+  --selected: rgba(255, 255, 255, 0.2);
+  --shadow: rgba(0, 0, 0, 0.45);
+  --danger: #ff8a80;
+  --now: #ff7a66;
+  --background:
+    radial-gradient(
+      70% 55% at 15% 0%,
+      color-mix(in srgb, var(--tint-1) 55%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      55% 50% at 100% 30%,
+      color-mix(in srgb, var(--tint-2) 50%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      70% 60% at 40% 110%,
+      color-mix(in srgb, var(--tint-3) 22%, transparent),
+      transparent
+    ),
+    linear-gradient(160deg, var(--night-1), var(--night-2) 50%, var(--night-3));
+  --hover: rgba(255, 255, 255, 0.05);
 }
 
 /* Base */
@@ -1642,6 +1640,12 @@ input::placeholder {
 .check-remove:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+/* Light or dark, above the colour swatches. */
+.theme-picker {
+  width: fit-content;
+  margin: 0 0 1rem;
 }
 
 /* Day or Statistics, above the lists. */

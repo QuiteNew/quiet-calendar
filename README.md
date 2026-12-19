@@ -7,13 +7,14 @@ your own devices through a small server that you run yourself.
 ## Features
 
 The app is drawn in frosted glass over a rich dark gradient in dark mode and a
-pale one in light mode, following the system setting. The colour is green to
-start with, and **Colour** in Settings switches it to blue, plum, clay or
-graphite. A sidebar on larger screens, or a tab bar along the bottom on phones,
-switches between Today, the week, the month, the list and Settings, where
-the colour, notifications, sync and backups live. The
-**New** button and clicking an entry open a glass sheet for adding or editing,
-centred on larger screens and sliding up from the bottom on phones.
+pale one in light mode, following the system setting unless **Colour** in
+Settings picks Light or Dark. The colour is green to start with, and the same
+card switches it to blue, plum, clay or graphite. A sidebar on larger screens,
+or a tab bar along the bottom on phones, switches between Today, the week, the
+month, the list, the checklists and Settings, where the colour, notifications,
+sync and backups live. The **New** button and clicking an entry open a glass
+sheet for adding or editing, centred on larger screens and sliding up from the
+bottom on phones.
 
 When adding, the first field takes the whole entry as one line of text, such as
 "dentist tue 4pm", "pilates every mon wed 8am" or "deep work tomorrow 9-11".
@@ -285,8 +286,9 @@ quiet-calendar/
 │   ├── main.tsx                # React entry point
 │   ├── App.tsx                 # sidebar or tab bar, views, form, banner
 │   ├── Settings.tsx            # colour, notifications, sync and backup cards
-│   ├── PalettePicker.tsx       # the colour swatches
+│   ├── PalettePicker.tsx       # light or dark, and the colour swatches
 │   ├── palette.ts              # the palettes, saved and applied
+│   ├── theme.ts                # light, dark or the system's, saved and applied
 │   ├── Icon.tsx                # line icons
 │   ├── Sheet.tsx               # the glass sheet for adding and editing
 │   ├── UndoBar.tsx             # the bar that takes a delete back

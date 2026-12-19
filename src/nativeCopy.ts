@@ -14,6 +14,7 @@ const KEPT_KEYS = [
   'quiet-calendar:v1',
   'quiet-calendar:sync',
   'quiet-calendar:palette',
+  'quiet-calendar:theme',
 ]
 
 /** Saves a second copy of `value` in the app's own storage, on Android only. */

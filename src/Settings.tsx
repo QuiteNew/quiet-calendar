@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { BackupSettings } from './calendar/BackupSettings'
 import { NotificationToggle } from './notifications/NotificationToggle'
-import { PalettePicker } from './PalettePicker'
+import { PalettePicker, ThemePicker } from './PalettePicker'
 import { SyncSettings } from './sync/SyncSettings'
 import { PHONE_QUERY, useMediaQuery } from './useMediaQuery'
 
@@ -29,9 +29,10 @@ export function Settings({ notifications, sync, backup }: Props) {
       <section className="card" aria-labelledby="settings-colour">
         <h2 id="settings-colour">Colour</h2>
         <p className="card-note">
-          Light or dark still follows the system. This picks the colour around
-          it.
+          Light or dark follows the system unless you pick one, and the colour
+          below is used in both.
         </p>
+        <ThemePicker />
         <PalettePicker labelledBy="settings-colour" />
       </section>
 

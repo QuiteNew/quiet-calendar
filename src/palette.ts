@@ -27,11 +27,12 @@ export function applyPalette(id: PaletteId): void {
   const root = document.documentElement
   root.dataset.palette = id
   const style = getComputedStyle(root)
+  const dark = root.dataset.theme === 'dark'
+  const bar = style.getPropertyValue(dark ? '--night-1' : '--paper').trim()
   for (const meta of document.querySelectorAll<HTMLMetaElement>(
     'meta[name="theme-color"]',
   )) {
-    const dark = meta.media.includes('dark')
-    meta.content = style.getPropertyValue(dark ? '--night-1' : '--paper').trim()
+    meta.content = bar
   }
 }
 

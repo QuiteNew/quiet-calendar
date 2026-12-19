@@ -7,16 +7,21 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta
-      name="theme-color"
-      content="#eef5f0"
-      media="(prefers-color-scheme: light)"
-    />
-    <meta
-      name="theme-color"
-      content="#07170f"
-      media="(prefers-color-scheme: dark)"
-    />
+    <meta name="theme-color" content="#eef5f0" />
+    <script>
+      // Light or dark before anything is drawn, so a dark page doesn't
+      // flash light while the app loads. theme.ts keeps it up to date.
+      try {
+        const theme = localStorage.getItem('quiet-calendar:theme')
+        const dark =
+          theme === 'dark' ||
+          (theme !== 'light' &&
+            matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      } catch {
+        document.documentElement.dataset.theme = 'light'
+      }
+    </script>
     <title>Quiet Calendar</title>
   </head>
   <body>

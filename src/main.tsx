@@ -3,13 +3,15 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { restoreNativeCopies } from './nativeCopy.ts'
-import { applyPalette, savedPalette } from './palette.ts'
+import { applyTheme, followSystemTheme, savedTheme } from './theme.ts'
 
 // The app reads its data as it starts, so anything lost is put back first.
 restoreNativeCopies()
   .catch((error) => console.warn("Couldn't restore saved data:", error))
   .finally(() => {
-    applyPalette(savedPalette())
+    // The saved theme may only now be back from the phone's own storage.
+    applyTheme(savedTheme())
+    followSystemTheme()
     createRoot(document.getElementById('root')!).render(
       <StrictMode>
         <App />
