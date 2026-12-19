@@ -27,9 +27,26 @@ export interface Alert {
   entry: { title: string; description?: string }
 }
 
+/** A goal's reminder on `day`, if it is the deadline or the day before. */
+function goalReminder(list: Checklist, day: string): Omit<Alert, 'at'> | null {
+  const deadline = list.to!
+  const dayBefore = dayKey(addDays(new Date(`${deadline}T12:00`), -1))
+  if (day !== deadline && day !== dayBefore) return null
+  const left = list.items.filter((x) => !x.until && !x.doneOn).length
+  if (left === 0) return null
+  const steps = left === 1 ? '1 step' : `${left} steps`
+  return {
+    key: `checklist:${list.id}@${day}`,
+    title: list.title,
+    body: `${steps} left, due ${day === deadline ? 'today' : 'tomorrow'}`,
+    entry: { title: list.title },
+  }
+}
+
 /**
  * A checklist's reminder on each day in (from, to] that the list runs and
- * still has something left to tick, saying how much.
+ * still has something left to tick, saying how much. A goal reminds the day
+ * before its deadline and on the day itself, while steps are left.
  */
 function checklistAlerts(
   { checklists, checks }: Lists,
@@ -50,6 +67,11 @@ function checklistAlerts(
       at.setHours(h, m, 0, 0)
       const key = dayKey(day)
       if (at.getTime() <= from || at.getTime() > to) continue
+      if (list.kind === 'goal') {
+        const due = goalReminder(list, key)
+        if (due) alerts.push({ ...due, at: at.getTime() })
+        continue
+      }
       if (!isActiveOn(list, key, blocks)) continue
       const items = itemsOn(list, key)
       const left = items.filter((x) => !isDone(list, checks, x, key)).length

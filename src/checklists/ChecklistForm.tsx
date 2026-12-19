@@ -80,7 +80,6 @@ export function ChecklistForm({
   }
   const [remindAt, setRemindAt] = useState(editing?.remindAt ?? '')
   const [error, setError] = useState('')
-  // Goals are ticked once, so only lists ticked each day get a reminder.
   // The items still on the list, to rename or put in another order.
   const [items, setItems] = useState(
     () => editing?.items.filter((x) => !x.until) ?? [],
@@ -96,7 +95,7 @@ export function ChecklistForm({
   const save = (fields: Omit<ChecklistFields, 'remindAt' | 'items'>) =>
     onSave({
       ...fields,
-      remindAt: kind !== 'goal' && remindAt ? remindAt : undefined,
+      remindAt: remindAt || undefined,
       items: {
         order: items.map((x) => x.id),
         // An emptied name keeps the old one.
@@ -265,20 +264,19 @@ export function ChecklistForm({
         </fieldset>
       )}
 
-      {kind !== 'goal' && (
-        <label className="field">
-          <span>Remind me at</span>
-          <input
-            type="time"
-            value={remindAt}
-            onChange={(e) => setRemindAt(e.target.value)}
-          />
-          <small className="field-hint">
-            Optional. Only on days the list runs, and only while something on it
-            is still unticked.
-          </small>
-        </label>
-      )}
+      <label className="field">
+        <span>Remind me at</span>
+        <input
+          type="time"
+          value={remindAt}
+          onChange={(e) => setRemindAt(e.target.value)}
+        />
+        <small className="field-hint">
+          {kind === 'goal'
+            ? 'Optional. The day before the deadline and on the day itself, while steps are left.'
+            : 'Optional. Only on days the list runs, and only while something on it is still unticked.'}
+        </small>
+      </label>
 
       {error && (
         <p className="form-error" role="alert">

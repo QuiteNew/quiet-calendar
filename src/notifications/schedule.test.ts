@@ -72,3 +72,32 @@ test('a checklist reminds on its days only while something is left', () => {
     ],
   )
 })
+
+test('a goal reminds the day before its deadline and on the day itself', () => {
+  const goal = {
+    id: 'g',
+    title: 'Driving test',
+    kind: 'goal' as const,
+    from: '2026-12-10',
+    to: '2026-12-20',
+    remindAt: '09:00',
+    items: [
+      { id: 'a', title: 'Book it', since: '2026-12-10', doneOn: '2026-12-12' },
+      { id: 'b', title: 'Lessons', since: '2026-12-10' },
+    ],
+  }
+  const alerts = alertsBetween(
+    [],
+    [],
+    new Date(2026, 11, 15).getTime(),
+    new Date(2026, 11, 25).getTime(),
+    { checklists: [goal], checks: [] },
+  )
+  assert.deepEqual(
+    alerts.map((a) => [new Date(a.at).getDate(), a.body]),
+    [
+      [19, '1 step left, due tomorrow'],
+      [20, '1 step left, due today'],
+    ],
+  )
+})
