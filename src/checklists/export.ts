@@ -1,6 +1,7 @@
 import { addDays, dayKey, fromDayKey } from '../calendar/dates.ts'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types.ts'
 import { EVERY_DAY, blockOn, isDone, itemsOn } from './checklist.ts'
+import { listStats } from './stats.ts'
 import type { Cell, Sheet } from './xlsx.ts'
 
 const done = (yes: boolean): Cell =>
@@ -18,7 +19,8 @@ function daysBetween(first: string, last: string): string[] {
 /**
  * A ticked-every-day list as a sheet: the days down the left, oldest first,
  * the items across the top, and 1 on green for done or 0 on red for not done.
- * A cell stays empty on a day its item wasn't on the list.
+ * A cell stays empty on a day its item wasn't on the list, and today for
+ * what isn't done yet.
  */
 function dailySheet(
   list: Checklist,
@@ -54,7 +56,14 @@ function dailySheet(
         return [
           { day },
           ...items.map((item) =>
-            on.includes(item) ? done(isDone(list, checks, item, day)) : null,
+            !on.includes(item)
+              ? null
+              : isDone(list, checks, item, day)
+                ? done(true)
+                : // Today isn't over, so not yet done isn't missed.
+                  day === today
+                  ? null
+                  : done(false),
           ),
         ]
       }),
@@ -84,8 +93,58 @@ function goalSheet(list: Checklist): Sheet {
   }
 }
 
+/** How many days the summary looks back over. */
+export const SUMMARY_DAYS = 30
+
 /**
- * The checklists as sheets for an Excel workbook, Every day first, up to and
+ * A first sheet with a row for each item of the lists ticked each day: how
+ * many of the last 30 days it was done, of the days it could have been, the
+ * share, and its current and best streaks.
+ */
+function summarySheet(
+  lists: Checklist[],
+  checks: DayChecks[],
+  blocks: TimeBlock[],
+  today: string,
+): Sheet {
+  const head = [
+    'Checklist',
+    'Item',
+    `Done, last ${SUMMARY_DAYS} days`,
+    'Days counted',
+    'Share done',
+    'Streak',
+    'Best streak',
+  ]
+  return {
+    name: 'Summary',
+    widths: [18, 26, 18, 14, 12, 9, 12],
+    rows: [
+      head.map((text) => ({ text, bold: true })),
+      ...lists
+        .filter((list) => list.kind !== 'goal')
+        .flatMap((list) =>
+          listStats(list, checks, blocks, today, SUMMARY_DAYS).map(
+            (s): Cell[] => [
+              { text: list.title },
+              { text: s.item.title },
+              { number: s.done },
+              { number: s.counted },
+              s.counted > 0
+                ? { number: s.done / s.counted, percent: true }
+                : null,
+              { number: s.streak },
+              { number: s.best },
+            ],
+          ),
+        ),
+    ],
+  }
+}
+
+/**
+ * The checklists as sheets for an Excel workbook: a summary first when any
+ * list is ticked each day, then a sheet per list, Every day first, up to and
  * including `today`. Lists with nothing on them are left out.
  */
 export function checklistSheets(
@@ -98,13 +157,15 @@ export function checklistSheets(
     ...checklists.filter((x) => x.id === EVERY_DAY),
     ...checklists.filter((x) => x.id !== EVERY_DAY),
   ]
-  return ordered
-    .filter((list) => list.items.length > 0)
-    .map((list) =>
-      list.kind === 'goal'
-        ? goalSheet(list)
-        : dailySheet(list, checks, blocks, today),
-    )
+  const lists = ordered.filter((list) => list.items.length > 0)
+  const sheets = lists.map((list) =>
+    list.kind === 'goal'
+      ? goalSheet(list)
+      : dailySheet(list, checks, blocks, today),
+  )
+  return lists.some((list) => list.kind !== 'goal')
+    ? [summarySheet(lists, checks, blocks, today), ...sheets]
+    : sheets
 }
 
 /** A file name such as quiet-calendar-checklists-2026-12-18.xlsx. */

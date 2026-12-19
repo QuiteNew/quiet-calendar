@@ -8,7 +8,7 @@
 export type Cell =
   | { text: string; bold?: boolean }
   | { day: string }
-  | { number: number; fill?: 'green' | 'red' }
+  | { number: number; fill?: 'green' | 'red'; percent?: boolean }
   | null
 
 export interface Sheet {
@@ -24,6 +24,7 @@ const BOLD = 1
 const DATE = 2
 const GREEN = 3
 const RED = 4
+const PERCENT = 5
 
 const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
@@ -31,7 +32,7 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF63BE7B"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF8696B"/></patternFill></fill></fills>
 <borders count="1"><border/></borders>
 <cellStyleXfs count="1"><xf/></cellStyleXfs>
-<cellXfs count="5"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="14" applyNumberFormat="1"/><xf fillId="2" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf fillId="3" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs>
+<cellXfs count="6"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="14" applyNumberFormat="1"/><xf fillId="2" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf fillId="3" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="9" applyNumberFormat="1"/></cellXfs>
 </styleSheet>`
 
 const escape = (text: string) =>
@@ -69,7 +70,13 @@ function cellXml(cell: Cell, ref: string): string {
     return `<c r="${ref}" s="${DATE}"><v>${excelDay(cell.day)}</v></c>`
   }
   const style =
-    cell.fill === 'green' ? GREEN : cell.fill === 'red' ? RED : PLAIN
+    cell.fill === 'green'
+      ? GREEN
+      : cell.fill === 'red'
+        ? RED
+        : cell.percent
+          ? PERCENT
+          : PLAIN
   return `<c r="${ref}" s="${style}"><v>${cell.number}</v></c>`
 }
 

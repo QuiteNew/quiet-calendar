@@ -274,8 +274,9 @@ export function ChecklistsView({
         <div className="checklists-export">
           <button onClick={exportXlsx}>Export to Excel</button>
           <p>
-            Each checklist becomes a sheet, with the days down the side and 1 on
-            green for done or 0 on red for not done.
+            A summary of the last 30 days first, then a sheet for each checklist
+            with the days down the side and 1 on green for done or 0 on red for
+            not done.
           </p>
           {error && (
             <p className="form-error" role="alert">

@@ -126,11 +126,13 @@ and a square for each of those days, 30 to a row, filled for a day done, an
 outline for a day missed and a dot for a day it wasn't on the list. Each list
 also gets a bar for every weekday showing how often it was done on that day,
 and says which weekday it is missed most. A goal shows each step and the day it
-was done. Export to Excel at the bottom of the tab saves every checklist as a
-sheet of one .xlsx file. For lists ticked each day the days run down the left
-and the items across the top, with 1 on green for done and 0 on red for not
-done, and an empty cell on a day the item wasn't on the list yet. A goal's
-sheet lists its steps and the day each was done.
+was done. Export to Excel at the bottom of the tab saves one .xlsx file: a
+Summary sheet first, with each item's days done in the last 30, its share done
+and its streaks, then a sheet for every checklist. For lists ticked each day
+the days run down the left and the items across the top, with 1 on green for
+done and 0 on red for not done, and an empty cell on a day the item wasn't on
+the list yet, or today for what isn't done yet. A goal's sheet lists its steps
+and the day each was done.
 
 Entries are saved in the browser. When sync is turned on, every change is also
 sent to your server and the other devices pick it up within half a minute. If

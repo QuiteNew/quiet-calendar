@@ -27,7 +27,29 @@ test('a daily list has the days down the side and 1 or 0 for each item', () => {
       done: ['walk'],
     },
   ]
-  const [sheet] = checklistSheets([list], checks, [], '2026-12-18')
+  const [summary, sheet] = checklistSheets([list], checks, [], '2026-12-18')
+  // The summary comes first: done, counted, share, streak and best streak.
+  assert.equal(summary.name, 'Summary')
+  assert.deepEqual(summary.rows.slice(1), [
+    [
+      { text: 'Every day' },
+      { text: 'Read' },
+      { number: 1 },
+      { number: 2 },
+      { number: 0.5, percent: true },
+      { number: 0 },
+      { number: 1 },
+    ],
+    [
+      { text: 'Every day' },
+      { text: 'Walk' },
+      { number: 1 },
+      { number: 1 },
+      { number: 1, percent: true },
+      { number: 1 },
+      { number: 1 },
+    ],
+  ])
   assert.deepEqual(sheet.rows, [
     [
       { text: 'Date', bold: true },
@@ -41,11 +63,8 @@ test('a daily list has the days down the side and 1 or 0 for each item', () => {
       { number: 0, fill: 'red' },
       { number: 1, fill: 'green' },
     ],
-    [
-      { day: '2026-12-18' },
-      { number: 0, fill: 'red' },
-      { number: 0, fill: 'red' },
-    ],
+    // Today isn't over, so what isn't done yet stays empty.
+    [{ day: '2026-12-18' }, null, null],
   ])
 })
 
