@@ -111,38 +111,41 @@ such as "Pass the driving test" due Dec 31, is a list of steps that are each
 ticked once: a step stays ticked from the day it was done, and the list counts
 down the days to its deadline. A list can also go with a time block, such as a
 "Gym" list for a block on Tuesdays and Thursdays: it shows only on the days the
-block happens, with its times, and is ticked afresh each time. A list ticked
-each day can also remind you at a time of day, such as 21:00: the reminder only
-comes on days the list runs and while something on it is still unticked, says
-how much is left, and arrives the same ways as other alerts, in the app, on the
-phone and through web push. A goal with a reminder time reminds the day before
-its deadline and on the day itself, while steps are left. Lists that don't run
-on the day shown, such as one that starts next month, one that has ended or one
-for a time block on other days, are folded under the others in Not on this day,
-with when they run. The pencil on each list renames it, renames its items or
-puts them in another order, changes its days, changes its reminder or deletes
-it, which can be undone, and Duplicate there starts a new list with the same
-name, items and reminder, running from the day shown for as long as the old one
-did; Every day can be renamed and given a reminder, but not ended or deleted.
-Month, next to Day at the top of the tab, shows the month with each day shaded
-by how much of that day's lists was done, from an outline for nothing to full
-colour for everything, and pressing a day opens it. With a keyboard its grid
-works like the calendar's month: a single stop moved with the arrows, Home,
-End, Page Up and Page Down. Missed lists what was left unticked on each of the
-last seven days, newest first, and any goal past its deadline with steps left;
-something done but not ticked can be ticked there. Statistics shows how each
-list has gone: for every item its streak of days in a row, its best run, how
-many of the last 7, 30 or 90 days it was done, and a square for each of those
-days, 30 to a row, filled for a day done, an outline for a day missed and a dot
-for a day it wasn't on the list. Each list also gets a bar for every weekday
-showing how often it was done on that day, and says which weekday it is missed
-most. A goal shows each step and the day it was done. Export to Excel at the
-bottom of the tab saves one .xlsx file: a Summary sheet first, with each item's
-days done in the last 30, its share done and its streaks, then a sheet for
-every checklist. For lists ticked each day the days run down the left and the
-items across the top, with 1 on green for done and 0 on red for not done, and
-an empty cell on a day the item wasn't on the list yet, or today for what isn't
-done yet. A goal's sheet lists its steps and the day each was done.
+block happens, with its times, and is ticked afresh each time. The block in the
+week shows how far its list has got that day, such as 1/3, and the block's
+sheet opened from a day says the same with a button to open the list. A list
+ticked each day can also remind you at a time of day, such as 21:00: the
+reminder only comes on days the list runs and while something on it is still
+unticked, says how much is left, and arrives the same ways as other alerts, in
+the app, on the phone and through web push. A goal with a reminder time reminds
+the day before its deadline and on the day itself, while steps are left. Lists
+that don't run on the day shown, such as one that starts next month, one that
+has ended or one for a time block on other days, are folded under the others in
+Not on this day, with when they run. The pencil on each list renames it,
+renames its items or puts them in another order, changes its days, changes its
+reminder or deletes it, which can be undone, and Duplicate there starts a new
+list with the same name, items and reminder, running from the day shown for as
+long as the old one did; Every day can be renamed and given a reminder, but not
+ended or deleted. Month, next to Day at the top of the tab, shows the month
+with each day shaded by how much of that day's lists was done, from an outline
+for nothing to full colour for everything, and pressing a day opens it. With a
+keyboard its grid works like the calendar's month: a single stop moved with the
+arrows, Home, End, Page Up and Page Down. Missed lists what was left unticked
+on each of the last seven days, newest first, and any goal past its deadline
+with steps left; something done but not ticked can be ticked there. Statistics
+shows how each list has gone: for every item its streak of days in a row, its
+best run, how many of the last 7, 30 or 90 days it was done, and a square for
+each of those days, 30 to a row, filled for a day done, an outline for a day
+missed and a dot for a day it wasn't on the list. Each list also gets a bar for
+every weekday showing how often it was done on that day, and says which weekday
+it is missed most. A goal shows each step and the day it was done. Export to
+Excel at the bottom of the tab saves one .xlsx file: a Summary sheet first,
+with each item's days done in the last 30, its share done and its streaks, then
+a sheet for every checklist. For lists ticked each day the days run down the
+left and the items across the top, with 1 on green for done and 0 on red for
+not done, and an empty cell on a day the item wasn't on the list yet, or today
+for what isn't done yet. A goal's sheet lists its steps and the day each was
+done.
 
 Entries are saved in the browser. When sync is turned on, every change is also
 sent to your server and the other devices pick it up within half a minute. If

@@ -40,6 +40,10 @@ interface Props {
   occurrence?: Date
   /** Skips the repeating entry being edited on `occurrence`. */
   onSkip?: () => void
+  /** The checklists that go with the block being edited, on `occurrence`. */
+  blockChecklists?: { title: string; done: number; total: number }[]
+  /** Opens the Checklists tab on `occurrence`. */
+  onOpenChecklists?: () => void
   /** Closes the form without adding anything. */
   onClose?: () => void
 }
@@ -111,6 +115,8 @@ export function EntryForm({
   onDuplicate,
   occurrence,
   onSkip,
+  blockChecklists = [],
+  onOpenChecklists,
   onClose,
 }: Props) {
   const reminder = editing?.kind === 'reminder' ? editing.entry : undefined
@@ -447,6 +453,30 @@ export function EntryForm({
           </p>
           <small className="field-hint">Leave it empty for no alert.</small>
         </fieldset>
+      )}
+
+      {kind === 'block' && blockChecklists.length > 0 && occurrence && (
+        <div className="field">
+          <span>Checklist</span>
+          <div className="block-checklists">
+            <p>
+              {blockChecklists
+                .map((x) => `${x.title}: ${x.done} of ${x.total} done`)
+                .join(', ')}{' '}
+              on{' '}
+              {occurrence.toLocaleDateString(undefined, {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+              })}
+            </p>
+            {onOpenChecklists && (
+              <button type="button" onClick={onOpenChecklists}>
+                Open
+              </button>
+            )}
+          </div>
+        </div>
       )}
 
       {error && (

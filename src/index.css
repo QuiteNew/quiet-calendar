@@ -714,6 +714,27 @@ input::placeholder {
   color: var(--muted);
 }
 
+/* In a block's sheet, its checklists that day and a way to open them. */
+.block-checklists {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.block-checklists p {
+  margin: 0;
+}
+
+/* A block's checklist count, after its title. */
+.block-checks {
+  margin-left: 0.4em;
+  font-size: 0.85em;
+  font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .reminder {
   z-index: 1;
   display: flex;

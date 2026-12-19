@@ -15,6 +15,7 @@ import {
 import { MonthView } from './calendar/MonthView'
 import type { Checklist, Reminder, TimeBlock } from './calendar/types'
 import { useCalendarData } from './calendar/useCalendarData'
+import { blockProgress } from './checklists/checklist'
 import { ChecklistForm } from './checklists/ChecklistForm'
 import { ChecklistsView, type ChecklistMode } from './checklists/ChecklistsView'
 import { DueBanner } from './notifications/DueBanner'
@@ -407,6 +408,26 @@ function App() {
               setAdding({ copy: editing ?? undefined })
             }}
             occurrence={editingOn}
+            blockChecklists={
+              editing?.kind === 'block' && editingOn
+                ? blockProgress(
+                    calendar.checklists,
+                    calendar.checks,
+                    editing.entry.id,
+                    dayKey(editingOn),
+                  ).map(({ list, done, total }) => ({
+                    title: list.title,
+                    done,
+                    total,
+                  }))
+                : []
+            }
+            onOpenChecklists={() => {
+              if (editingOn) setCheckDay(startOfDay(editingOn))
+              setChecklistMode('day')
+              setView('checklists')
+              closeSheet()
+            }}
             onSkip={() => {
               if (editing && editingOn) skipDay(editing, editingOn)
               closeSheet()
@@ -512,6 +533,8 @@ function App() {
               )
             }}
             onDelete={deleteEntry}
+            checklists={calendar.checklists}
+            checks={calendar.checks}
             onMoveReminder={(r, at) => {
               calendar.updateReminder(r.id, { ...r, at: at.toISOString() })
               offerUndo(movedTo(r.title, at), { kind: 'reminder', entry: r })

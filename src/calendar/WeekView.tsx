@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { blockProgress } from '../checklists/checklist'
 import { Icon } from '../Icon'
 import { PHONE_QUERY, useMediaQuery } from '../useMediaQuery'
 import { useNow } from '../useNow'
@@ -7,10 +8,11 @@ import { blockTimes, isRepeating, occurrenceOn } from './recurrence'
 import { useBlockDrag, type Movable } from './useBlockDrag'
 import { useDrawBlock } from './useDrawBlock'
 import type { Editing } from './EntryForm'
-import type { Reminder, TimeBlock } from './types'
+import type { Checklist, DayChecks, Reminder, TimeBlock } from './types'
 import {
   DAY_MS,
   addDays,
+  dayKey,
   formatHour,
   formatTime,
   isSameDay,
@@ -44,6 +46,9 @@ interface Props {
   onDelete: (gone: Editing) => void
   /** Saves a one-off reminder dragged to a new time. */
   onMoveReminder: (reminder: Reminder, at: Date) => void
+  /** Checklists and their ticks, for the lists that go with a block. */
+  checklists: Checklist[]
+  checks: DayChecks[]
 }
 
 const toPx = (minutes: number) => (minutes / 60) * HOUR_PX
@@ -146,6 +151,8 @@ export function WeekView({
   onMoveBlock,
   onMoveReminder,
   onDelete,
+  checklists,
+  checks,
 }: Props) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
   const now = useNow()
@@ -455,6 +462,22 @@ export function WeekView({
                       {b.title}
                       {!movable && <Icon name="repeat" />}
                       {b.alertMinutesBefore != null && <Icon name="bell" />}
+                      {/* How far its checklists have got that day. */}
+                      {blockProgress(
+                        checklists,
+                        checks,
+                        b.id,
+                        dayKey(from),
+                      ).map(({ list, done, total }) => (
+                        <span key={list.id} className="block-checks">
+                          <span aria-hidden>
+                            {done}/{total}
+                          </span>
+                          <span className="visually-hidden">
+                            , {list.title}: {done} of {total} done
+                          </span>
+                        </span>
+                      ))}
                     </span>
                     {/* Too short to show the times, they are still read out. */}
                     <span

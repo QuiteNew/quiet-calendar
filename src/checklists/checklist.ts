@@ -163,3 +163,20 @@ export function removeItem(
       .map((x) => (x.id === item ? { ...x, until: day } : x)),
   }
 }
+
+/** How far each list that goes with time block `block` has got on `day`. */
+export function blockProgress(
+  lists: Checklist[],
+  checks: DayChecks[],
+  block: string,
+  day: string,
+): { list: Checklist; done: number; total: number }[] {
+  return lists
+    .filter((list) => list.kind === 'block' && list.block === block)
+    .map((list) => {
+      const items = itemsOn(list, day)
+      const done = items.filter((x) => isDone(list, checks, x, day)).length
+      return { list, done, total: items.length }
+    })
+    .filter((x) => x.total > 0)
+}

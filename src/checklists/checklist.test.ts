@@ -4,6 +4,7 @@ import {
   doneOn,
   firstDayFor,
   blockOn,
+  blockProgress,
   isActiveOn,
   isDone,
   toggleGoalItem,
@@ -129,4 +130,27 @@ test('a list for a time block shows on the days the block starts', () => {
   assert.equal(blockOn(kit, '2026-12-22', [gym])?.start.getHours(), 22)
   // With its block deleted, the list still shows so it can be dealt with.
   assert.equal(isActiveOn(kit, '2026-12-18', []), true)
+})
+
+test("a time block's lists say how far they have got that day", () => {
+  const kit = {
+    id: 'kit',
+    title: 'Gym kit',
+    kind: 'block' as const,
+    block: 'gym',
+    items: [
+      { id: 'shoes', title: 'Shoes', since: '2026-12-01' },
+      { id: 'towel', title: 'Towel', since: '2026-12-01' },
+    ],
+  }
+  const checks = toggleCheck([], 'kit', '2026-12-17', 'towel', 1)
+  assert.deepEqual(
+    blockProgress([kit, list], checks, 'gym', '2026-12-17').map((x) => [
+      x.list.id,
+      x.done,
+      x.total,
+    ]),
+    [['kit', 1, 2]],
+  )
+  assert.deepEqual(blockProgress([kit], checks, 'other', '2026-12-17'), [])
 })
