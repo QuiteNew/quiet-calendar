@@ -1627,6 +1627,20 @@ input::placeholder {
   align-items: center;
 }
 
+.checklist-summary-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.checklist-summary-left {
+  overflow: hidden;
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .checklist-summary-count {
   font-size: 0.85rem;
   color: var(--muted);

@@ -13,8 +13,9 @@ interface Props {
 }
 
 /**
- * Today's checklists in one line each, with how many items are done, for
- * the Today view. Lists with nothing on them today are left out.
+ * Today's checklists in one row each, with how many items are done and
+ * what is left, for the Today view. Lists with nothing on them today are
+ * left out.
  */
 export function ChecklistSummary({
   checklists,
@@ -26,8 +27,13 @@ export function ChecklistSummary({
   const lists = listsOn(checklists, day, blocks)
     .map((list) => {
       const items = itemsOn(list, day)
-      const done = items.filter((x) => isDone(list, checks, x, day)).length
-      return { list, done, total: items.length }
+      const left = items.filter((x) => !isDone(list, checks, x, day))
+      return {
+        list,
+        left: left.map((x) => x.title),
+        done: items.length - left.length,
+        total: items.length,
+      }
     })
     .filter((x) => x.total > 0)
   if (lists.length === 0) return null
@@ -38,10 +44,17 @@ export function ChecklistSummary({
         Checklists
       </h2>
       <ul className="agenda">
-        {lists.map(({ list, done, total }) => (
+        {lists.map(({ list, left, done, total }) => (
           <li key={list.id}>
             <button className="agenda-row checklist-summary" onClick={onOpen}>
-              <span className="check-title">{list.title}</span>
+              <span className="checklist-summary-title">
+                <span className="check-title">{list.title}</span>
+                {left.length > 0 && (
+                  <span className="checklist-summary-left">
+                    Left: {left.join(', ')}
+                  </span>
+                )}
+              </span>
               <span className="checklist-summary-count">
                 {done === total ? 'All done' : `${done} of ${total} done`}
               </span>
