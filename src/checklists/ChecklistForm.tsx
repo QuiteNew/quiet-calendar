@@ -9,13 +9,26 @@ import { EVERY_DAY } from './checklist'
 interface Props {
   /** The checklist being edited, or none for a new one. */
   editing?: Checklist
+  /** A new list starts as a copy of this one: its name, kind and items. */
+  copyOf?: Checklist
   /** The day shown, where a new period starts. */
   day: string
   /** Time blocks a list can go with. */
   blocks: TimeBlock[]
   onSave: (fields: ChecklistFields) => void
   onDelete?: () => void
+  /** Starts a new list filled in from the one being edited. */
+  onDuplicate?: () => void
   onClose: () => void
+}
+
+/** Days from `a` to `b`, as 2026-12-18. */
+function daysApart(a: string, b: string): number {
+  const at = (key: string) => {
+    const [y, m, d] = key.split('-').map(Number)
+    return Date.UTC(y, m - 1, d)
+  }
+  return Math.round((at(b) - at(a)) / 86_400_000)
 }
 
 /** The local date `days` after `day`, both as 2026-12-18. */
@@ -44,16 +57,23 @@ function blockLabel(b: TimeBlock): string {
  */
 export function ChecklistForm({
   editing,
+  copyOf,
   day,
   blocks,
   onSave,
   onDelete,
+  onDuplicate,
   onClose,
 }: Props) {
-  const [title, setTitle] = useState(editing?.title ?? '')
-  const [kind, setKind] = useState(editing?.kind ?? 'forever')
+  // A copy keeps the length of its period or the time to its deadline, but
+  // starts on the day shown.
+  const source = editing ?? copyOf
+  const length =
+    copyOf?.from && copyOf.to ? daysApart(copyOf.from, copyOf.to) : 29
+  const [title, setTitle] = useState(source?.title ?? '')
+  const [kind, setKind] = useState(source?.kind ?? 'forever')
   const [from, setFrom] = useState(editing?.from ?? day)
-  const [to, setTo] = useState(editing?.to ?? addToDay(day, 29))
+  const [to, setTo] = useState(editing?.to ?? addToDay(day, length))
   // A goal starts the day it is made, or keeps the start it had.
   const goalFrom = editing?.kind === 'goal' ? editing.from! : day
   // Blocks to pick from: repeating ones, then one-offs still to come, and
@@ -69,7 +89,7 @@ export function ChecklistForm({
         b.id === editing?.block && !isRepeating(b) && Date.parse(b.end) <= now,
     ),
   ]
-  const [block, setBlock] = useState(editing?.block ?? choices[0]?.id ?? '')
+  const [block, setBlock] = useState(source?.block ?? choices[0]?.id ?? '')
   // A list for a block is named after it until a name is typed.
   const pickBlock = (id: string) => {
     const old = blocks.find((b) => b.id === block)
@@ -78,11 +98,11 @@ export function ChecklistForm({
     }
     setBlock(id)
   }
-  const [remindAt, setRemindAt] = useState(editing?.remindAt ?? '')
+  const [remindAt, setRemindAt] = useState(source?.remindAt ?? '')
   const [error, setError] = useState('')
   // The items still on the list, to rename or put in another order.
   const [items, setItems] = useState(
-    () => editing?.items.filter((x) => !x.until) ?? [],
+    () => source?.items.filter((x) => !x.until) ?? [],
   )
   const rename = (id: string, title: string) =>
     setItems((all) => all.map((x) => (x.id === id ? { ...x, title } : x)))
@@ -289,6 +309,12 @@ export function ChecklistForm({
           <button type="button" className="danger" onClick={onDelete}>
             <Icon name="trash" />
             <span className="button-label">Delete</span>
+          </button>
+        )}
+        {editing && onDuplicate && (
+          <button type="button" onClick={onDuplicate}>
+            <Icon name="copy" />
+            <span className="button-label">Duplicate</span>
           </button>
         )}
         <button type="button" className="push-right" onClick={onClose}>

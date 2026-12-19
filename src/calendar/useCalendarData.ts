@@ -176,13 +176,26 @@ export function useCalendarData() {
           unsynced: markUnsynced(d, list),
         }
       }),
-    addChecklist: (fields: ChecklistFields) => {
+    /**
+     * Makes a checklist. A copy of another list also brings the names of its
+     * items, in their order, as new items from `day` or the list's start.
+     */
+    addChecklist: (fields: ChecklistFields, day: string) => {
       const id = newId()
+      const { items: copied, ...rest } = fields
+      const since =
+        (rest.kind === 'period' || rest.kind === 'goal') && rest.from
+          ? rest.from
+          : day
+      const items = (copied?.order ?? [])
+        .map((old) => copied?.titles[old])
+        .filter((title): title is string => !!title)
+        .map((title) => ({ id: newId(), title, since }))
       setData((d) => ({
         ...d,
         checklists: [
           ...d.checklists,
-          { ...fields, id, items: [], updatedAt: Date.now() },
+          { ...rest, id, items, updatedAt: Date.now() },
         ],
         unsynced: markUnsynced(d, id),
       }))

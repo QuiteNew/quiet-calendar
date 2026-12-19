@@ -51,7 +51,11 @@ function App() {
   // A checklist being made or changed, in its own sheet.
   const [checklistSheet, setChecklistSheet] = useState<{
     editing?: Checklist
+    copy?: Checklist
   } | null>(null)
+  const checklistShows = checklistSheet?.editing
+    ? checklistSheet.editing.id
+    : `new-${checklistSheet?.copy?.id}`
   const calendar = useCalendarData()
   const [editing, setEditing] = useState<Editing | null>(null)
   // The day a repeating entry was opened on, so that day can be skipped.
@@ -399,18 +403,19 @@ function App() {
           open={checklistSheet !== null}
           onClose={() => setChecklistSheet(null)}
           label={checklistSheet?.editing ? 'Edit checklist' : 'New checklist'}
-          shows={checklistSheet?.editing?.id ?? 'new'}
+          shows={checklistShows}
         >
           {checklistSheet && (
             <ChecklistForm
-              key={checklistSheet.editing?.id ?? 'new'}
+              key={checklistShows}
               editing={checklistSheet.editing}
+              copyOf={checklistSheet.copy}
               day={dayKey(checkDay)}
               blocks={calendar.blocks}
               onSave={(fields) => {
                 const editing = checklistSheet.editing
                 if (editing) calendar.updateChecklist(editing.id, fields)
-                else calendar.addChecklist(fields)
+                else calendar.addChecklist(fields, dayKey(checkDay))
               }}
               onDelete={() => {
                 const gone = checklistSheet.editing
@@ -421,6 +426,9 @@ function App() {
                 )
                 setChecklistSheet(null)
               }}
+              onDuplicate={() =>
+                setChecklistSheet({ copy: checklistSheet.editing })
+              }
               onClose={() => setChecklistSheet(null)}
             />
           )}
