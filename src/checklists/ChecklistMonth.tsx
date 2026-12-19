@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Icon } from '../Icon'
 import {
   addDays,
+  dayForKey,
   dayKey,
   fromDayKey,
   startOfWeek,
@@ -34,7 +35,9 @@ function level(done: number, counted: number): number {
 
 /**
  * The month as a grid of days, each shaded by how much of that day's lists
- * was done. Pressing a day opens it in Day.
+ * was done. Pressing a day opens it in Day. With a keyboard the grid is a
+ * single stop on one day, which the arrows, Home, End, Page Up and Page Down
+ * move, into the next or last month too.
  */
 export function ChecklistMonth({
   checklists,
@@ -61,6 +64,35 @@ export function ChecklistMonth({
     year: 'numeric',
   })
 
+  // The day in the tab order: the one last moved to, or else the day shown
+  // or the 1st, whichever is in this month.
+  const [focused, setFocused] = useState(day)
+  const inThisMonth = (key: string) => {
+    const d = fromDayKey(key)
+    return (
+      d.getMonth() === month.getMonth() &&
+      d.getFullYear() === month.getFullYear()
+    )
+  }
+  const current = inThisMonth(focused) ? focused : dayKey(month)
+  const grid = useRef<HTMLDivElement>(null)
+  const moved = useRef(false)
+  useEffect(() => {
+    if (!moved.current) return
+    moved.current = false
+    grid.current
+      ?.querySelector<HTMLButtonElement>(`[data-day="${current}"]`)
+      ?.focus()
+  })
+  const onKeyDown = (e: KeyboardEvent) => {
+    const target = dayForKey(e.key, fromDayKey(current))
+    if (!target || !(e.target as Element).matches('.heat-day')) return
+    e.preventDefault()
+    moved.current = true
+    setMonth(new Date(target.getFullYear(), target.getMonth(), 1))
+    setFocused(dayKey(target))
+  }
+
   return (
     <section className="card checklist" aria-label={name}>
       <header className="checklist-head heat-head">
@@ -81,7 +113,7 @@ export function ChecklistMonth({
         </button>
       </header>
 
-      <div className="heat-grid">
+      <div className="heat-grid" ref={grid} onKeyDown={onKeyDown}>
         {weekOrder().map((d) => (
           <span key={d} className="heat-weekday" aria-hidden>
             {new Date(2024, 0, 1 + d).toLocaleDateString(undefined, {
@@ -111,6 +143,8 @@ export function ChecklistMonth({
               key={key}
               className={`heat-day heat-${shade}${key === today ? ' today' : ''}`}
               title={counted ? `${done} of ${counted} done` : undefined}
+              data-day={key}
+              tabIndex={key === current ? 0 : -1}
               onClick={() => onPickDay(key)}
             >
               <span aria-hidden>{date.getDate()}</span>

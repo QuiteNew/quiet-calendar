@@ -99,3 +99,35 @@ export function weekdayOf(date: Date): number {
 }
 
 export const WEEKDAY_LABELS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
+
+/**
+ * The day a key moves to from `day`: arrows by a day or a week, Home and End
+ * to the ends of the week, Page Up and Page Down to the same date in the
+ * month before or after. Other keys don't move.
+ */
+export function dayForKey(key: string, day: Date): Date | null {
+  const sameDateIn = (by: number) => {
+    const length = new Date(day.getFullYear(), day.getMonth() + by + 1, 0)
+    const date = Math.min(day.getDate(), length.getDate())
+    return new Date(day.getFullYear(), day.getMonth() + by, date)
+  }
+  switch (key) {
+    case 'ArrowLeft':
+      return addDays(day, -1)
+    case 'ArrowRight':
+      return addDays(day, 1)
+    case 'ArrowUp':
+      return addDays(day, -7)
+    case 'ArrowDown':
+      return addDays(day, 7)
+    case 'Home':
+      return startOfWeek(day)
+    case 'End':
+      return addDays(startOfWeek(day), 6)
+    case 'PageUp':
+      return sameDateIn(-1)
+    case 'PageDown':
+      return sameDateIn(1)
+  }
+  return null
+}

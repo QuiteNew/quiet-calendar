@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useNow } from '../useNow'
 import { useSlideDirection, useSwipe } from '../useSwipe'
 import { AgendaRow } from './AgendaRow'
-import { DAY_MS, addDays, isSameDay, startOfWeek } from './dates'
+import { DAY_MS, addDays, dayForKey, isSameDay, startOfWeek } from './dates'
 import { isAhead, itemsOn, type DayItem } from './day'
 import type { Reminder, TimeBlock } from './types'
 
@@ -23,40 +23,8 @@ interface Props {
 const SHOWN = 3
 
 /**
- * The day a key moves to from `day`: arrows by a day or a week, Home and End
- * to the ends of the week, Page Up and Page Down to the same date in the
- * month before or after. Other keys don't move.
- */
-function dayForKey(key: string, day: Date): Date | null {
-  const sameDateIn = (by: number) => {
-    const length = new Date(day.getFullYear(), day.getMonth() + by + 1, 0)
-    const date = Math.min(day.getDate(), length.getDate())
-    return new Date(day.getFullYear(), day.getMonth() + by, date)
-  }
-  switch (key) {
-    case 'ArrowLeft':
-      return addDays(day, -1)
-    case 'ArrowRight':
-      return addDays(day, 1)
-    case 'ArrowUp':
-      return addDays(day, -7)
-    case 'ArrowDown':
-      return addDays(day, 7)
-    case 'Home':
-      return startOfWeek(day)
-    case 'End':
-      return addDays(startOfWeek(day), 6)
-    case 'PageUp':
-      return sameDateIn(-1)
-    case 'PageDown':
-      return sameDateIn(1)
-  }
-  return null
-}
-
-/**
- * The month as a grid of weeks, from the day weeks start on, with each day's first few
- * entries. Picking a day lists everything on it under the grid. A day
+ * The month as a grid of weeks, from the day weeks start on, with each day's
+ * first few entries. Picking a day lists everything on it under the grid. A day
  * picked stays picked while its month is shown; give the view a new `key` to
  * forget it in the same month too, as Today does.
  */
