@@ -9,6 +9,7 @@ import {
   weekOrder,
 } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
+import { isActiveOn, isRestDay } from './checklist'
 import { dayShare } from './stats'
 
 interface Props {
@@ -57,6 +58,17 @@ export function ChecklistMonth({
     (Math.round((last.getTime() - first.getTime()) / 86_400_000) + 1) / 7,
   )
   const days = Array.from({ length: weeks * 7 }, (_, i) => addDays(first, i))
+  /** Whether any list running on `key` has it as a day off. */
+  const dayOff = (key: string) =>
+    checklists.some(
+      (list) =>
+        list.kind !== 'goal' &&
+        isActiveOn(list, key, blocks) &&
+        isRestDay(checks, list.id, key),
+    )
+  const anyDayOff = days.some(
+    (d) => d.getMonth() === month.getMonth() && dayOff(dayKey(d)),
+  )
   const step = (by: number) =>
     setMonth((m) => new Date(m.getFullYear(), m.getMonth() + by, 1))
   const name = month.toLocaleDateString(undefined, {
@@ -133,6 +145,7 @@ export function ChecklistMonth({
             today,
           )
           const shade = level(done, counted)
+          const off = dayOff(key)
           const label = date.toLocaleDateString(undefined, {
             weekday: 'long',
             day: 'numeric',
@@ -141,8 +154,12 @@ export function ChecklistMonth({
           return (
             <button
               key={key}
-              className={`heat-day heat-${shade}${key === today ? ' today' : ''}`}
-              title={counted ? `${done} of ${counted} done` : undefined}
+              className={`heat-day heat-${shade}${off ? ' day-off' : ''}${key === today ? ' today' : ''}`}
+              title={
+                [counted && `${done} of ${counted} done`, off && 'day off']
+                  .filter(Boolean)
+                  .join(', ') || undefined
+              }
               data-day={key}
               tabIndex={key === current ? 0 : -1}
               onClick={() => onPickDay(key)}
@@ -151,6 +168,7 @@ export function ChecklistMonth({
               <span className="visually-hidden">
                 {label}
                 {counted ? `, ${done} of ${counted} done` : ''}
+                {off ? ', day off' : ''}
               </span>
             </button>
           )
@@ -166,6 +184,12 @@ export function ChecklistMonth({
         <span className="heat-day heat-4" />
         <span>All done</span>
       </p>
+      {anyDayOff && (
+        <p className="heat-legend" aria-hidden>
+          <span className="heat-day day-off" />
+          <span>Day off</span>
+        </p>
+      )}
     </section>
   )
 }
