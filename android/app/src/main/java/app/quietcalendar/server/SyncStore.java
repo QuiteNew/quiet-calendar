@@ -63,7 +63,10 @@ public class SyncStore extends SQLiteOpenHelper {
         }
     }
 
-    /** Saves changes. A change older than what is already stored is ignored. */
+    /**
+     * Saves changes. A change older than what is already stored is ignored, and
+     * the stored one goes out again, so the device that sent it gets it back.
+     */
     public synchronized void apply(List<Change> changes) {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
@@ -74,7 +77,12 @@ public class SyncStore extends SQLiteOpenHelper {
                         db.rawQuery(
                                 "SELECT updated_at FROM entries WHERE id = ?",
                                 new String[] {c.id})) {
-                    if (existing.moveToFirst() && existing.getLong(0) >= c.updatedAt) continue;
+                    if (existing.moveToFirst() && existing.getLong(0) >= c.updatedAt) {
+                        ContentValues bump = new ContentValues();
+                        bump.put("seq", ++seq);
+                        db.update("entries", bump, "id = ?", new String[] {c.id});
+                        continue;
+                    }
                 }
                 ContentValues row = new ContentValues();
                 row.put("id", c.id);

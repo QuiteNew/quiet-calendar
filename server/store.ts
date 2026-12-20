@@ -84,6 +84,7 @@ export function openStore(path: string): Store {
       deleted = excluded.deleted,
       seq = excluded.seq
   `)
+  const bump = db.prepare('UPDATE entries SET seq = ? WHERE id = ?')
   const since = db.prepare(
     'SELECT id, kind, data, updated_at, deleted, seq FROM entries WHERE seq > ? ORDER BY seq',
   )
@@ -113,8 +114,13 @@ export function openStore(path: string): Store {
           const existing = findOne.get(c.id) as
             { updated_at: number } | undefined
           // Newest edit wins. On a tie the stored one stays, so every device
-          // ends up with the same version.
-          if (existing && existing.updated_at >= c.updatedAt) continue
+          // ends up with the same version. The one that stays goes out again,
+          // so the device that sent the older one gets it back even if it had
+          // already fetched it, for example before deleting it there.
+          if (existing && existing.updated_at >= c.updatedAt) {
+            bump.run(++seq, c.id)
+            continue
+          }
           upsert.run(
             c.id,
             c.kind,

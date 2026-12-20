@@ -80,7 +80,8 @@ export function outgoingChanges(d: CalendarData): Change[] {
  *
  * An incoming change replaces the local entry unless the local one is newer.
  * Sent changes stop being unsynced, except ones edited again in the meantime,
- * which go out with the next sync. Kinds this version doesn't know, from a
+ * which go out with the next sync. A local change that an incoming one
+ * replaces has nothing left to send, so it stops being unsynced too. Kinds this version doesn't know, from a
  * newer app on another device, are left alone.
  */
 export function applyIncoming(
@@ -92,12 +93,14 @@ export function applyIncoming(
     sent.filter((c) => localTime(d, c.id) !== c.updatedAt).map((c) => c.id),
   )
   const sentIds = new Set(sent.map((c) => c.id))
+  const replaced = new Set<string>()
 
   const next = { ...d }
   for (const c of incoming) {
     if (!(c.kind in LISTS)) continue
     const mine = localTime(d, c.id)
     if (mine !== undefined && mine > c.updatedAt) continue
+    replaced.add(c.id)
 
     for (const kind of KINDS) {
       const key = LISTS[kind]
@@ -113,7 +116,7 @@ export function applyIncoming(
   return {
     ...next,
     unsynced: d.unsynced.filter(
-      (id) => !sentIds.has(id) || editedSince.has(id),
+      (id) => !replaced.has(id) && (!sentIds.has(id) || editedSince.has(id)),
     ),
     deleted: next.deleted.filter(
       (x) => !sentIds.has(x.id) || editedSince.has(x.id),

@@ -82,6 +82,21 @@ test('an older edit cannot bring back a deleted entry', () => {
   assert.equal(store.changesSince(0).changes[0].deleted, true)
 })
 
+test('an older change sent in gets the stored version sent back', () => {
+  const store = openStore(':memory:')
+  store.apply([reminder('a', 'Tea', 10)])
+  // The device fetched Tea, then deleted it with a clock that is behind.
+  const fetched = store.changesSince(0).seq
+  store.apply([
+    { id: 'a', kind: 'reminder', data: null, updatedAt: 8, deleted: true },
+  ])
+  const { changes } = store.changesSince(fetched)
+  assert.deepEqual(
+    changes.map((c) => [c.id, c.deleted, c.updatedAt]),
+    [['a', false, 10]],
+  )
+})
+
 test('push subscriptions are kept once per endpoint and can be removed', () => {
   const store = openStore(':memory:')
   const sub = {
