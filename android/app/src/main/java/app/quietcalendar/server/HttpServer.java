@@ -16,8 +16,10 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import org.json.JSONObject;
 
 /**
@@ -31,18 +33,37 @@ public class HttpServer {
 
     private static final int MAX_HEADER_BYTES = 16 * 1024;
     private static final int MAX_BODY_BYTES = 1024 * 1024;
+    /**
+     * Connections served at once. Browsers open spare connections ahead of
+     * time and leave them idle, so a handful of threads could all end up
+     * waiting on those while a real request queued behind them.
+     */
+    private static final int MAX_CONNECTIONS = 32;
+    /** Connections that wait for a thread; past this they are closed. */
+    private static final int MAX_WAITING = 256;
+    /** How long a connection may take to send its request line and headers. */
+    private static final int HEAD_TIMEOUT_MS = 5_000;
+    /** How long it may then take to send the body. */
+    private static final int BODY_TIMEOUT_MS = 15_000;
 
     private final ServerSocket socket;
     private final SyncStore store;
     private final AssetManager assets;
     private final byte[] tokenDigest;
-    private final ExecutorService workers = Executors.newFixedThreadPool(4);
+    private final ThreadPoolExecutor workers =
+            new ThreadPoolExecutor(
+                    MAX_CONNECTIONS,
+                    MAX_CONNECTIONS,
+                    30,
+                    TimeUnit.SECONDS,
+                    new LinkedBlockingQueue<>(MAX_WAITING));
 
     public HttpServer(int port, SyncStore store, AssetManager assets, String token)
             throws IOException {
         this.store = store;
         this.assets = assets;
         this.tokenDigest = sha256(token);
+        workers.allowCoreThreadTimeOut(true);
         this.socket = new ServerSocket(port, 50, InetAddress.getByName("0.0.0.0"));
         Thread accept = new Thread(this::acceptLoop, "sync-server");
         accept.setDaemon(true);
@@ -61,7 +82,12 @@ public class HttpServer {
         while (!socket.isClosed()) {
             try {
                 Socket client = socket.accept();
-                workers.execute(() -> serve(client));
+                try {
+                    workers.execute(() -> serve(client));
+                } catch (RejectedExecutionException busy) {
+                    // Every thread is taken and the queue is full; the client can try again.
+                    client.close();
+                }
             } catch (IOException e) {
                 // The socket was closed by stop().
             }
@@ -98,9 +124,10 @@ public class HttpServer {
 
     private void serve(Socket client) {
         try (Socket s = client) {
-            s.setSoTimeout(15_000);
+            s.setSoTimeout(HEAD_TIMEOUT_MS);
             InputStream in = s.getInputStream();
             String head = readHead(in);
+            s.setSoTimeout(BODY_TIMEOUT_MS);
             Response response;
             if (head == null) {
                 response = Response.error(400, "Bad request.");
