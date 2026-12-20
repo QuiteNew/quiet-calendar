@@ -199,6 +199,12 @@ function ChecklistCard({
         <div>
           <h2 id={headingId}>{list.title}</h2>
           {meta && <p className="checklist-meta">{meta}</p>}
+          {/* The line above says the same in words. */}
+          {list.kind === 'goal' && items.length > 0 && (
+            <span className="goal-progress" aria-hidden>
+              <span style={{ width: `${(count / items.length) * 100}%` }} />
+            </span>
+          )}
         </div>
         <button
           className="icon-button check-remove"
