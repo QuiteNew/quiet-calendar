@@ -35,15 +35,29 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cellXfs count="6"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="14" applyNumberFormat="1"/><xf fillId="2" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf fillId="3" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="9" applyNumberFormat="1"/></cellXfs>
 </styleSheet>`
 
+/**
+ * `text` without the characters XML 1.0 can't hold at all: control
+ * characters, U+FFFE and U+FFFF, and halves of a surrogate pair left alone.
+ */
+const xmlSafe = (text: string) =>
+  text.replace(
+    // eslint-disable-next-line no-control-regex
+    /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g,
+    '',
+  )
+
 const escape = (text: string) =>
-  text
+  xmlSafe(text)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-    // Characters XML 1.0 can't hold at all.
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
+
+/** The first `n` UTF-16 units of `text`, without cutting a character in two. */
+function cut(text: string, n: number): string {
+  const head = text.slice(0, n)
+  return /[\ud800-\udbff]$/.test(head) ? head.slice(0, -1) : head
+}
 
 /** A, B, … Z, AA, AB, … for column `i` counted from 0. */
 export function columnName(i: number): string {
@@ -102,16 +116,22 @@ function sheetXml(sheet: Sheet): string {
 
 /**
  * Sheet names as Excel allows them: at most 31 characters, none of : \ / ? *
- * [ ], and no two the same.
+ * [ ], no apostrophe first or last, not History, which Excel keeps for
+ * itself, and no two the same.
  */
 export function sheetNames(names: string[]): string[] {
-  const used = new Set<string>()
+  // Excel's own sheet, so taken from the start.
+  const used = new Set<string>(['history'])
   return names.map((name) => {
-    const clean = name.replace(/[:\\/?*[\]]/g, ' ').trim() || 'Checklist'
-    let candidate = clean.slice(0, 31)
+    const clean =
+      xmlSafe(name)
+        .replace(/[:\\/?*[\]]/g, ' ')
+        .replace(/^[\s']+|[\s']+$/g, '') || 'Checklist'
+    const fit = (n: number) => cut(clean, n).replace(/[\s']+$/, '')
+    let candidate = fit(31)
     for (let n = 2; used.has(candidate.toLowerCase()); n++) {
       const suffix = ` (${n})`
-      candidate = clean.slice(0, 31 - suffix.length) + suffix
+      candidate = fit(31 - suffix.length) + suffix
     }
     used.add(candidate.toLowerCase())
     return candidate

@@ -102,3 +102,40 @@ test('the workbook parts are what Excel expects', () => {
   // A zip file starts with "PK".
   assert.deepEqual([...file.slice(0, 2)], [0x50, 0x4b])
 })
+
+test('sheet names Excel would refuse are made into ones it takes', () => {
+  assert.deepEqual(
+    sheetNames([
+      "'Quoted'",
+      'History',
+      "''",
+      '   ',
+      // An emoji takes two units of the 31, and isn't cut in half.
+      'B'.repeat(30) + '\u{1F600}',
+      'C'.repeat(27) + "'''D",
+    ]),
+    [
+      'Quoted',
+      'History (2)',
+      'Checklist',
+      'Checklist (2)',
+      'B'.repeat(30),
+      'C'.repeat(27) + "'''D",
+    ],
+  )
+})
+
+test('text XML cannot hold is left out of the workbook', () => {
+  const odd = 'Read \u0001 \ufffe \ud83d & <write>'
+  const file = makeXlsx([{ name: odd, rows: [[{ text: odd }]] }])
+  // The parts are stored uncompressed, so their text can be read as is.
+  const text = new TextDecoder().decode(file)
+  const part = (from: string, to: string) =>
+    text.slice(text.indexOf(from), text.indexOf(to) + to.length)
+  const xml =
+    part('<workbook', '</workbook>') + part('<worksheet', '</worksheet>')
+  assert.equal(xml.match(/Read {4}&amp; &lt;write&gt;/g)?.length, 2)
+  for (const c of ['\u0001', '\ufffe', '\ufffd']) {
+    assert.ok(!xml.includes(c), `U+${c.charCodeAt(0).toString(16)}`)
+  }
+})
