@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AgendaRow } from './AgendaRow'
 import { addDays, inWeekOrder, isSameDay, startOfDay } from './dates'
 import { isAhead, type DayItem } from './day'
@@ -10,6 +10,8 @@ interface Props {
   blocks: TimeBlock[]
   onEditReminder: (r: Reminder) => void
   onEditBlock: (b: TimeBlock) => void
+  /** Goes up each time / is pressed, to focus the search box. */
+  searchPresses: number
 }
 
 function formatDay(d: Date) {
@@ -65,8 +67,13 @@ export function ListView({
   blocks,
   onEditReminder,
   onEditBlock,
+  searchPresses,
 }: Props) {
   const [query, setQuery] = useState('')
+  const search = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (searchPresses > 0) search.current?.focus()
+  }, [searchPresses])
   const today = startOfDay(new Date()).getTime()
 
   const timeOfDay = (d: Date) => d.getHours() * 60 + d.getMinutes()
@@ -135,6 +142,7 @@ export function ListView({
   return (
     <div className="list-view">
       <input
+        ref={search}
         className="list-search"
         type="search"
         placeholder="Search titles and descriptions"

@@ -114,6 +114,10 @@ export function Settings({ notifications, sync, backup, onWeekStart }: Props) {
               <kbd>[</kbd> <kbd>]</kbd>
             </dt>
             <dd>Previous or next view on the Checklists tab</dd>
+            <dt>
+              <kbd>/</kbd>
+            </dt>
+            <dd>Search in the list</dd>
             <dt>Arrow keys</dt>
             <dd>Move the picked day while the month grid has focus</dd>
             <dt>

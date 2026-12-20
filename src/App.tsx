@@ -47,6 +47,8 @@ function App() {
   const [view, setView] = useState<View>('today')
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
   const [todayPresses, setTodayPresses] = useState(0)
+  // Counts presses of /, so the List view focuses its search on each one.
+  const [searchPresses, setSearchPresses] = useState(0)
   const [month, setMonth] = useState(() => firstOfMonth(new Date()))
   const [checkDay, setCheckDay] = useState(() => startOfDay(new Date()))
   const [checklistMode, setChecklistMode] = useState<ChecklistMode>('day')
@@ -213,6 +215,10 @@ function App() {
     ...Object.fromEntries(
       VIEWS.map((v, i) => [String(i + 1), () => setView(v.view)]),
     ),
+    '/': () => {
+      setView('list')
+      setSearchPresses((n) => n + 1)
+    },
   })
 
   return (
@@ -591,6 +597,7 @@ function App() {
             blocks={calendar.blocks}
             onEditReminder={editReminder}
             onEditBlock={editBlock}
+            searchPresses={searchPresses}
           />
         )}
       </main>
