@@ -116,13 +116,33 @@ export function itemsOn(list: Checklist, day: string): ChecklistItem[] {
 /** The id of the record for `list` on `day`. */
 export const checksId = (list: string, day: string) => `${list}@${day}`
 
+/**
+ * The records in `checks` by id. Statistics, the month view and the export
+ * look up one record per list, item and day, and with a search through every
+ * record each time, a few years of ticks took many seconds. Changes always
+ * make a new array, so each array's index can be kept.
+ */
+const indexes = new WeakMap<DayChecks[], Map<string, DayChecks>>()
+
+/** The record for `list` on `day`, if there is one. */
+function recordFor(checks: DayChecks[], list: string, day: string) {
+  let index = indexes.get(checks)
+  if (!index) {
+    index = new Map()
+    // The first record wins should an id ever appear twice, as with find().
+    for (const c of checks) if (!index.has(c.id)) index.set(c.id, c)
+    indexes.set(checks, index)
+  }
+  return index.get(checksId(list, day))
+}
+
 /** Ids of the items done on `list` on `day`. */
 export function doneOn(
   checks: DayChecks[],
   list: string,
   day: string,
 ): string[] {
-  return checks.find((c) => c.id === checksId(list, day))?.done ?? []
+  return recordFor(checks, list, day)?.done ?? []
 }
 
 /** The checks with exactly the items `done` ticked on `list` on `day`. */
@@ -142,7 +162,7 @@ export function isRestDay(
   list: string,
   day: string,
 ): boolean {
-  return !!checks.find((c) => c.id === checksId(list, day))?.rest
+  return !!recordFor(checks, list, day)?.rest
 }
 
 /** The checks with `day` made a day off for `list`, or counted again. */

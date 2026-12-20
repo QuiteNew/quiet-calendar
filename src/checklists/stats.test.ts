@@ -160,3 +160,28 @@ test('a day off is neither done nor missed, and keeps the streak', () => {
   checks = setRestDay(checks, 'every-day', '2026-12-17', false, 3)
   assert.equal(missedDays([list], checks, [], '2026-12-18', 2).length, 1)
 })
+
+test('statistics over years of ticks take moments, not seconds', () => {
+  const since = '2021-12-20'
+  const lists = ['a', 'b', 'c', 'd'].map((id) => ({
+    ...list,
+    id,
+    items: Array.from({ length: 6 }, (_, j) => ({
+      id: `i${j}`,
+      title: `I${j}`,
+      since,
+    })),
+  }))
+  const checks = lists.flatMap((l) =>
+    Array.from({ length: 5 * 365 }, (_, d) => {
+      const day = new Date(2026, 11, 20 - d).toLocaleDateString('sv')
+      return { id: `${l.id}@${day}`, checklist: l.id, day, done: ['i0'] }
+    }),
+  )
+  const started = performance.now()
+  const stats = lists.map((l) => listStats(l, checks, [], '2026-12-20', 90))
+  // Five years of ticks took over 20 seconds when every lookup searched them all.
+  assert.ok(performance.now() - started < 3000)
+  assert.equal(stats[0][0].best, 5 * 365)
+  assert.equal(stats[0][1].done, 0)
+})

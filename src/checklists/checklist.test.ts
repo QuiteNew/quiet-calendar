@@ -13,6 +13,8 @@ import {
   itemsOn,
   removeItem,
   setDone,
+  setRestDay,
+  isRestDay,
   toggleCheck,
 } from './checklist.ts'
 
@@ -165,4 +167,17 @@ test('setDone replaces what was ticked on that day only', () => {
   checks = setDone(checks, 'every-day', '2026-12-18', [], 4)
   assert.deepEqual(doneOn(checks, 'every-day', '2026-12-18'), [])
   assert.equal(checks.length, 2)
+})
+
+test('each change is seen by the next lookup', () => {
+  let checks = setDone([], list.id, '2026-12-18', ['read'], 1)
+  assert.deepEqual(doneOn(checks, list.id, '2026-12-18'), ['read'])
+  checks = toggleCheck(checks, list.id, '2026-12-18', 'walk', 2)
+  assert.deepEqual(doneOn(checks, list.id, '2026-12-18'), ['read', 'walk'])
+  assert.equal(isRestDay(checks, list.id, '2026-12-18'), false)
+  checks = setRestDay(checks, list.id, '2026-12-18', true, 3)
+  assert.equal(isRestDay(checks, list.id, '2026-12-18'), true)
+  checks = setDone(checks, list.id, '2026-12-18', [], 4)
+  assert.deepEqual(doneOn(checks, list.id, '2026-12-18'), [])
+  assert.deepEqual(doneOn(checks, list.id, '2026-12-17'), [])
 })
