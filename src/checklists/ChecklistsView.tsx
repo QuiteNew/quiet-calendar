@@ -5,7 +5,7 @@ import { isRepeating } from '../calendar/recurrence'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { saveFile, wasCancelled } from '../saveFile'
 import { useSlideDirection, useSwipe } from '../useSwipe'
-import { blockOn, isDone, itemsOn, listsOn } from './checklist'
+import { blockOn, isDone, isRestDay, itemsOn, listsOn } from './checklist'
 import { ChecklistMissed } from './ChecklistMissed'
 import { ChecklistMonth } from './ChecklistMonth'
 import { ChecklistStats } from './ChecklistStats'
@@ -27,6 +27,8 @@ interface Props {
   onToggle: (list: string, item: string) => void
   /** Ticks every item on a list that is not a goal, on the day shown. */
   onTickAll: (list: Checklist) => void
+  /** Makes the day shown a day off for a list, or counts it again. */
+  onRestDay: (list: string, rest: boolean) => void
   /** Opens the checklist's sheet, to rename, change or delete it. */
   onEdit: (list: Checklist) => void
   /** Moves to the next day (1) or the one before (-1), from a swipe. */
@@ -160,6 +162,7 @@ function ChecklistCard({
   onRemove,
   onToggle,
   onTickAll,
+  onRestDay,
   onEdit,
 }: Omit<
   Props,
@@ -172,8 +175,10 @@ function ChecklistCard({
   const done = (item: (typeof items)[number]) => isDone(list, checks, item, day)
   const ahead = day > today
   const count = items.filter(done).length
+  const rest = list.kind !== 'goal' && isRestDay(checks, list.id, day)
   const meta = [
     timeLine(list, day, blocks),
+    rest && 'Day off',
     items.length > 0 &&
       (ahead && list.kind !== 'goal'
         ? 'Not yet'
@@ -257,9 +262,23 @@ function ChecklistCard({
         </ul>
       )}
 
-      {list.kind !== 'goal' && !ahead && items.length - count > 1 && (
+      {list.kind !== 'goal' && items.length > 0 && count < items.length && (
         <div className="checklist-all">
-          <button onClick={() => onTickAll(list)}>Tick all</button>
+          {rest ? (
+            <button onClick={() => onRestDay(list.id, false)}>
+              Count this day
+            </button>
+          ) : (
+            <button
+              title="What isn't ticked this day won't count as missed"
+              onClick={() => onRestDay(list.id, true)}
+            >
+              Day off
+            </button>
+          )}
+          {!ahead && !rest && items.length - count > 1 && (
+            <button onClick={() => onTickAll(list)}>Tick all</button>
+          )}
         </div>
       )}
 

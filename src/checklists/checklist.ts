@@ -133,8 +133,49 @@ export function setDone(
   done: string[],
   now = Date.now(),
 ): DayChecks[] {
+  return update(checks, list, day, { done }, now)
+}
+
+/** Whether `day` is a day off for `list`. */
+export function isRestDay(
+  checks: DayChecks[],
+  list: string,
+  day: string,
+): boolean {
+  return !!checks.find((c) => c.id === checksId(list, day))?.rest
+}
+
+/** The checks with `day` made a day off for `list`, or counted again. */
+export function setRestDay(
+  checks: DayChecks[],
+  list: string,
+  day: string,
+  rest: boolean,
+  now = Date.now(),
+): DayChecks[] {
+  return update(checks, list, day, { rest: rest || undefined }, now)
+}
+
+/** The checks with the record for `list` on `day` changed by `change`. */
+function update(
+  checks: DayChecks[],
+  list: string,
+  day: string,
+  change: Partial<DayChecks>,
+  now: number,
+): DayChecks[] {
   const id = checksId(list, day)
-  const record: DayChecks = { id, checklist: list, day, done, updatedAt: now }
+  const old = checks.find((c) => c.id === id)
+  const record: DayChecks = {
+    done: [],
+    ...old,
+    ...change,
+    id,
+    checklist: list,
+    day,
+    updatedAt: now,
+  }
+  if (!record.rest) delete record.rest
   return [...checks.filter((c) => c.id !== id), record]
 }
 
@@ -146,18 +187,18 @@ export function toggleCheck(
   item: string,
   now = Date.now(),
 ): DayChecks[] {
-  const id = checksId(list, day)
   const done = doneOn(checks, list, day)
-  const record: DayChecks = {
-    id,
-    checklist: list,
+  return update(
+    checks,
+    list,
     day,
-    done: done.includes(item)
-      ? done.filter((x) => x !== item)
-      : [...done, item],
-    updatedAt: now,
-  }
-  return [...checks.filter((c) => c.id !== id), record]
+    {
+      done: done.includes(item)
+        ? done.filter((x) => x !== item)
+        : [...done, item],
+    },
+    now,
+  )
 }
 
 /**

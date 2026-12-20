@@ -5,7 +5,7 @@ import type {
   DayChecks,
   TimeBlock,
 } from '../calendar/types.ts'
-import { isActiveOn, isDone, itemsOn } from './checklist.ts'
+import { isActiveOn, isDone, isRestDay, itemsOn } from './checklist.ts'
 
 /** How a day went for one item: done, missed, still open today, or not on. */
 export type DayResult = 'done' | 'missed' | 'open' | null
@@ -35,6 +35,8 @@ export function resultOn(
   if (day > today || !isActiveOn(list, day, blocks)) return null
   if (!itemsOn(list, day).includes(item)) return null
   if (isDone(list, checks, item, day)) return 'done'
+  // On a day off, what wasn't done doesn't count either way.
+  if (isRestDay(checks, list.id, day)) return null
   return day === today ? 'open' : 'missed'
 }
 

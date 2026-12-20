@@ -6,7 +6,12 @@ import type {
   Reminder,
   TimeBlock,
 } from '../calendar/types.ts'
-import { isActiveOn, isDone, itemsOn } from '../checklists/checklist.ts'
+import {
+  isActiveOn,
+  isDone,
+  isRestDay,
+  itemsOn,
+} from '../checklists/checklist.ts'
 
 /** Checklists and what was ticked, for their daily reminders. */
 export interface Lists {
@@ -73,6 +78,7 @@ function checklistAlerts(
         continue
       }
       if (!isActiveOn(list, key, blocks)) continue
+      if (isRestDay(checks, list.id, key)) continue
       const items = itemsOn(list, key)
       const left = items.filter((x) => !isDone(list, checks, x, key)).length
       if (left === 0) continue

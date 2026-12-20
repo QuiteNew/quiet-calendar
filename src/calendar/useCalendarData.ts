@@ -7,6 +7,7 @@ import {
   toggleGoalItem,
   removeItem,
   setDone,
+  setRestDay,
   toggleCheck,
 } from '../checklists/checklist'
 import { loadData, saveData } from './storage'
@@ -294,6 +295,13 @@ export function useCalendarData() {
       setData((d) => ({
         ...d,
         checks: setDone(d.checks, list, day, done),
+        unsynced: markUnsynced(d, checksId(list, day)),
+      })),
+    /** Makes `day` a day off for a checklist, or counts it again. */
+    setRestDay: (list: string, day: string, rest: boolean) =>
+      setData((d) => ({
+        ...d,
+        checks: setRestDay(d.checks, list, day, rest),
         unsynced: markUnsynced(d, checksId(list, day)),
       })),
     /** Ticks an item on a checklist on `day`, or unticks it. */

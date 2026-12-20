@@ -91,6 +91,8 @@ export interface DayChecks {
   day: string
   /** Ids of the items done. */
   done: string[]
+  /** A day off: what isn't ticked that day doesn't count as missed. */
+  rest?: boolean
   /** When this was last changed, in ms. The newer change wins when syncing. */
   updatedAt?: number
 }

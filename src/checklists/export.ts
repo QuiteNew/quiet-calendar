@@ -1,6 +1,6 @@
 import { addDays, dayKey, fromDayKey } from '../calendar/dates.ts'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types.ts'
-import { EVERY_DAY, blockOn, isDone, itemsOn } from './checklist.ts'
+import { EVERY_DAY, blockOn, isDone, isRestDay, itemsOn } from './checklist.ts'
 import { listStats } from './stats.ts'
 import type { Cell, Sheet } from './xlsx.ts'
 
@@ -60,8 +60,9 @@ function dailySheet(
               ? null
               : isDone(list, checks, item, day)
                 ? done(true)
-                : // Today isn't over, so not yet done isn't missed.
-                  day === today
+                : // Today isn't over, so not yet done isn't missed, and
+                  // nothing is missed on a day off.
+                  day === today || isRestDay(checks, list.id, day)
                   ? null
                   : done(false),
           ),

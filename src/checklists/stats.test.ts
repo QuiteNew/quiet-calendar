@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { setRestDay, toggleCheck } from './checklist.ts'
 import {
   dayShare,
   listStats,
@@ -142,4 +143,20 @@ test('the period before counts the days just before the last span', () => {
   // on the list, and neither was ticked.
   assert.equal(shareBefore(list, checks, [], '2026-12-18', 7), 0)
   assert.equal(shareBefore(list, [], [], '2026-12-12', 7), null)
+})
+
+test('a day off is neither done nor missed, and keeps the streak', () => {
+  let checks = setRestDay(ticked(15, 16), 'every-day', '2026-12-17', true, 1)
+  checks = toggleCheck(checks, 'every-day', '2026-12-17', 'other', 2)
+  // Ticking something else that day keeps it a day off.
+  assert.equal(checks.find((c) => c.day === '2026-12-17')?.rest, true)
+  const [read] = listStats(list, checks, [], '2026-12-18', 4)
+  assert.deepEqual(
+    read.days.map((x) => x.result),
+    ['done', 'done', null, 'open'],
+  )
+  assert.equal(read.streak, 2)
+  assert.deepEqual(missedDays([list], checks, [], '2026-12-18', 2), [])
+  checks = setRestDay(checks, 'every-day', '2026-12-17', false, 3)
+  assert.equal(missedDays([list], checks, [], '2026-12-18', 2).length, 1)
 })

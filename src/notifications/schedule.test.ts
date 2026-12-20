@@ -71,6 +71,30 @@ test('a checklist reminds on its days only while something is left', () => {
       [18, 21, '2 things to tick today'],
     ],
   )
+  // A day off has no reminder.
+  const off = alertsBetween(
+    [],
+    [],
+    new Date(2026, 11, 16).getTime(),
+    new Date(2026, 11, 19).getTime(),
+    {
+      checklists: [list],
+      checks: [
+        ...checks,
+        {
+          id: 'every-day@2026-12-18',
+          checklist: 'every-day',
+          day: '2026-12-18',
+          done: [],
+          rest: true,
+        },
+      ],
+    },
+  )
+  assert.deepEqual(
+    off.map((a) => new Date(a.at).getDate()),
+    [17],
+  )
 })
 
 test('a goal reminds the day before its deadline and on the day itself', () => {

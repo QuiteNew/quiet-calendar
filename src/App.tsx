@@ -579,6 +579,9 @@ function App() {
                 calendar.setChecks(list.id, day, before),
               )
             }}
+            onRestDay={(list, rest) =>
+              calendar.setRestDay(list, dayKey(checkDay), rest)
+            }
             onEdit={(list) => setChecklistSheet({ editing: list })}
             onTick={calendar.toggleCheck}
             onStep={step}
