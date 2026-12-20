@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { emptyEveryDay } from '../checklists/checklist.ts'
+import {
+  isBlock,
+  isChecklist,
+  isChecks,
+  isDayKey,
+  isReminder,
+} from './shape.ts'
+
+const tea = {
+  id: 'tea',
+  title: 'Tea',
+  at: '2026-12-15T09:00:00.000Z',
+  days: [0, 6],
+  skipped: ['2026-12-21'],
+  followUp: { everyMinutes: 10, times: 3 },
+  updatedAt: 10,
+}
+const gym = {
+  id: 'gym',
+  title: 'Gym',
+  start: '2026-12-15T17:00:00.000Z',
+  end: '2026-12-15T18:00:00.000Z',
+  alertMinutesBefore: 0,
+}
+const list = {
+  id: 'run',
+  title: 'Run',
+  kind: 'period',
+  from: '2026-12-01',
+  to: '2026-12-31',
+  remindAt: '21:00',
+  items: [
+    { id: 'a', title: 'Stretch', since: '2026-12-01', until: '2026-12-10' },
+  ],
+}
+const ticks = {
+  id: 'run@2026-12-02',
+  checklist: 'run',
+  day: '2026-12-02',
+  done: ['a'],
+}
+
+test('entries the app writes pass', () => {
+  assert.ok(isReminder(tea))
+  assert.ok(isReminder({ id: 'x', title: 'X', at: '2026-12-15T09:00' }))
+  assert.ok(isBlock(gym))
+  assert.ok(isChecklist(list))
+  assert.ok(isChecklist(emptyEveryDay()))
+  assert.ok(isChecks(ticks))
+  assert.ok(isChecks({ ...ticks, done: [], rest: true }))
+})
+
+test('a field of the wrong type is refused', () => {
+  const broken: [unknown, (v: unknown) => boolean][] = [
+    [{ ...tea, days: 'mon' }, isReminder],
+    [{ ...tea, days: [7] }, isReminder],
+    [{ ...tea, days: [1.5] }, isReminder],
+    [{ ...tea, skipped: {} }, isReminder],
+    [{ ...tea, skipped: ['2026-02-30'] }, isReminder],
+    [{ ...tea, title: 5 }, isReminder],
+    [{ ...tea, description: [] }, isReminder],
+    [{ ...tea, updatedAt: '10' }, isReminder],
+    [{ ...tea, at: '2026-13-45' }, isReminder],
+    [{ ...gym, alertMinutesBefore: -5 }, isBlock],
+    [{ ...gym, alertMinutesBefore: '10' }, isBlock],
+    [{ ...list, kind: 'weekly' }, isChecklist],
+    [{ ...list, remindAt: '25:99' }, isChecklist],
+    [{ ...list, remindAt: 2100 }, isChecklist],
+    [{ ...list, from: 'mon' }, isChecklist],
+    [
+      { ...list, items: [{ id: 'a', title: true, since: '2026-12-01' }] },
+      isChecklist,
+    ],
+    [
+      { ...list, items: [{ id: 'a', title: 'A', since: '0001-01-01' }] },
+      isChecklist,
+    ],
+    [{ ...ticks, done: 'a' }, isChecks],
+    [{ ...ticks, done: [1] }, isChecks],
+    [{ ...ticks, rest: 'yes' }, isChecks],
+    [{ ...ticks, id: 'run@2026-12-03' }, isChecks],
+    [null, isReminder],
+    [[], isBlock],
+  ]
+  for (const [entry, check] of broken) {
+    assert.equal(check(entry), false, JSON.stringify(entry))
+  }
+})
+
+test('follow-ups stay within what the form allows', () => {
+  const reminderWith = (followUp: unknown) => isReminder({ ...tea, followUp })
+  assert.ok(reminderWith({ everyMinutes: 1440, times: 10 }))
+  assert.equal(reminderWith({ everyMinutes: 1441, times: 1 }), false)
+  assert.equal(reminderWith({ everyMinutes: 0.0001, times: 1 }), false)
+  assert.equal(reminderWith({ everyMinutes: 5, times: 1e6 }), false)
+  assert.equal(reminderWith({ everyMinutes: -5, times: 3 }), false)
+})
+
+test('a block has to end after it starts, a repeating one within a day', () => {
+  assert.equal(isBlock({ ...gym, end: gym.start }), false)
+  assert.equal(isBlock({ ...gym, end: '2026-12-15T16:00:00.000Z' }), false)
+  const long = { ...gym, end: '2027-12-15T18:00:00.000Z' }
+  assert.ok(isBlock(long))
+  assert.equal(isBlock({ ...long, days: [1] }), false)
+  assert.ok(isBlock({ ...gym, end: '2026-12-16T17:00:00.000Z', days: [1] }))
+})
+
+test('day keys are real dates', () => {
+  for (const day of ['2026-12-21', '2024-02-29', '1970-01-01']) {
+    assert.ok(isDayKey(day), day)
+  }
+  for (const day of [
+    '2025-02-29',
+    '2026-1-5',
+    '2026-12-21T00',
+    '1969-12-31',
+    '',
+  ]) {
+    assert.equal(isDayKey(day), false, day)
+  }
+})

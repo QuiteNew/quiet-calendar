@@ -5,6 +5,7 @@ import type {
   Reminder,
   TimeBlock,
 } from './types.ts'
+import { isBlock, isChecklist, isChecks, isReminder } from './shape.ts'
 
 /** What a backup file holds. */
 export interface Backup {
@@ -41,57 +42,6 @@ export function backupFileName(now = new Date(), extension = 'json'): string {
     String(now.getDate()).padStart(2, '0'),
   ].join('-')
   return `quiet-calendar-${day}.${extension}`
-}
-
-const isText = (v: unknown) => typeof v === 'string' && v.length > 0
-const isTime = (v: unknown) =>
-  typeof v === 'string' && !Number.isNaN(Date.parse(v))
-
-function isReminder(v: unknown): v is Reminder {
-  const r = v as Reminder
-  return (
-    typeof v === 'object' &&
-    v !== null &&
-    isText(r.id) &&
-    isText(r.title) &&
-    isTime(r.at)
-  )
-}
-
-function isBlock(v: unknown): v is TimeBlock {
-  const b = v as TimeBlock
-  return (
-    typeof v === 'object' &&
-    v !== null &&
-    isText(b.id) &&
-    isText(b.title) &&
-    isTime(b.start) &&
-    isTime(b.end)
-  )
-}
-
-function isChecklist(v: unknown): v is Checklist {
-  const c = v as Checklist
-  return (
-    typeof v === 'object' &&
-    v !== null &&
-    isText(c.id) &&
-    isText(c.title) &&
-    Array.isArray(c.items) &&
-    c.items.every((x) => isText(x?.id) && isText(x?.since))
-  )
-}
-
-function isChecks(v: unknown): v is DayChecks {
-  const c = v as DayChecks
-  return (
-    typeof v === 'object' &&
-    v !== null &&
-    isText(c.id) &&
-    isText(c.checklist) &&
-    isText(c.day) &&
-    Array.isArray(c.done)
-  )
 }
 
 /** Reads a backup file. Returns the backup or a message saying what is wrong. */

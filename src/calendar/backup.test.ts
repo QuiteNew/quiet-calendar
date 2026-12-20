@@ -114,3 +114,36 @@ test('a backup from before checklists still imports', () => {
   assert.equal(result.data.reminders.length, 1)
   assert.deepEqual(result.data.checklists, [])
 })
+
+test('a backup with an entry the app could not show is refused', () => {
+  const backup = (over: object) =>
+    JSON.stringify({
+      app: 'quiet-calendar',
+      version: 1,
+      reminders: [],
+      blocks: [],
+      ...over,
+    })
+  assert.equal(
+    typeof parseBackup(backup({ reminders: [{ ...tea, days: 'mon' }] })),
+    'string',
+  )
+  assert.equal(
+    typeof parseBackup(backup({ blocks: [{ ...gym, end: gym.start }] })),
+    'string',
+  )
+  assert.equal(
+    typeof parseBackup(
+      backup({
+        checklists: [
+          { id: 'x', title: 'X', kind: 'forever', items: [], remindAt: 9 },
+        ],
+      }),
+    ),
+    'string',
+  )
+  assert.equal(
+    typeof parseBackup(backup({ reminders: [tea], blocks: [gym] })),
+    'object',
+  )
+})

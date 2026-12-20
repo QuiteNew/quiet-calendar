@@ -1,0 +1,142 @@
+import { dayKey, fromDayKey } from './dates.ts'
+import type {
+  Checklist,
+  ChecklistItem,
+  DayChecks,
+  Reminder,
+  SyncKind,
+  TimeBlock,
+} from './types.ts'
+
+/*
+ * Checks that an entry read from outside, from a backup file or another
+ * device, has every field the app relies on, of the right type. Without
+ * them a single damaged entry could stop the calendar from opening.
+ */
+
+/** A send-again interval longer than a day is refused, as in the form. */
+export const MAX_FOLLOW_UP_MINUTES = 24 * 60
+const DAY_MS = 24 * 60 * 60 * 1000
+
+type Fields = Record<string, unknown>
+
+const isObject = (v: unknown): v is Fields =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+const isText = (v: unknown): v is string =>
+  typeof v === 'string' && v.length > 0
+const isTime = (v: unknown): v is string =>
+  typeof v === 'string' && Number.isFinite(Date.parse(v))
+const isWhole = (v: unknown, min: number, max: number) =>
+  Number.isInteger(v) && (v as number) >= min && (v as number) <= max
+const optional = (v: unknown, check: (v: unknown) => boolean) =>
+  v === undefined || check(v)
+
+/** A real local date written as 2026-12-21, from 1970 on. */
+export function isDayKey(v: unknown): v is string {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false
+  return v >= '1970' && dayKey(fromDayKey(v)) === v
+}
+
+const isDayList = (v: unknown) => Array.isArray(v) && v.every(isDayKey)
+const isWeekdays = (v: unknown) =>
+  Array.isArray(v) && v.length <= 7 && v.every((d) => isWhole(d, 0, 6))
+const isChangeTime = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
+const isNote = (v: unknown) => typeof v === 'string'
+
+function isFollowUp(v: unknown) {
+  return (
+    isObject(v) &&
+    isWhole(v.everyMinutes, 1, MAX_FOLLOW_UP_MINUTES) &&
+    isWhole(v.times, 1, 10)
+  )
+}
+
+export function isReminder(v: unknown): v is Reminder {
+  return (
+    isObject(v) &&
+    isText(v.id) &&
+    isText(v.title) &&
+    isTime(v.at) &&
+    optional(v.description, isNote) &&
+    optional(v.days, isWeekdays) &&
+    optional(v.skipped, isDayList) &&
+    optional(v.followUp, isFollowUp) &&
+    optional(v.updatedAt, isChangeTime)
+  )
+}
+
+export function isBlock(v: unknown): v is TimeBlock {
+  if (
+    !isObject(v) ||
+    !isText(v.id) ||
+    !isText(v.title) ||
+    !isTime(v.start) ||
+    !isTime(v.end) ||
+    !optional(v.description, isNote) ||
+    !optional(v.days, isWeekdays) ||
+    !optional(v.skipped, isDayList) ||
+    !optional(
+      v.alertMinutesBefore,
+      (m) => typeof m === 'number' && Number.isFinite(m) && m >= 0,
+    ) ||
+    !optional(v.updatedAt, isChangeTime)
+  ) {
+    return false
+  }
+  const length = Date.parse(v.end) - Date.parse(v.start)
+  const repeats = Array.isArray(v.days) && v.days.length > 0
+  return length > 0 && (!repeats || length <= DAY_MS)
+}
+
+function isItem(v: unknown): v is ChecklistItem {
+  return (
+    isObject(v) &&
+    isText(v.id) &&
+    isText(v.title) &&
+    isDayKey(v.since) &&
+    optional(v.until, isDayKey) &&
+    optional(v.doneOn, isDayKey)
+  )
+}
+
+const KINDS = ['forever', 'period', 'goal', 'block']
+
+export function isChecklist(v: unknown): v is Checklist {
+  return (
+    isObject(v) &&
+    isText(v.id) &&
+    isText(v.title) &&
+    KINDS.includes(v.kind as string) &&
+    optional(v.from, isDayKey) &&
+    optional(v.to, isDayKey) &&
+    optional(v.block, isText) &&
+    optional(
+      v.remindAt,
+      (t) => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t),
+    ) &&
+    Array.isArray(v.items) &&
+    v.items.every(isItem) &&
+    optional(v.updatedAt, isChangeTime)
+  )
+}
+
+export function isChecks(v: unknown): v is DayChecks {
+  return (
+    isObject(v) &&
+    isText(v.checklist) &&
+    isDayKey(v.day) &&
+    v.id === `${v.checklist}@${v.day}` &&
+    Array.isArray(v.done) &&
+    v.done.every(isText) &&
+    optional(v.rest, (r) => typeof r === 'boolean') &&
+    optional(v.updatedAt, isChangeTime)
+  )
+}
+
+/** The check for each kind of entry that syncs. */
+export const isEntry: Record<SyncKind, (v: unknown) => boolean> = {
+  reminder: isReminder,
+  block: isBlock,
+  checklist: isChecklist,
+  checks: isChecks,
+}

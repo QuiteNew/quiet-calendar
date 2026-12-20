@@ -10,6 +10,7 @@ import {
 } from './dates'
 import { parseQuickEntry, type QuickEntry } from './quickAdd'
 import { isRepeating } from './recurrence'
+import { MAX_FOLLOW_UP_MINUTES } from './shape'
 import type { Reminder, TimeBlock, Weekday } from './types'
 
 type Kind = 'reminder' | 'block'
@@ -214,6 +215,9 @@ export function EntryForm({
     if (kind === 'reminder') {
       const every = toInt(againEvery)
       const times = toInt(againTimes)
+      if (every > MAX_FOLLOW_UP_MINUTES) {
+        return setError('Send again at most a day (1440 min) apart.')
+      }
       if (every > 0 && (times < 1 || times > 10)) {
         return setError('Send again between 1 and 10 times.')
       }
@@ -416,6 +420,7 @@ export function EntryForm({
             <input
               type="number"
               min="0"
+              max={MAX_FOLLOW_UP_MINUTES}
               inputMode="numeric"
               aria-label="Minutes between follow-ups"
               value={againEvery}
