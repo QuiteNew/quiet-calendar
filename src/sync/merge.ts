@@ -130,6 +130,35 @@ export function applyIncoming(
   }
 }
 
+/**
+ * Checks what the sync server sent back. Returns the reply, or null if it
+ * isn't one: an address that isn't a Quiet Calendar server can still answer
+ * with JSON. Changes of kinds this version doesn't know are kept here and
+ * left alone later; whether an entry itself is sound is checked as it's
+ * applied.
+ */
+export function parseSyncReply(
+  body: unknown,
+): { seq: number; changes: Change[] } | null {
+  if (typeof body !== 'object' || body === null) return null
+  const { seq, changes } = body as Record<string, unknown>
+  if (!Number.isInteger(seq) || (seq as number) < 0) return null
+  if (!Array.isArray(changes)) return null
+  const sound = changes.every((c) => {
+    if (typeof c !== 'object' || c === null) return false
+    const { id, kind, data, updatedAt, deleted } = c as Record<string, unknown>
+    return (
+      typeof id === 'string' &&
+      typeof kind === 'string' &&
+      typeof updatedAt === 'number' &&
+      Number.isFinite(updatedAt) &&
+      typeof deleted === 'boolean' &&
+      (deleted || (typeof data === 'object' && data !== null))
+    )
+  })
+  return sound ? { seq: seq as number, changes: changes as Change[] } : null
+}
+
 /** Marks every entry as unsynced, so connecting a device uploads all of it. */
 export function markEverythingUnsynced(d: CalendarData): CalendarData {
   const ids = [

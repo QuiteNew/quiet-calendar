@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { keepNativeCopy } from '../nativeCopy'
-import type { Change } from './merge'
+import { parseSyncReply, type Change } from './merge'
 
 const SETTINGS_KEY = 'quiet-calendar:sync'
 
@@ -65,8 +65,35 @@ export function cleanServerUrl(input: string): string | null {
 /** Thrown when a sync fails, with a message that can be shown as it is. */
 export class SyncError extends Error {}
 
+/**
+ * How long a sync may take. A server that stops answering mid-request, such
+ * as a phone that went to sleep, would otherwise hold up every sync after it.
+ */
+const TIMEOUT_MS = 20_000
+
+/** `work`, or a SyncError if it takes longer than TIMEOUT_MS. */
+function inTime<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new SyncError("The sync server didn't answer in time.")),
+      TIMEOUT_MS,
+    )
+  })
+  return Promise.race([work, late]).finally(() => clearTimeout(timer))
+}
+
 /** Sends local changes and returns everything changed on the server since `since`. */
-export async function postSync(
+export function postSync(
+  serverUrl: string,
+  token: string,
+  since: number,
+  changes: Change[],
+): Promise<{ seq: number; changes: Change[] }> {
+  return inTime(request(serverUrl, token, since, changes))
+}
+
+async function request(
   serverUrl: string,
   token: string,
   since: number,
@@ -93,8 +120,16 @@ export async function postSync(
     throw new SyncError("The server didn't accept this token.")
   }
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new SyncError(body.error ?? `The server answered with ${res.status}.`)
+    const body = await res.json().catch(() => null)
+    throw new SyncError(
+      typeof body?.error === 'string'
+        ? body.error
+        : `The server answered with ${res.status}.`,
+    )
   }
-  return res.json()
+  const reply = parseSyncReply(await res.json().catch(() => null))
+  if (!reply) {
+    throw new SyncError("That address doesn't answer like a sync server.")
+  }
+  return reply
 }

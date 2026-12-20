@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { CalendarData } from '../calendar/types.ts'
-import { applyIncoming, outgoingChanges, type Change } from './merge.ts'
+import {
+  applyIncoming,
+  outgoingChanges,
+  parseSyncReply,
+  type Change,
+} from './merge.ts'
 
 const data = (over: Partial<CalendarData> = {}): CalendarData => ({
   reminders: [],
@@ -105,4 +110,39 @@ test('an incoming entry the app could not show is left out', () => {
   )
   assert.deepEqual(next.reminders, [{ ...tea, updatedAt: 1 }])
   assert.deepEqual(next.checklists, [{ ...list, updatedAt: 9 }])
+})
+
+test('a reply from the sync server is checked before it is used', () => {
+  const change = {
+    id: 'tea',
+    kind: 'reminder',
+    data: { title: 'Tea' },
+    updatedAt: 1,
+    deleted: false,
+  }
+  const gone = { ...change, data: null, deleted: true }
+  const later = { ...change, kind: 'note' }
+  assert.deepEqual(parseSyncReply({ seq: 4, changes: [change, gone, later] }), {
+    seq: 4,
+    changes: [change, gone, later],
+  })
+  const broken: unknown[] = [
+    null,
+    'text',
+    [1, 2],
+    {},
+    { seq: '4', changes: [] },
+    { seq: -1, changes: [] },
+    { seq: 1.5, changes: [] },
+    { seq: 4, changes: {} },
+    { seq: 4, changes: [null] },
+    { seq: 4, changes: [{ ...change, id: 5 }] },
+    { seq: 4, changes: [{ ...change, updatedAt: 'now' }] },
+    { seq: 4, changes: [{ ...change, updatedAt: NaN }] },
+    { seq: 4, changes: [{ ...change, deleted: 'no' }] },
+    { seq: 4, changes: [{ ...change, data: null }] },
+  ]
+  for (const body of broken) {
+    assert.equal(parseSyncReply(body), null, JSON.stringify(body))
+  }
 })
