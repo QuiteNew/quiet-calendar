@@ -10,7 +10,7 @@ import {
 } from './dates'
 import { parseQuickEntry, type QuickEntry } from './quickAdd'
 import { isRepeating } from './recurrence'
-import { MAX_FOLLOW_UP_MINUTES } from './shape'
+import { FIRST_DAY, LAST_DAY, MAX_FOLLOW_UP_MINUTES, isDayKey } from './shape'
 import type { Reminder, TimeBlock, Weekday } from './types'
 
 type Kind = 'reminder' | 'block'
@@ -208,6 +208,9 @@ export function EntryForm({
     }
     const startDate = new Date(start)
     if (Number.isNaN(startDate.getTime())) return setError('Pick a time.')
+    if (!isDayKey(dayKey(startDate))) {
+      return setError('Pick a day between 1970 and 9999.')
+    }
     // Skipped days stay with the entry for as long as it repeats.
     const keptSkipped =
       days.length > 0 && skipped.length > 0 ? skipped : undefined
@@ -347,6 +350,8 @@ export function EntryForm({
           </span>
           <input
             type="datetime-local"
+            min={`${FIRST_DAY}T00:00`}
+            max={`${LAST_DAY}T23:59`}
             value={start}
             onChange={(e) => setStart(e.target.value)}
           />
@@ -356,6 +361,8 @@ export function EntryForm({
             <span>Ends</span>
             <input
               type="datetime-local"
+              min={`${FIRST_DAY}T00:00`}
+              max={`${LAST_DAY}T23:59`}
               value={end}
               onChange={(e) => setEnd(e.target.value)}
             />

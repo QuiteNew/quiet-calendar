@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
 import { WEEKDAY_LABELS, formatTime, inWeekOrder } from '../calendar/dates'
 import { isRepeating } from '../calendar/recurrence'
+import { FIRST_DAY, LAST_DAY, isDayKey } from '../calendar/shape'
 import type { Checklist, TimeBlock } from '../calendar/types'
 import type { ChecklistFields } from '../calendar/useCalendarData'
 import { EVERY_DAY } from './checklist'
@@ -23,6 +24,8 @@ interface Props {
 }
 
 /** Days from `a` to `b`, as 2026-12-18. */
+const OUT_OF_RANGE = 'Pick a day between 1970 and 9999.'
+
 function daysApart(a: string, b: string): number {
   const at = (key: string) => {
     const [y, m, d] = key.split('-').map(Number)
@@ -138,11 +141,13 @@ export function ChecklistForm({
       save({ title: name, kind, block, from: undefined, to: undefined })
     } else if (kind === 'goal') {
       if (!to) return setError('Pick a deadline.')
+      if (!isDayKey(to)) return setError(OUT_OF_RANGE)
       if (to < goalFrom)
         return setError("The deadline can't be before the goal starts.")
       save({ title: name, kind, from: goalFrom, to, block: undefined })
     } else if (kind === 'period') {
       if (!from || !to) return setError('Pick the first and last day.')
+      if (!isDayKey(from) || !isDayKey(to)) return setError(OUT_OF_RANGE)
       if (to < from)
         return setError('The last day must not be before the first.')
       save({ title: name, kind, from, to, block: undefined })
@@ -219,6 +224,8 @@ export function ChecklistForm({
           <span>Deadline</span>
           <input
             type="date"
+            min={FIRST_DAY}
+            max={LAST_DAY}
             value={to}
             onChange={(e) => setTo(e.target.value)}
           />
@@ -234,6 +241,8 @@ export function ChecklistForm({
             <span>First day</span>
             <input
               type="date"
+              min={FIRST_DAY}
+              max={LAST_DAY}
               value={from}
               onChange={(e) => setFrom(e.target.value)}
             />
@@ -242,6 +251,8 @@ export function ChecklistForm({
             <span>Last day</span>
             <input
               type="date"
+              min={FIRST_DAY}
+              max={LAST_DAY}
               value={to}
               onChange={(e) => setTo(e.target.value)}
             />

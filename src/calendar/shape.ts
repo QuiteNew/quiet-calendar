@@ -31,10 +31,14 @@ const isWhole = (v: unknown, min: number, max: number) =>
 const optional = (v: unknown, check: (v: unknown) => boolean) =>
   v === undefined || check(v)
 
+/** The range of days the forms allow and entries from outside may use. */
+export const FIRST_DAY = '1970-01-01'
+export const LAST_DAY = '9999-12-31'
+
 /** A real local date written as 2026-12-21, from 1970 on. */
 export function isDayKey(v: unknown): v is string {
   if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false
-  return v >= '1970' && dayKey(fromDayKey(v)) === v
+  return v >= FIRST_DAY && dayKey(fromDayKey(v)) === v
 }
 
 const isDayList = (v: unknown) => Array.isArray(v) && v.every(isDayKey)
