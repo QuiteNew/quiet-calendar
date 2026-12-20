@@ -122,6 +122,14 @@ export function parseQuickEntry(
   let start: number | null = null
   let end: number | null = null
   let inMinutes: number | null = null
+  let tonight = false
+  // Whether the start time could be either half of the day: "7" or "7:30",
+  // not "7am", "7pm" or "19:00".
+  let either = false
+  const couldBeEither = (text: string) => {
+    const m = /^(\d{1,2})(?:[:.]\d{2})?$/.exec(text)
+    return !!m && Number(m[1]) >= 1 && Number(m[1]) <= 11
+  }
 
   for (let i = 0; i < lower.length; i++) {
     const w = lower[i]
@@ -129,6 +137,7 @@ export function parseQuickEntry(
 
     if (w === 'today' || w === 'tonight') {
       day = startOfDay(now)
+      tonight ||= w === 'tonight'
       take(i)
     } else if (w === 'tomorrow') {
       day = addDays(startOfDay(now), 1)
@@ -181,6 +190,10 @@ export function parseQuickEntry(
       }
     } else if (range(w)) {
       ;[start, end] = range(w)!
+      // "7-8pm" already moved the 7 to the evening, and "7-8am" keeps it
+      // in the morning.
+      const [from, to] = w.split(/[-–]/)
+      either = couldBeEither(from) && !/[ap]m$/.test(to)
       take(i)
     } else {
       // "4pm" or "16:30", or "4 pm" written apart.
@@ -189,8 +202,10 @@ export function parseQuickEntry(
       if (time === null) continue
       let last = apart !== null ? i + 1 : i
       take(i, last)
-      if (start === null) start = time
-      else end ??= time
+      if (start === null) {
+        start = time
+        either = apart === null && couldBeEither(w)
+      } else end ??= time
       // "9am to 11am", "2pm - 4"
       const after = lower[last + 2] ?? ''
       const until = /^(to|until|till|-|–)$/.test(lower[last + 1] ?? '')
@@ -221,6 +236,27 @@ export function parseQuickEntry(
   }
   if (start === null) return null
 
+  // "2pm to 4" means 4pm, and "10-2" ends at 2pm.
+  if (end !== null && end <= start && end < 12 * 60 && end + 12 * 60 > start) {
+    end += 12 * 60
+  }
+
+  // "Tonight 7" is in the evening, and so is "today 7" said once 7 in the
+  // morning is over, as long as the evening one is still to come.
+  const over = (d: Date) => atTime(d, end ?? start!) <= now
+  if (
+    either &&
+    (tonight ||
+      (day?.getTime() === startOfDay(now).getTime() &&
+        repeat.length === 0 &&
+        over(day) &&
+        atTime(day, start + 12 * 60) > now))
+  ) {
+    start += 12 * 60
+    // The end moves with it, past midnight for "tonight 11-1".
+    if (end !== null) end = (end + 12 * 60) % (24 * 60)
+  }
+
   // A repeating entry starts from today. Otherwise, with no day given, the
   // time is the next one to come: today or tomorrow.
   let base = day ?? startOfDay(now)
@@ -229,8 +265,6 @@ export function parseQuickEntry(
   const days = repeat.length > 0 ? { days: repeat } : {}
 
   if (end !== null) {
-    // "2pm to 4" means 4pm, and "10-2" ends at 2pm.
-    if (end <= start && end < 12 * 60 && end + 12 * 60 > start) end += 12 * 60
     const from = atTime(base, start)
     let to = atTime(base, end)
     if (to <= from) to = addDays(to, 1)

@@ -128,3 +128,37 @@ test('no time or no title gives nothing', () => {
   assert.equal(parse('dentist tuesday'), null)
   assert.equal(parse('tomorrow 4pm'), null)
 })
+
+test('tonight puts a time without am or pm in the evening', () => {
+  const block = (text: string) => {
+    const e = parse(text) as { start: Date; end: Date }
+    return [e.start, e.end]
+  }
+  assert.deepEqual(block('dinner tonight 7-8'), [on(16, 19), on(16, 20)])
+  assert.deepEqual(block('party tonight 11-1'), [on(16, 23), on(17, 1)])
+  assert.deepEqual(
+    (parse('call tonight at 8:15') as { at: Date }).at,
+    on(16, 20, 15),
+  )
+  // Written out, a time stays as it is.
+  assert.deepEqual(block('swim tonight 7-8am'), [on(16, 7), on(16, 8)])
+  assert.deepEqual((parse('film tonight 19:00') as { at: Date }).at, on(16, 19))
+})
+
+test('today with a time already over means later today', () => {
+  // At 10:00, "today 7" can only be this evening, but "today 9-11" is
+  // still going and "today 9am" is written out.
+  assert.deepEqual(
+    (parse('dinner today 7:30') as { at: Date }).at,
+    on(16, 19, 30),
+  )
+  assert.deepEqual(
+    (parse('work today 9-11') as { start: Date }).start,
+    on(16, 9),
+  )
+  assert.deepEqual((parse('call today 9am') as { at: Date }).at, on(16, 9))
+  assert.deepEqual(
+    (parse('lunch today 12:30') as { at: Date }).at,
+    on(16, 12, 30),
+  )
+})
