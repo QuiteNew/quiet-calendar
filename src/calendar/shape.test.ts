@@ -7,6 +7,7 @@ import {
   isChecks,
   isDayKey,
   isReminder,
+  savedData,
 } from './shape.ts'
 
 const tea = {
@@ -121,4 +122,48 @@ test('day keys are real dates', () => {
   ]) {
     assert.equal(isDayKey(day), false, day)
   }
+})
+
+test('saved data keeps what is sound and leaves out what is damaged', () => {
+  const saved = savedData({
+    reminders: [tea, { ...tea, id: 'bad', skipped: 5 }, null],
+    blocks: [gym, { ...gym, id: 'bad', end: gym.start }],
+    checklists: [list, { ...list, id: 'bad', items: 'Stretch' }],
+    checks: [ticks, { ...ticks, done: 'a' }],
+    unsynced: ['tea', 7],
+    deleted: [
+      { id: 'old', kind: 'block', updatedAt: 3 },
+      { id: 'odd', kind: 'note', updatedAt: 3 },
+    ],
+  })
+  assert.deepEqual(saved, {
+    reminders: [tea],
+    blocks: [gym],
+    checklists: [list],
+    checks: [ticks],
+    unsynced: ['tea'],
+    deleted: [{ id: 'old', kind: 'block', updatedAt: 3 }],
+  })
+})
+
+test('saved data that is not a calendar at all reads as empty', () => {
+  for (const saved of [null, 5, 'text', [], { reminders: 'x' }]) {
+    assert.deepEqual(savedData(saved), {
+      reminders: [],
+      blocks: [],
+      checklists: [],
+      checks: [],
+      unsynced: [],
+      deleted: [],
+    })
+  }
+})
+
+test('a reminder saved with follow-ups too far apart keeps going off', () => {
+  const saved = savedData({
+    reminders: [{ ...tea, followUp: { everyMinutes: 3000, times: 2 } }],
+  })
+  const { followUp, ...rest } = tea
+  assert.ok(followUp)
+  assert.deepEqual(saved.reminders, [rest])
 })

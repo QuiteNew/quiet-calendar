@@ -1,5 +1,6 @@
 import { dayKey, fromDayKey } from './dates.ts'
 import type {
+  CalendarData,
   Checklist,
   ChecklistItem,
   DayChecks,
@@ -143,4 +144,42 @@ export const isEntry: Record<SyncKind, (v: unknown) => boolean> = {
   block: isBlock,
   checklist: isChecklist,
   checks: isChecks,
+}
+
+const isDeletion = (v: unknown) =>
+  isObject(v) &&
+  isText(v.id) &&
+  (v.kind as string) in isEntry &&
+  isChangeTime(v.updatedAt)
+
+/**
+ * Follow-ups further apart than the form now allows were saved by older
+ * versions. Such a reminder keeps going off, only without them.
+ */
+function withoutBadFollowUp(r: unknown) {
+  if (isReminder(r) || !isObject(r)) return r
+  const rest = { ...r }
+  delete rest.followUp
+  return isReminder(rest) ? rest : r
+}
+
+/**
+ * The calendar as saved on this device, with anything damaged left out: an
+ * entry the app couldn't show, kept from before backups and sync were
+ * checked, would otherwise stop it from opening every time.
+ */
+export function savedData(saved: unknown): CalendarData {
+  const s = isObject(saved) ? saved : {}
+  const keep = <T>(v: unknown, check: (x: unknown) => boolean) =>
+    (Array.isArray(v) ? v.filter(check) : []) as T[]
+  return {
+    reminders: keep<unknown>(s.reminders, isObject)
+      .map(withoutBadFollowUp)
+      .filter(isReminder),
+    blocks: keep(s.blocks, isBlock),
+    checklists: keep(s.checklists, isChecklist),
+    checks: keep(s.checks, isChecks),
+    unsynced: keep(s.unsynced, isText),
+    deleted: keep(s.deleted, isDeletion),
+  }
 }
