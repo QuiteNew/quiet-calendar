@@ -112,8 +112,10 @@ export function isChecklist(v: unknown): v is Checklist {
     isText(v.id) &&
     isText(v.title) &&
     KINDS.includes(v.kind as string) &&
-    optional(v.from, isDayKey) &&
-    optional(v.to, isDayKey) &&
+    // A period and a goal are shown by their first and last day.
+    (v.kind === 'forever' || v.kind === 'block'
+      ? optional(v.from, isDayKey) && optional(v.to, isDayKey)
+      : isDayKey(v.from) && isDayKey(v.to)) &&
     optional(v.block, isText) &&
     optional(
       v.remindAt,

@@ -50,6 +50,16 @@ test('entries the app writes pass', () => {
   assert.ok(isBlock(gym))
   assert.ok(isChecklist(list))
   assert.ok(isChecklist(emptyEveryDay()))
+  assert.ok(isChecklist({ ...list, kind: 'goal' }))
+  assert.ok(
+    isChecklist({
+      ...list,
+      kind: 'block',
+      block: 'gym',
+      from: undefined,
+      to: undefined,
+    }),
+  )
   assert.ok(isChecks(ticks))
   assert.ok(isChecks({ ...ticks, done: [], rest: true }))
 })
@@ -71,6 +81,9 @@ test('a field of the wrong type is refused', () => {
     [{ ...list, remindAt: '25:99' }, isChecklist],
     [{ ...list, remindAt: 2100 }, isChecklist],
     [{ ...list, from: 'mon' }, isChecklist],
+    [{ ...list, from: undefined }, isChecklist],
+    [{ ...list, to: undefined }, isChecklist],
+    [{ ...list, kind: 'goal', to: undefined }, isChecklist],
     [
       { ...list, items: [{ id: 'a', title: true, since: '2026-12-01' }] },
       isChecklist,
