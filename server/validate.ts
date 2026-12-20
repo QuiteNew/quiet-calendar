@@ -4,6 +4,11 @@ import type { SyncKind } from '../src/calendar/types.ts'
 import type { Change } from './store.ts'
 
 export const MAX_CHANGES = 1000
+/**
+ * The latest time a date can hold, in ms. A change time past it, such as
+ * 1e300, can't be a real one and would win over every later change.
+ */
+export const LATEST_TIME = 8.64e15
 
 const KINDS = ['reminder', 'block', 'checklist', 'checks']
 
@@ -49,8 +54,11 @@ function checkChange(c: unknown): string | null {
   if (!KINDS.includes(kind as string)) {
     return '"kind" must be "reminder", "block", "checklist" or "checks".'
   }
-  if (typeof updatedAt !== 'number' || !Number.isFinite(updatedAt)) {
-    return '"updatedAt" must be a number.'
+  if (
+    typeof updatedAt !== 'number' ||
+    !(updatedAt >= 0 && updatedAt <= LATEST_TIME)
+  ) {
+    return '"updatedAt" must be a time in ms.'
   }
   if (typeof deleted !== 'boolean') return '"deleted" must be true or false.'
   if (!deleted && (typeof data !== 'object' || data === null)) {

@@ -180,6 +180,7 @@ public class HttpServer {
             } catch (NumberFormatException e) {
                 return Response.error(400, "Bad request.");
             }
+            if (length < 0) return Response.error(400, "Bad request.");
             if (length > MAX_BODY_BYTES) return Response.error(413, "Request is too large.");
             byte[] body = in.readNBytes((int) length);
             return sync(new String(body, StandardCharsets.UTF_8));
@@ -265,16 +266,28 @@ public class HttpServer {
         }
     }
 
-    /** Reads up to the blank line after the headers, or null if it is too long or cut off. */
+    /**
+     * Reads up to the blank line after the headers, or null if it is too long,
+     * cut off, or ends a line with a bare line feed, which HTTP doesn't allow
+     * and the Node server refuses too.
+     */
     private static String readHead(InputStream in) throws IOException {
         ByteArrayOutputStream head = new ByteArrayOutputStream();
-        int matched = 0;
+        int previous = -1;
+        int lineLength = 0;
         while (head.size() < MAX_HEADER_BYTES) {
             int b = in.read();
             if (b < 0) return null;
             head.write(b);
-            matched = (b == '\r' || b == '\n') ? matched + 1 : 0;
-            if (matched == 4) return head.toString("ISO-8859-1").trim();
+            if (b == '\n') {
+                if (previous != '\r') return null;
+                // Only the line ending itself: the blank line after the headers.
+                if (lineLength == 1) return head.toString("ISO-8859-1").trim();
+                lineLength = 0;
+            } else {
+                lineLength++;
+            }
+            previous = b;
         }
         return null;
     }

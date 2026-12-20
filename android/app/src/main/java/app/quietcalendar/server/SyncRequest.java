@@ -9,6 +9,8 @@ import org.json.JSONObject;
 public class SyncRequest {
 
     public static final int MAX_CHANGES = 1000;
+    /** The latest time a date can hold, in ms, as in server/validate.ts. */
+    public static final double LATEST_TIME = 8.64e15;
 
     public final long since;
     public final List<SyncStore.Change> changes;
@@ -66,8 +68,12 @@ public class SyncRequest {
                     "\"kind\" must be \"reminder\", \"block\", \"checklist\" or \"checks\".");
         }
         Object updatedAt = c.opt("updatedAt");
-        if (!(updatedAt instanceof Number) || Double.isNaN(((Number) updatedAt).doubleValue())) {
-            throw new Invalid("\"updatedAt\" must be a number.");
+        // A change time past the latest a date can hold, such as 1e300, can't
+        // be a real one and would win over every later change to the entry.
+        if (!(updatedAt instanceof Number)
+                || !(((Number) updatedAt).doubleValue() >= 0
+                        && ((Number) updatedAt).doubleValue() <= LATEST_TIME)) {
+            throw new Invalid("\"updatedAt\" must be a time in ms.");
         }
         Object deleted = c.opt("deleted");
         if (!(deleted instanceof Boolean)) throw new Invalid("\"deleted\" must be true or false.");
