@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import {
   dayShare,
   listStats,
+  missedCount,
   missedDays,
   overdueGoals,
   shareBefore,
@@ -91,6 +92,8 @@ test('a goal past its deadline with steps left is overdue', () => {
     overdueGoals(lists, '2026-12-18').map((x) => x.id),
     ['2026-12-10'],
   )
+  // Read was missed on 6 of the 7 days before the 18th, plus the goal.
+  assert.equal(missedCount([list, ...lists], ticked(16), [], '2026-12-18'), 7)
 })
 
 test('weekday shares count each weekday of the period on its own', () => {

@@ -1,7 +1,7 @@
 import { Icon } from '../Icon'
 import { fromDayKey } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
-import { missedDays, overdueGoals } from './stats'
+import { MISSED_SPAN, missedDays, overdueGoals } from './stats'
 
 interface Props {
   checklists: Checklist[]
@@ -11,8 +11,6 @@ interface Props {
   /** Ticks an item on a past day, for something done but not ticked. */
   onTick: (list: string, day: string, item: string) => void
 }
-
-const SPAN = 7
 
 const longDate = (day: string) =>
   fromDayKey(day).toLocaleDateString(undefined, {
@@ -31,7 +29,7 @@ export function ChecklistMissed({ onTick, ...rest }: Props) {
     rest.checks,
     rest.blocks,
     rest.today,
-    SPAN,
+    MISSED_SPAN,
   )
   const overdue = overdueGoals(rest.checklists, rest.today)
   // The list's name only helps when there is more than one list.
@@ -40,7 +38,7 @@ export function ChecklistMissed({ onTick, ...rest }: Props) {
   if (days.length === 0 && overdue.length === 0) {
     return (
       <p className="list-empty">
-        Nothing missed in the last {SPAN} days, and no goal is overdue.
+        Nothing missed in the last {MISSED_SPAN} days, and no goal is overdue.
       </p>
     )
   }

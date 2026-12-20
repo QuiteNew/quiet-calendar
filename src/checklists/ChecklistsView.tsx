@@ -10,6 +10,7 @@ import { ChecklistMissed } from './ChecklistMissed'
 import { ChecklistMonth } from './ChecklistMonth'
 import { ChecklistStats } from './ChecklistStats'
 import { checklistFileName, checklistSheets } from './export'
+import { missedCount } from './stats'
 import { makeXlsx } from './xlsx'
 
 interface Props {
@@ -297,6 +298,8 @@ export function ChecklistsView({
     rest.today,
   )
 
+  const missed = missedCount(checklists, rest.checks, rest.blocks, rest.today)
+
   async function exportXlsx() {
     setError('')
     try {
@@ -343,6 +346,12 @@ export function ChecklistsView({
             onChange={() => onMode('missed')}
           />
           Missed
+          {missed > 0 && (
+            <span className="mode-count">
+              <span className="visually-hidden">, </span>
+              {missed}
+            </span>
+          )}
         </label>
         <label>
           <input

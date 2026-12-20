@@ -87,6 +87,23 @@ export interface MissedDay {
   missed: { list: Checklist; item: ChecklistItem }[]
 }
 
+/** How many days back the Missed view looks. */
+export const MISSED_SPAN = 7
+
+/** How many items were missed lately, and goals are overdue, in all. */
+export function missedCount(
+  lists: Checklist[],
+  checks: DayChecks[],
+  blocks: TimeBlock[],
+  today: string,
+): number {
+  const days = missedDays(lists, checks, blocks, today, MISSED_SPAN)
+  return (
+    days.reduce((n, x) => n + x.missed.length, 0) +
+    overdueGoals(lists, today).length
+  )
+}
+
 /**
  * What wasn't ticked on each of the `span` days before today, newest first,
  * leaving out days with nothing missed. Today isn't over, so it isn't here.

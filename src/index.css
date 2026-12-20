@@ -1010,6 +1010,12 @@ input::placeholder {
   outline-offset: 2px;
 }
 
+.mode-count {
+  margin-left: 0.35rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
 /* The real inputs stay for keyboards and screen readers, out of sight. */
 .segmented input,
 .weekdays input,
