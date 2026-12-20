@@ -43,7 +43,15 @@ export function startOfWeek(date: Date): Date {
   return d
 }
 
+/**
+ * The same time `days` later. From the start of a day it is the start of
+ * the other day: where the clocks skip midnight, that day starts at 1:00,
+ * and the hour isn't carried over to the days after it.
+ */
 export function addDays(date: Date, days: number): Date {
+  if (date.getTime() === startOfDay(date).getTime()) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
+  }
   const d = new Date(date)
   d.setDate(d.getDate() + days)
   return d

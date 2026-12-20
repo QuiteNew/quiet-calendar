@@ -10,7 +10,6 @@ import { useDrawBlock } from './useDrawBlock'
 import type { Editing } from './EntryForm'
 import type { Checklist, DayChecks, Reminder, TimeBlock } from './types'
 import {
-  DAY_MS,
   addDays,
   dayKey,
   formatHour,
@@ -53,6 +52,13 @@ interface Props {
 
 const toPx = (minutes: number) => (minutes / 60) * HOUR_PX
 
+/** The time `minutes` of clock time after midnight on `day`. */
+function clockTime(day: Date, minutes: number): Date {
+  const at = new Date(day)
+  at.setMinutes(minutes)
+  return at
+}
+
 const REMINDER_PX = 20
 
 /**
@@ -61,7 +67,11 @@ const REMINDER_PX = 20
  * into columns so they sit side by side.
  */
 function placeBlocks(blocks: TimeBlock[], dayStart: number) {
-  const dayEnd = dayStart + DAY_MS
+  // The next midnight, as a day is 23 or 25 hours when the clocks change.
+  const dayEnd = addDays(new Date(dayStart), 1).getTime()
+  // Where a time is on the grid, which always shows 24 hours of clock time.
+  const minutesAt = (t: number) =>
+    t >= dayEnd ? 24 * 60 : minutesIntoDay(new Date(t))
   const items = blocks
     .flatMap((b) =>
       blockTimes(b, new Date(dayStart), new Date(dayEnd)).map((t) => ({
@@ -104,8 +114,8 @@ function placeBlocks(blocks: TimeBlock[], dayStart: number) {
 
   return items.map((x) => ({
     ...x,
-    top: toPx((x.start - dayStart) / 60000),
-    height: Math.max(toPx((x.end - x.start) / 60000), 18),
+    top: toPx(minutesAt(x.start)),
+    height: Math.max(toPx(minutesAt(x.end) - minutesAt(x.start)), 18),
   }))
 }
 
@@ -399,7 +409,7 @@ export function WeekView({
               if (e.target !== e.currentTarget || !pressedEmpty.current) return
               const y = e.clientY - e.currentTarget.getBoundingClientRect().top
               const minutes = Math.floor((y / HOUR_PX) * 2) * 30
-              onAddAt(new Date(day.getTime() + minutes * 60000))
+              onAddAt(clockTime(day, minutes))
             }}
           >
             {isSameDay(day, now) && (
@@ -420,11 +430,8 @@ export function WeekView({
                 }}
               >
                 <span className="item-time">
-                  {formatTime(
-                    new Date(day.getTime() + draw.draft.from * 60000),
-                  )}{' '}
-                  –{' '}
-                  {formatTime(new Date(day.getTime() + draw.draft.to * 60000))}
+                  {formatTime(clockTime(day, draw.draft.from))} –{' '}
+                  {formatTime(clockTime(day, draw.draft.to))}
                 </span>
               </div>
             )}

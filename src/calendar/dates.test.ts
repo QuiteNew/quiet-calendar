@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  addDays,
   dayOfWeek,
   dayKey,
+  fromDayKey,
   inWeekOrder,
+  startOfDay,
   setFirstWeekday,
   startOfWeek,
   weekOrder,
@@ -30,4 +33,24 @@ test('weeks start on Monday or Sunday, and repeat days keep their numbers', () =
   } finally {
     setFirstWeekday(0)
   }
+})
+
+test('stepping day by day from a start of day stays on starts of days', () => {
+  // A year of days, wherever the clocks change and even when they skip
+  // midnight, each one the next date and starting at its first moment.
+  let d = fromDayKey('2026-01-01')
+  for (let i = 1; i <= 366; i++) {
+    const next = addDays(d, 1)
+    assert.equal(next.getTime(), startOfDay(next).getTime(), dayKey(next))
+    assert.equal(
+      dayKey(next),
+      dayKey(new Date(2026, 0, 1 + i, 12)),
+      `${dayKey(d)} + 1`,
+    )
+    d = next
+  }
+  // Any other time keeps its time of day.
+  const tea = new Date(2026, 2, 7, 16, 30)
+  assert.equal(addDays(tea, 2).getHours(), 16)
+  assert.equal(addDays(tea, 2).getDate(), 9)
 })

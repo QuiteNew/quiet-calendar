@@ -119,3 +119,46 @@ test('a repeating block is left out on a day it skips', () => {
   assert.equal(itemsOn(new Date(2026, 11, 16), [], [gym]).length, 0)
   assert.equal(itemsOn(new Date(2026, 11, 14), [], [gym]).length, 1)
 })
+
+/** The days of 2026 that aren't 24 hours long where the tests run. */
+const clockChanges = () =>
+  Array.from({ length: 365 }, (_, i) => new Date(2026, 0, 1 + i)).filter(
+    (d) =>
+      new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() -
+        d.getTime() !==
+      86_400_000,
+  )
+
+test('a day when the clocks change holds its own blocks, late ones too', (t) => {
+  const days = clockChanges()
+  if (days.length === 0) return t.skip('no clock changes in this time zone')
+  const at = (d: Date, days: number, h: number, m: number) =>
+    new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, h, m)
+  for (const day of days) {
+    const block = (id: string, start: Date) => ({
+      id,
+      title: id,
+      start: start.toISOString(),
+      end: new Date(start.getTime() + 15 * 60_000).toISOString(),
+    })
+    const late = block('late', at(day, 0, 23, 30))
+    const next = block('next', at(day, 1, 0, 30))
+    const daily = {
+      ...block('daily', at(day, -3, 23, 30)),
+      days: [0, 1, 2, 3, 4, 5, 6] as const,
+    }
+    const on = itemsOn(
+      day,
+      [],
+      [late, next, { ...daily, days: [...daily.days] }],
+    )
+    assert.deepEqual(
+      on.map((x) => [x.entry.id, x.at.getHours()]),
+      [
+        ['late', 23],
+        ['daily', 23],
+      ],
+      day.toDateString(),
+    )
+  }
+})

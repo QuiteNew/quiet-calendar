@@ -1,4 +1,4 @@
-import { DAY_MS, startOfDay } from './dates.ts'
+import { addDays, startOfDay } from './dates.ts'
 import { blockTimes, isRepeating, occurrenceOn } from './recurrence.ts'
 import type { Reminder, TimeBlock } from './types.ts'
 
@@ -14,7 +14,8 @@ export function itemsOn(
   blocks: TimeBlock[],
 ): DayItem[] {
   const from = startOfDay(day).getTime()
-  const to = from + DAY_MS
+  // The next midnight, as a day is 23 or 25 hours when the clocks change.
+  const to = addDays(startOfDay(day), 1).getTime()
   const items: DayItem[] = []
   for (const r of reminders) {
     const at = occurrenceOn(r, day)
