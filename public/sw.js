@@ -1,4 +1,137 @@
-// Shows the alerts the sync server pushes while the web app is closed.
+// Keeps the app's own files so it opens without a network, and shows the
+// alerts the sync server pushes while the web app is closed.
+
+const CACHE = 'quiet-calendar-app'
+/** Files that make up the app besides the built ones, which change names. */
+const SHELL = [
+  '/',
+  '/manifest.webmanifest',
+  '/favicon.svg',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/maskable-512.png',
+  '/icons/apple-touch-icon.png',
+]
+/** How long to wait for the page before opening the copy kept here. */
+const PAGE_TIMEOUT_MS = 3000
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(SHELL))
+      .then(() => self.skipWaiting()),
+  )
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(self.clients.claim())
+})
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event
+  const url = new URL(request.url)
+  // Sync and push go to the server as they are; so does anything elsewhere.
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return
+  if (url.pathname.startsWith('/api/')) return
+
+  if (request.mode === 'navigate') {
+    event.respondWith(page(event))
+  } else if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(builtFile(request))
+  } else {
+    event.respondWith(otherFile(event))
+  }
+})
+
+/**
+ * The page from the network, so a new version shows at once, or the copy
+ * kept here when there is no network or it takes too long. Every page
+ * address is the same app, so they all share one copy.
+ */
+async function page(event) {
+  const fresh = fetch(event.request)
+  // Keeping a copy must never hold up or change what is shown.
+  event.waitUntil(
+    fresh.then((r) => (r.ok ? keepPage(r.clone()) : null)).catch(() => {}),
+  )
+  const late = new Promise((resolve) =>
+    setTimeout(resolve, PAGE_TIMEOUT_MS, null),
+  )
+  const kept = async () => (await caches.open(CACHE)).match('/')
+  try {
+    const response = await Promise.race([fresh, late])
+    if (response) return response
+    return (await kept()) ?? (await fresh)
+  } catch {
+    const copy = await kept()
+    if (copy) return copy
+    throw new Error('Offline and nothing kept yet.')
+  }
+}
+
+/** Keeps the page and drops built files it no longer loads. */
+async function keepPage(response) {
+  try {
+    const cache = await caches.open(CACHE)
+    const html = await response.clone().text()
+    await cache.put('/', response)
+    await dropUnused(cache, html)
+  } catch {
+    // Another copy was being kept at the same moment; the next visit keeps it.
+  }
+}
+
+/** Built files have their contents' hash in their name, so a copy never ages. */
+async function builtFile(request) {
+  const cache = await caches.open(CACHE)
+  const copy = await cache.match(request)
+  if (copy) return copy
+  const response = await fetch(request)
+  if (response.ok) await cache.put(request, response.clone()).catch(() => {})
+  return response
+}
+
+/** Icons and the like: the copy kept here at once, refreshed for next time. */
+async function otherFile(event) {
+  const fresh = fetch(event.request).catch(() => null)
+  // Cloned straight away, before the page may read the response.
+  const toKeep = fresh.then((response) =>
+    response?.ok ? response.clone() : null,
+  )
+  event.waitUntil(
+    toKeep.then(async (copy) => {
+      if (!copy) return
+      const cache = await caches.open(CACHE)
+      await cache.put(event.request, copy).catch(() => {})
+    }),
+  )
+  const copy = await (await caches.open(CACHE)).match(event.request)
+  return copy ?? (await fresh) ?? Response.error()
+}
+
+/**
+ * Removes built files left by older versions: ones the page doesn't load,
+ * either itself or through the scripts it loads, which fetch some of their
+ * parts only when needed.
+ */
+async function dropUnused(cache, html) {
+  const names = (text) => text.match(/[\w.-]+\.(?:js|css)\b/g) ?? []
+  const used = new Set(names(html))
+  for (const name of [...used]) {
+    if (!name.endsWith('.js')) continue
+    const script = await cache.match(`/assets/${name}`)
+    // A new version's script isn't kept yet: tidy up on a later visit.
+    if (!script) return
+    for (const part of names(await script.text())) used.add(part)
+  }
+  for (const request of await cache.keys()) {
+    const path = new URL(request.url).pathname
+    if (path.startsWith('/assets/') && !used.has(path.slice(8))) {
+      await cache.delete(request)
+    }
+  }
+}
 
 self.addEventListener('push', (event) => {
   const alert = event.data ? event.data.json() : null
