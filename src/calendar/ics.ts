@@ -22,13 +22,20 @@ function local(d: Date): string {
   )
 }
 
-/** Escapes text for a property value. */
+/**
+ * Escapes text for a property value. Line breaks of any kind become \n, and
+ * other control characters, which a calendar file can't hold, are left out.
+ */
 export function escapeText(text: string): string {
-  return text
-    .replace(/\\/g, '\\\\')
-    .replace(/;/g, '\\;')
-    .replace(/,/g, '\\,')
-    .replace(/\r?\n/g, '\\n')
+  return (
+    text
+      .replace(/\\/g, '\\\\')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,')
+      .replace(/\r\n|\r|\n/g, '\\n')
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u0008\u000a-\u001f\u007f]/g, '')
+  )
 }
 
 /**
@@ -114,7 +121,7 @@ function timing(
 function blockEvent(b: TimeBlock, stamp: string): string[] {
   return [
     'BEGIN:VEVENT',
-    `UID:${b.id}@quiet-calendar`,
+    `UID:${escapeText(b.id)}@quiet-calendar`,
     `DTSTAMP:${stamp}`,
     ...timing(b, new Date(b.start), new Date(b.end)),
     `SUMMARY:${escapeText(b.title)}`,
@@ -131,7 +138,7 @@ function reminderEvent(r: Reminder, stamp: string): string[] {
   const again = every > 0 ? (r.followUp?.times ?? 0) : 0
   return [
     'BEGIN:VEVENT',
-    `UID:${r.id}@quiet-calendar`,
+    `UID:${escapeText(r.id)}@quiet-calendar`,
     `DTSTAMP:${stamp}`,
     ...timing(r, new Date(r.at)),
     `SUMMARY:${escapeText(r.title)}`,

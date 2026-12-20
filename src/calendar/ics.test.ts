@@ -17,6 +17,9 @@ const unfold = (ics: string) => ics.replace(/\r\n /g, '').split('\r\n')
 
 test('text with commas, semicolons and new lines is escaped', () => {
   assert.equal(escapeText('a, b; c\\d\ne'), 'a\\, b\\; c\\\\d\\ne')
+  // Every kind of line break, and control characters left out, tab kept.
+  assert.equal(escapeText('1\r\n2\r3\n4'), '1\\n2\\n3\\n4')
+  assert.equal(escapeText('a\u0000b\u0007c\td\u007f'), 'abc\td')
 })
 
 test('long lines are folded at 75 bytes without splitting a character', () => {
