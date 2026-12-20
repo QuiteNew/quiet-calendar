@@ -6,6 +6,7 @@ import type {
   SyncKind,
   TimeBlock,
 } from '../calendar/types.ts'
+import { isEntry } from '../calendar/shape.ts'
 
 type Synced = Reminder | TimeBlock | Checklist | DayChecks
 
@@ -81,8 +82,9 @@ export function outgoingChanges(d: CalendarData): Change[] {
  * An incoming change replaces the local entry unless the local one is newer.
  * Sent changes stop being unsynced, except ones edited again in the meantime,
  * which go out with the next sync. A local change that an incoming one
- * replaces has nothing left to send, so it stops being unsynced too. Kinds this version doesn't know, from a
- * newer app on another device, are left alone.
+ * replaces has nothing left to send, so it stops being unsynced too. Kinds
+ * this version doesn't know, from a newer app on another device, and entries
+ * it couldn't show are left alone.
  */
 export function applyIncoming(
   d: CalendarData,
@@ -98,6 +100,11 @@ export function applyIncoming(
   const next = { ...d }
   for (const c of incoming) {
     if (!(c.kind in LISTS)) continue
+    const entry = c.deleted
+      ? null
+      : { ...c.data, id: c.id, updatedAt: c.updatedAt }
+    // An entry this app couldn't show, from an app with a bug, stays out.
+    if (entry && !isEntry[c.kind](entry)) continue
     const mine = localTime(d, c.id)
     if (mine !== undefined && mine > c.updatedAt) continue
     replaced.add(c.id)
@@ -107,9 +114,8 @@ export function applyIncoming(
       next[key] = (next[key] as Synced[]).filter((x) => x.id !== c.id) as never
     }
     next.deleted = next.deleted.filter((x) => x.id !== c.id)
-    if (c.deleted || !c.data) continue
+    if (!entry) continue
     const key = LISTS[c.kind]
-    const entry = { ...c.data, id: c.id, updatedAt: c.updatedAt }
     next[key] = [...(next[key] as Synced[]), entry] as never
   }
 

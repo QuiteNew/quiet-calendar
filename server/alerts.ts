@@ -4,6 +4,7 @@ import type {
   Reminder,
   TimeBlock,
 } from '../src/calendar/types.ts'
+import { isEntry } from '../src/calendar/shape.ts'
 import {
   alertsBetween,
   type Alert,
@@ -43,6 +44,8 @@ export async function pushDueAlerts(
   const blocks: TimeBlock[] = []
   const lists: Lists = { checklists: [], checks: [] }
   for (const { kind, data } of store.currentEntries()) {
+    // Kept before the server checked entries, or from a newer app version.
+    if (!isEntry[kind]?.(data)) continue
     if (kind === 'reminder') reminders.push(data as Reminder)
     else if (kind === 'block') blocks.push(data as TimeBlock)
     else if (kind === 'checklist') lists.checklists.push(data as Checklist)

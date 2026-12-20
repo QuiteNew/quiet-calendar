@@ -9,7 +9,7 @@ import {
 const ok = {
   id: 'a',
   kind: 'reminder',
-  data: { title: 'Tea' },
+  data: { id: 'a', title: 'Tea', at: '2026-12-20T09:00:00.000Z' },
   updatedAt: 1,
   deleted: false,
 }
@@ -19,11 +19,44 @@ test('accepts a valid request', () => {
   assert.notEqual(typeof parsed, 'string')
 })
 
-test('accepts checklists and their ticks', () => {
-  for (const kind of ['checklist', 'checks']) {
-    const parsed = parseSyncRequest({ since: 0, changes: [{ ...ok, kind }] })
-    assert.notEqual(typeof parsed, 'string')
-  }
+test('accepts every kind of entry', () => {
+  const changes = [
+    ok,
+    {
+      ...ok,
+      id: 'b',
+      kind: 'block',
+      data: {
+        title: 'Gym',
+        start: '2026-12-20T17:00:00.000Z',
+        end: '2026-12-20T18:00:00.000Z',
+      },
+    },
+    {
+      ...ok,
+      id: 'c',
+      kind: 'checklist',
+      data: { title: 'Run', kind: 'forever', items: [] },
+    },
+    {
+      ...ok,
+      id: 'c@2026-12-20',
+      kind: 'checks',
+      data: { checklist: 'c', day: '2026-12-20', done: [] },
+    },
+  ]
+  const parsed = parseSyncRequest({ since: 0, changes })
+  assert.deepEqual(parsed, { since: 0, changes })
+})
+
+test('leaves out entries the apps could not show and keeps the rest', () => {
+  const damaged = [
+    { ...ok, id: 'x', data: { title: 'Tea' } },
+    { ...ok, id: 'y', data: { ...ok.data, days: 'mon' } },
+    { ...ok, id: 'z', kind: 'checklist', data: { title: 'Run' } },
+  ]
+  const parsed = parseSyncRequest({ since: 0, changes: [...damaged, ok] })
+  assert.deepEqual(parsed, { since: 0, changes: [ok] })
 })
 
 test('accepts a delete without data', () => {

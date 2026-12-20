@@ -1,11 +1,17 @@
 import type { PushSubscriptionData } from './push.ts'
+import { isEntry } from '../src/calendar/shape.ts'
+import type { SyncKind } from '../src/calendar/types.ts'
 import type { Change } from './store.ts'
 
 export const MAX_CHANGES = 1000
 
 const KINDS = ['reminder', 'block', 'checklist', 'checks']
 
-/** Checks a sync request body. Returns the parsed request or an error message. */
+/**
+ * Checks a sync request body. Returns the parsed request or an error message.
+ * An entry the apps couldn't show, sent by an app with a bug, is left out of
+ * it, so the rest of the request still syncs and other devices never get it.
+ */
 export function parseSyncRequest(
   body: unknown,
 ): { since: number; changes: Change[] } | string {
@@ -23,7 +29,14 @@ export function parseSyncRequest(
     const problem = checkChange(c)
     if (problem) return problem
   }
-  return { since: since as number, changes: changes as Change[] }
+  return {
+    since: since as number,
+    changes: (changes as Change[]).filter(
+      (c) =>
+        c.deleted ||
+        isEntry[c.kind as SyncKind]({ ...(c.data as object), id: c.id }),
+    ),
+  }
 }
 
 function checkChange(c: unknown): string | null {

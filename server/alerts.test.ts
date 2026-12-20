@@ -60,3 +60,28 @@ test('a browser that unsubscribed is forgotten', async () => {
   await pushDueAlerts(store, at + minute, async () => false)
   assert.deepEqual(store.subscriptions(), [])
 })
+
+test('a damaged entry kept from before does not stop the others', async () => {
+  const { store, sent, deliver } = setUp()
+  store.apply([
+    {
+      id: 'broken',
+      kind: 'reminder',
+      data: {
+        id: 'broken',
+        title: 'Broken',
+        at: new Date(at).toISOString(),
+        days: [0, 1, 2, 3, 4, 5, 6],
+        skipped: 5,
+      },
+      updatedAt: 1,
+      deleted: false,
+    },
+  ])
+  await pushDueAlerts(store, at - minute, deliver)
+  await pushDueAlerts(store, at + minute, deliver)
+  assert.deepEqual(
+    sent.map((a) => a.title),
+    ['Tea'],
+  )
+})

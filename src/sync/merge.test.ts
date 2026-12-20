@@ -79,3 +79,30 @@ test('an unknown kind from a newer app is left alone', () => {
   )
   assert.deepEqual(after, here)
 })
+
+test('an incoming entry the app could not show is left out', () => {
+  const tea = { id: 'tea', title: 'Tea', at: '2026-12-18T09:00:00.000Z' }
+  const incoming: Change[] = [
+    {
+      id: 'tea',
+      kind: 'reminder',
+      data: { ...tea, days: 'mon' } as never,
+      updatedAt: 9,
+      deleted: false,
+    },
+    {
+      id: 'every-day',
+      kind: 'checklist',
+      data: list,
+      updatedAt: 9,
+      deleted: false,
+    },
+  ]
+  const next = applyIncoming(
+    data({ reminders: [{ ...tea, updatedAt: 1 }] }),
+    [],
+    incoming,
+  )
+  assert.deepEqual(next.reminders, [{ ...tea, updatedAt: 1 }])
+  assert.deepEqual(next.checklists, [{ ...list, updatedAt: 9 }])
+})
