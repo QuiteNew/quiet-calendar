@@ -66,14 +66,63 @@ export function makeBackup(
   return JSON.stringify(backup, null, 2)
 }
 
-/** A file name such as quiet-calendar-2026-12-15.json. */
-export function backupFileName(now = new Date(), extension = 'json'): string {
+/** What can be exported, from the whole app down to one part. */
+export const EXPORT_CHOICES = [
+  {
+    id: 'everything',
+    name: 'Everything',
+    hint: 'Reminders, time blocks, checklists and settings.',
+    parts: PARTS,
+  },
+  {
+    id: 'calendar',
+    name: 'Calendar',
+    hint: 'Reminders and time blocks.',
+    parts: ['reminders', 'blocks'],
+  },
+  {
+    id: 'reminders',
+    name: 'Reminders',
+    hint: 'The reminders you set, with their follow-ups and skipped days.',
+    parts: ['reminders'],
+  },
+  {
+    id: 'checklists',
+    name: 'Checklists',
+    hint: 'Checklists, what was ticked, days off and their reminder times.',
+    parts: ['habits'],
+  },
+  {
+    id: 'settings',
+    name: 'Settings',
+    hint: 'Colours, light or dark, the first day of the week and the sync server address. Never the sync token.',
+    parts: ['settings'],
+  },
+] as const satisfies readonly {
+  id: string
+  name: string
+  hint: string
+  parts: readonly Part[]
+}[]
+
+export type ExportChoice = (typeof EXPORT_CHOICES)[number]['id']
+
+/**
+ * A file name such as quiet-calendar-2026-12-15.json, with what it holds
+ * when that isn't everything: quiet-calendar-checklists-2026-12-15.json.
+ */
+export function backupFileName(
+  now = new Date(),
+  extension = 'json',
+  holds: ExportChoice = 'everything',
+): string {
   const day = [
     now.getFullYear(),
     String(now.getMonth() + 1).padStart(2, '0'),
     String(now.getDate()).padStart(2, '0'),
   ].join('-')
-  return `quiet-calendar-${day}.${extension}`
+  const name = holds === 'everything' ? '' : `${holds}-`
+  return `quiet-calendar-${name}${day}.${extension}`
 }
 
 const isSettings = (v: unknown): v is SettingsBackup =>

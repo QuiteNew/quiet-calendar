@@ -2017,6 +2017,14 @@ input::placeholder {
   margin-bottom: 0;
 }
 
+.export-choice {
+  margin-bottom: 0.9rem;
+}
+
+.export-choice select {
+  max-width: 18rem;
+}
+
 .sync-settings form {
   display: flex;
   flex-direction: column;
