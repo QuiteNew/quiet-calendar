@@ -285,12 +285,18 @@ export function replaceFromBackup(
   /** Entries and checklists taken out, and brought in from the file. */
   removed: number
   brought: number
+  /** Of those brought in, the ones here that differ from the file's version. */
+  changed: number
 } {
   const take = (part: Part) =>
     parts.includes(part) && backup.parts.includes(part)
   let { unsynced, deleted } = data
   let removed = 0
   let brought = 0
+  let changed = 0
+  // Compared without the change time, which every copy has its own of.
+  const content = (x: { updatedAt?: number }) =>
+    JSON.stringify({ ...x, updatedAt: undefined })
 
   function replace<T extends { id: string; updatedAt?: number }>(
     local: T[],
@@ -303,14 +309,18 @@ export function replaceFromBackup(
     if (counted) {
       removed += gone.length
       brought += incoming.length
+      const here = new Map(local.map((x) => [x.id, content(x)]))
+      changed += incoming.filter(
+        (x) => here.has(x.id) && here.get(x.id) !== content(x),
+      ).length
     }
     const goneIds = new Set(gone.map((x) => x.id))
     deleted = [
       ...deleted.filter((x) => !keep.has(x.id) && !goneIds.has(x.id)),
       ...gone.map((x) => ({ id: x.id, kind, updatedAt: now })),
     ]
-    const changed = [...gone, ...incoming].map((x) => x.id)
-    unsynced = [...new Set([...unsynced, ...changed])]
+    const touched = [...gone, ...incoming].map((x) => x.id)
+    unsynced = [...new Set([...unsynced, ...touched])]
     return incoming.map((x) => ({ ...x, updatedAt: now }))
   }
 
@@ -336,5 +346,5 @@ export function replaceFromBackup(
     // A day's ticks aren't counted on their own.
     next.checks = replace(data.checks, backup.checks!, 'checks', false)
   }
-  return { data: { ...next, unsynced, deleted }, removed, brought }
+  return { data: { ...next, unsynced, deleted }, removed, brought, changed }
 }

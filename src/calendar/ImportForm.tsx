@@ -31,9 +31,11 @@ function partsIn(backup: Backup): { part: Part; name: string; size: string }[] {
   return backup.parts.map((part) => ({ part, ...all[part] }))
 }
 
+export type ImportMode = 'add' | 'replace'
+
 /**
- * Shows what a backup file holds and lets the parts to bring in be picked.
- * Entries are added to what is here; nothing here is taken away.
+ * Shows what a backup file holds and lets the parts to bring in be picked,
+ * either added to what is here or replacing it.
  */
 export function ImportForm({
   backup,
@@ -43,11 +45,12 @@ export function ImportForm({
 }: {
   backup: Backup
   fileName: string
-  onImport: (parts: Part[]) => void
+  onImport: (parts: Part[], mode: ImportMode) => void
   onClose: () => void
 }) {
   const parts = partsIn(backup)
   const [chosen, setChosen] = useState<Part[]>(() => [...backup.parts])
+  const [mode, setMode] = useState<ImportMode>('add')
   const made = Date.parse(backup.exportedAt)
 
   const toggle = (part: Part) =>
@@ -59,7 +62,7 @@ export function ImportForm({
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    if (chosen.length > 0) onImport(chosen)
+    if (chosen.length > 0) onImport(chosen, mode)
   }
 
   return (
@@ -97,9 +100,35 @@ export function ImportForm({
             </li>
           ))}
         </ul>
+      </fieldset>
+
+      <fieldset className="field">
+        <legend>How</legend>
+        <div className="segmented">
+          <label>
+            <input
+              type="radio"
+              name="import-mode"
+              checked={mode === 'add'}
+              onChange={() => setMode('add')}
+            />
+            Add
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="import-mode"
+              checked={mode === 'replace'}
+              onChange={() => setMode('replace')}
+            />
+            Replace
+          </label>
+        </div>
         <small className="field-hint">
-          What is missing here is added and older versions are updated. Nothing
-          here is taken away.
+          {mode === 'add'
+            ? 'What is missing here is added and older versions are updated. Nothing here is taken away.'
+            : 'The parts picked become exactly what the file holds, and the rest of them here is deleted. You are asked first.'}{' '}
+          Settings are applied the same either way.
         </small>
       </fieldset>
 
@@ -108,7 +137,7 @@ export function ImportForm({
           Cancel
         </button>
         <button type="submit" disabled={chosen.length === 0}>
-          Import
+          {mode === 'add' ? 'Import' : 'Replace…'}
         </button>
       </footer>
     </form>

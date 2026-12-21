@@ -284,6 +284,14 @@ test('replacing a part makes it what the file holds and leaves the rest', () => 
   assert.deepEqual(result.data.unsynced.sort(), ['tea', 'walk'])
   assert.equal(result.removed, 1)
   assert.equal(result.brought, 1)
+  // Tea here differs from the file's Green tea; its change time doesn't count.
+  assert.equal(result.changed, 1)
+  const same = replaceFromBackup(
+    data({ reminders: [{ ...fromFile, updatedAt: 1 }] }),
+    backup,
+    ['reminders'],
+  )
+  assert.equal(same.changed, 0)
 })
 
 test('replacing checklists takes their ticks and days off with them', () => {

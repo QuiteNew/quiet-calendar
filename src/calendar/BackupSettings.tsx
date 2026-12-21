@@ -4,15 +4,18 @@ import { Sheet } from '../Sheet'
 import { applySettings, currentSettings } from '../settingsBackup'
 import {
   EXPORT_CHOICES,
+  PARTS,
   backupFileName,
   importBackup,
   makeBackup,
   parseBackup,
+  replaceFromBackup,
   type Backup,
   type ExportChoice,
   type Part,
 } from './backup'
-import { ImportForm } from './ImportForm'
+import { ImportForm, type ImportMode } from './ImportForm'
+import { ReplaceConfirm } from './ReplaceConfirm'
 import { makeIcs } from './ics'
 import type { CalendarData } from './types'
 
@@ -34,6 +37,14 @@ function listed(items: string[]): string {
   return items.length < 2
     ? items.join('')
     : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
+}
+
+/** The parts of the calendar a replace can cover, as the warning names them. */
+const PART_NAMES: Record<Part, string> = {
+  reminders: 'reminders',
+  blocks: 'time blocks',
+  habits: 'checklists',
+  settings: 'settings',
 }
 
 /** Export the calendar to a file and import it back. */
@@ -60,6 +71,15 @@ export function BackupSettings({
     fileName: string
   } | null>(null)
   const chosen = EXPORT_CHOICES.find((x) => x.id === choice)!
+  /** A replace waiting to be confirmed, with what it would take away. */
+  const [replacing, setReplacing] = useState<{
+    backup: Backup
+    parts: Part[]
+    removed: number
+    changed: number
+  } | null>(null)
+  const [savingBackup, setSavingBackup] = useState(false)
+  const [replaceError, setReplaceError] = useState('')
 
   async function handleExport(format: 'backup' | 'ics') {
     setError('')
@@ -96,26 +116,85 @@ export function BackupSettings({
     setOpened({ backup, fileName: file.name })
   }
 
-  function handleImport(backup: Backup, parts: Part[]) {
+  /** Applies the file's settings if they were picked; says what changed. */
+  function settingsFrom(backup: Backup, parts: Part[]): string {
+    if (!parts.includes('settings') || !backup.settings) return ''
+    const changed = applySettings(backup.settings, onServerUrl)
+    if (changed.length === 0) return ''
+    onSettingsApplied()
+    return `changed the ${listed(changed)}`
+  }
+
+  function handleImport(backup: Backup, parts: Part[], mode: ImportMode) {
     setOpened(null)
+    const entryParts = parts.filter(
+      (x) => x !== 'settings' && backup.parts.includes(x),
+    )
+    if (mode === 'replace' && entryParts.length > 0) {
+      // Worked out on the calendar as it is, to say what would be lost.
+      const { removed, changed } = replaceFromBackup(data, backup, parts)
+      setReplaceError('')
+      setReplacing({ backup, parts, removed, changed })
+      return
+    }
     const result = importBackup(data, backup, Date.now(), parts)
     updateAll(() => result.data)
     const added = counted(result.added, result.addedLists)
     const updated = counted(result.updated, result.updatedLists)
-    const done = [added && `added ${added}`, updated && `updated ${updated}`]
-    if (parts.includes('settings') && backup.settings) {
-      const changed = applySettings(backup.settings, onServerUrl)
-      if (changed.length > 0) {
-        done.push(`changed the ${listed(changed)}`)
-        onSettingsApplied()
-      }
-    }
+    const done = [
+      added && `added ${added}`,
+      updated && `updated ${updated}`,
+      settingsFrom(backup, parts),
+    ]
     const said = done.filter(Boolean).join(', ')
     setMessage(
       said
         ? `Done: ${said}.`
         : 'Everything picked from this file is already here.',
     )
+  }
+
+  function replace(backedUp: boolean) {
+    if (!replacing) return
+    const { backup, parts } = replacing
+    setReplacing(null)
+    const result = replaceFromBackup(data, backup, parts)
+    updateAll(() => result.data)
+    const names = parts
+      .filter((x) => x !== 'settings' && backup.parts.includes(x))
+      .map((x) => PART_NAMES[x])
+    const done = [
+      `replaced the ${listed(names)} with the file's`,
+      result.removed > 0 && `deleted ${counted(result.removed, 0)}`,
+      settingsFrom(backup, parts),
+    ]
+    setMessage(
+      `Done: ${done.filter(Boolean).join(', ')}.${
+        backedUp ? ' The calendar as it was is in the backup file.' : ''
+      }`,
+    )
+  }
+
+  async function backupAndReplace() {
+    setSavingBackup(true)
+    setReplaceError('')
+    try {
+      await saveFile(
+        makeBackup(data, PARTS, currentSettings()),
+        backupFileName(),
+        'application/json',
+      )
+    } catch (e) {
+      setReplaceError(
+        wasCancelled(e)
+          ? 'The backup was not saved, so nothing was replaced.'
+          : "Couldn't save the backup, so nothing was replaced.",
+      )
+      return
+    } finally {
+      setSavingBackup(false)
+    }
+    replace(true)
   }
 
   return (
@@ -172,8 +251,32 @@ export function BackupSettings({
           <ImportForm
             backup={opened.backup}
             fileName={opened.fileName}
-            onImport={(parts) => handleImport(opened.backup, parts)}
+            onImport={(parts, mode) => handleImport(opened.backup, parts, mode)}
             onClose={() => setOpened(null)}
+          />
+        )}
+      </Sheet>
+      <Sheet
+        open={replacing !== null}
+        onClose={() => setReplacing(null)}
+        label="Replace from file"
+      >
+        {replacing && (
+          <ReplaceConfirm
+            parts={listed(
+              replacing.parts
+                .filter(
+                  (x) => x !== 'settings' && replacing.backup.parts.includes(x),
+                )
+                .map((x) => PART_NAMES[x]),
+            )}
+            removed={replacing.removed}
+            changed={replacing.changed}
+            busy={savingBackup}
+            error={replaceError}
+            onCancel={() => setReplacing(null)}
+            onBackupAndReplace={backupAndReplace}
+            onReplace={() => replace(false)}
           />
         )}
       </Sheet>
