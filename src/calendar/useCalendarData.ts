@@ -95,7 +95,7 @@ function restoreEntry(d: CalendarData, kind: EntryKind, entry: Entry) {
 }
 
 /**
- * Calendar data kept in React state and saved to localStorage on every change.
+ * Calendar data kept in React state and saved on this device on every change.
  * Every change stamps the entry with the time it happened and marks it as
  * unsynced, so a sync can tell what to send and which edit is newer.
  */
