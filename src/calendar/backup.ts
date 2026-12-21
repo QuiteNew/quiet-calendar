@@ -188,6 +188,13 @@ export function parseBackup(text: string): Backup | string {
   ) {
     return 'Some entries in this backup are damaged.'
   }
+  // Sync tells entries apart by id alone, whatever their kind.
+  const ids = [reminders, blocks, checklists, checks].flatMap((list) =>
+    Array.isArray(list) ? list.map((x: { id: string }) => x.id) : [],
+  )
+  if (new Set(ids).size !== ids.length) {
+    return 'Two entries in this backup have the same id.'
+  }
   return {
     app: 'quiet-calendar',
     version: parsed.version,
@@ -199,6 +206,22 @@ export function parseBackup(text: string): Backup | string {
     checks: has('habits') ? ((checks ?? []) as DayChecks[]) : undefined,
     settings: has('settings') ? (settings as SettingsBackup) : undefined,
   }
+}
+
+type List = 'reminders' | 'blocks' | 'checklists' | 'checks'
+
+/**
+ * The list each id here is in, leaving out `except`. An entry from a file
+ * whose id is already used here by another kind of entry is skipped: sync
+ * tells entries apart by id alone, so one would overwrite the other.
+ */
+function owners(data: CalendarData, except: List[] = []): Map<string, List> {
+  const owner = new Map<string, List>()
+  for (const list of ['reminders', 'blocks', 'checklists', 'checks'] as const) {
+    if (except.includes(list)) continue
+    for (const x of data[list]) owner.set(x.id, list)
+  }
+  return owner
 }
 
 /**
@@ -221,6 +244,8 @@ export function importBackup(
   /** Checklists added or replaced. */
   addedLists: number
   updatedLists: number
+  /** Entries skipped because their id is used here by another kind. */
+  skipped: number
 } {
   let { reminders, blocks, checklists, checks, unsynced, deleted } = data
   const counts = {
@@ -230,11 +255,19 @@ export function importBackup(
     ticks: { added: 0, updated: 0 },
   }
 
+  const owner = owners(data)
+  let skipped = 0
+
   function bring<T extends { id: string; updatedAt?: number }>(
     list: T[],
     entry: T,
     kind: keyof typeof counts,
+    name: List,
   ): T[] {
+    if ((owner.get(entry.id) ?? name) !== name) {
+      skipped++
+      return list
+    }
     const local = list.find((x) => x.id === entry.id)
     if (local && (local.updatedAt ?? 0) >= (entry.updatedAt ?? 0)) return list
     if (!unsynced.includes(entry.id)) unsynced = [...unsynced, entry.id]
@@ -250,15 +283,18 @@ export function importBackup(
   const take = (part: Part) =>
     parts.includes(part) && backup.parts.includes(part)
   if (take('reminders')) {
-    for (const r of backup.reminders!) reminders = bring(reminders, r, 'entry')
+    for (const r of backup.reminders!) {
+      reminders = bring(reminders, r, 'entry', 'reminders')
+    }
   }
   if (take('blocks')) {
-    for (const b of backup.blocks!) blocks = bring(blocks, b, 'entry')
+    for (const b of backup.blocks!) blocks = bring(blocks, b, 'entry', 'blocks')
   }
   if (take('habits')) {
-    for (const c of backup.checklists!)
-      checklists = bring(checklists, c, 'list')
-    for (const c of backup.checks!) checks = bring(checks, c, 'ticks')
+    for (const c of backup.checklists!) {
+      checklists = bring(checklists, c, 'list', 'checklists')
+    }
+    for (const c of backup.checks!) checks = bring(checks, c, 'ticks', 'checks')
   }
   return {
     data: { ...data, reminders, blocks, checklists, checks, unsynced, deleted },
@@ -266,6 +302,7 @@ export function importBackup(
     updated: counts.entry.updated,
     addedLists: counts.list.added,
     updatedLists: counts.list.updated,
+    skipped,
   }
 }
 
@@ -287,9 +324,19 @@ export function replaceFromBackup(
   brought: number
   /** Of those brought in, the ones here that differ from the file's version. */
   changed: number
+  /** Entries skipped because their id is used here by another kind. */
+  skipped: number
 } {
   const take = (part: Part) =>
     parts.includes(part) && backup.parts.includes(part)
+  // Lists being replaced give up their ids; the others keep theirs.
+  const replaced: List[] = [
+    ...(take('reminders') ? (['reminders'] as const) : []),
+    ...(take('blocks') ? (['blocks'] as const) : []),
+    ...(take('habits') ? (['checklists', 'checks'] as const) : []),
+  ]
+  const owner = owners(data, replaced)
+  let skipped = 0
   let { unsynced, deleted } = data
   let removed = 0
   let brought = 0
@@ -300,10 +347,12 @@ export function replaceFromBackup(
 
   function replace<T extends { id: string; updatedAt?: number }>(
     local: T[],
-    incoming: T[],
+    fromFile: T[],
     kind: SyncKind,
     counted: boolean,
   ): T[] {
+    const incoming = fromFile.filter((x) => !owner.has(x.id))
+    skipped += fromFile.length - incoming.length
     const keep = new Set(incoming.map((x) => x.id))
     const gone = local.filter((x) => !keep.has(x.id))
     if (counted) {
@@ -346,5 +395,11 @@ export function replaceFromBackup(
     // A day's ticks aren't counted on their own.
     next.checks = replace(data.checks, backup.checks!, 'checks', false)
   }
-  return { data: { ...next, unsynced, deleted }, removed, brought, changed }
+  return {
+    data: { ...next, unsynced, deleted },
+    removed,
+    brought,
+    changed,
+    skipped,
+  }
 }

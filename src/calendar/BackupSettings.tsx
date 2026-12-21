@@ -32,6 +32,11 @@ function counted(entryCount: number, listCount: number): string {
     .join(' and ')
 }
 
+/** Says how many entries were left out because their id was taken here. */
+const skippedNote = (n: number) =>
+  n > 0 &&
+  `skipped ${counted(n, 0)} whose id is already used here by something else`
+
 /** "colour, light or dark and first day of the week". */
 function listed(items: string[]): string {
   return items.length < 2
@@ -145,6 +150,7 @@ export function BackupSettings({
       added && `added ${added}`,
       updated && `updated ${updated}`,
       settingsFrom(backup, parts),
+      skippedNote(result.skipped),
     ]
     const said = done.filter(Boolean).join(', ')
     setMessage(
@@ -167,6 +173,7 @@ export function BackupSettings({
       `replaced the ${listed(names)} with the file's`,
       result.removed > 0 && `deleted ${counted(result.removed, 0)}`,
       settingsFrom(backup, parts),
+      skippedNote(result.skipped),
     ]
     setMessage(
       `Done: ${done.filter(Boolean).join(', ')}.${

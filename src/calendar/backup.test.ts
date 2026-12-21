@@ -367,3 +367,59 @@ test('after a replace and a sync, the server holds what the file held', () => {
     ['Old tea'],
   )
 })
+
+test('a backup that uses an id twice is refused', () => {
+  const file = (over: object) =>
+    JSON.stringify({
+      app: 'quiet-calendar',
+      version: 2,
+      parts: ['reminders', 'blocks'],
+      reminders: [],
+      blocks: [],
+      ...over,
+    })
+  assert.equal(
+    typeof parseBackup(file({ reminders: [tea, { ...tea, title: 'Two' }] })),
+    'string',
+  )
+  assert.equal(
+    typeof parseBackup(
+      file({ reminders: [tea], blocks: [{ ...gym, id: 'tea' }] }),
+    ),
+    'string',
+  )
+})
+
+test('an entry whose id is taken here by another kind is skipped', () => {
+  const clash = { ...gym, id: 'tea' }
+  const backup = parseBackup(
+    makeBackup(data({ blocks: [clash, { ...gym, id: 'run' }] }), ['blocks']),
+  ) as Backup
+  const here = data({ reminders: [tea] })
+  const added = importBackup(here, backup, 99)
+  assert.deepEqual(
+    added.data.blocks.map((x) => x.id),
+    ['run'],
+  )
+  assert.equal(added.skipped, 1)
+  const replaced = replaceFromBackup(here, backup, ['blocks'], 99)
+  assert.deepEqual(
+    replaced.data.blocks.map((x) => x.id),
+    ['run'],
+  )
+  assert.equal(replaced.skipped, 1)
+  assert.deepEqual(replaced.data.reminders, [tea])
+  // When reminders are replaced too, their ids are free for the file's.
+  const both = parseBackup(
+    makeBackup(data({ reminders: [], blocks: [clash] }), [
+      'reminders',
+      'blocks',
+    ]),
+  ) as Backup
+  const swapped = replaceFromBackup(here, both, ['reminders', 'blocks'], 99)
+  assert.equal(swapped.skipped, 0)
+  assert.deepEqual(
+    swapped.data.blocks.map((x) => x.id),
+    ['tea'],
+  )
+})
