@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { AgendaRow } from './AgendaRow'
 import { addDays, inWeekOrder, isSameDay, startOfDay } from './dates'
 import { isAhead, type DayItem } from './day'
@@ -13,6 +13,9 @@ interface Props {
   /** Goes up each time / is pressed, to focus the search box. */
   searchPresses: number
 }
+
+/** Past entries are drawn this many at a time, newest first. */
+const PAST_PAGE = 200
 
 function formatDay(d: Date) {
   const date = d.toLocaleDateString(undefined, {
@@ -69,7 +72,12 @@ export function ListView({
   onEditBlock,
   searchPresses,
 }: Props) {
-  const [query, setQuery] = useState('')
+  const [typed, setTyped] = useState('')
+  // The box shows each key at once; the list follows when it can, so typing
+  // never waits for years of entries to be filtered and drawn.
+  const query = useDeferredValue(typed)
+  const [pastOpen, setPastOpen] = useState(false)
+  const [pastShown, setPastShown] = useState(PAST_PAGE)
   const search = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (searchPresses > 0) search.current?.focus()
@@ -147,8 +155,8 @@ export function ListView({
         type="search"
         placeholder="Search titles and descriptions"
         aria-label="Search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
       />
 
       {empty && (
@@ -176,9 +184,23 @@ export function ListView({
       {days(upcoming)}
 
       {past.length > 0 && (
-        <details className="earlier">
+        <details
+          className="earlier"
+          open={pastOpen}
+          onToggle={(e) => setPastOpen(e.currentTarget.open)}
+        >
           <summary>Past ({past.length})</summary>
-          {days(past)}
+          {/* Drawn only while open: a few years of entries took seconds. */}
+          {pastOpen && days(past.slice(0, pastShown))}
+          {pastOpen && past.length > pastShown && (
+            <button
+              type="button"
+              className="show-earlier"
+              onClick={() => setPastShown((n) => n + PAST_PAGE)}
+            >
+              Show earlier
+            </button>
+          )}
         </details>
       )}
     </div>

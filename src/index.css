@@ -2003,6 +2003,10 @@ input::placeholder {
   min-width: 0;
 }
 
+.show-earlier {
+  margin-top: 1rem;
+}
+
 .earlier > section + section {
   margin-top: 1.25rem;
 }
