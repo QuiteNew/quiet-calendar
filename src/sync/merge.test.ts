@@ -261,3 +261,43 @@ test('a change too large to send stays behind, and the rest still go', () => {
   // One left behind for good isn't more to send, or syncs would never stop.
   assert.equal(nextBatch([huge, small[0]]).more, false)
 })
+
+test('a sync that changes nothing keeps the calendar as it was', () => {
+  const tea = {
+    id: 'tea',
+    title: 'Tea',
+    at: '2026-12-21T09:00:00Z',
+    updatedAt: 4,
+  }
+  const here = data({ reminders: [tea], checklists: [list], unsynced: [] })
+  // Nothing sent and nothing new: the same calendar, so nothing is redrawn,
+  // worked out again or saved.
+  assert.equal(applyIncoming(here, [], []), here)
+  // An older version from the server changes nothing either.
+  const older = {
+    id: 'tea',
+    kind: 'reminder' as const,
+    data: { ...tea, title: 'Old' },
+    updatedAt: 3,
+    deleted: false,
+  }
+  assert.equal(applyIncoming(here, [], [older]), here)
+  // New ticks leave the other lists as they were.
+  const after = applyIncoming(
+    here,
+    [],
+    [
+      {
+        id: ticks(['read'], 6).id,
+        kind: 'checks',
+        data: ticks(['read'], 6),
+        updatedAt: 6,
+        deleted: false,
+      },
+    ],
+  )
+  assert.equal(after.checks.length, 1)
+  assert.equal(after.reminders, here.reminders)
+  assert.equal(after.checklists, here.checklists)
+  assert.equal(after.unsynced, here.unsynced)
+})

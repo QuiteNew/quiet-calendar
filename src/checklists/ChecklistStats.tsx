@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { fromDayKey, weekOrder } from '../calendar/dates'
+import { useMemo, useState } from 'react'
+import { weekOrder } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { EVERY_DAY } from './checklist'
 import {
@@ -27,16 +27,27 @@ const LABELS: Record<Exclude<DayResult, null>, string> = {
   open: 'not done yet',
 }
 
-const longDate = (day: string) =>
-  fromDayKey(day).toLocaleDateString(undefined, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  })
+/*
+ * Formatters made once: one per call, for every day of every item, took a
+ * third of a second each time the view was drawn. A day is a date, not a
+ * moment, so they write it as a date in UTC, the same in any time zone.
+ */
+const inUtc = (options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' })
+const dayFormat = inUtc({ weekday: 'short', day: 'numeric', month: 'short' })
+const weekdayFormats = {
+  short: inUtc({ weekday: 'short' }),
+  long: inUtc({ weekday: 'long' }),
+}
+
+const longDate = (day: string) => {
+  const [y, m, d] = day.split('-').map(Number)
+  return dayFormat.format(Date.UTC(y, m - 1, d))
+}
 
 // 1 January 2024 was a Monday, so weekday `d` is the (1 + d)th.
 const weekdayName = (d: number, weekday: 'short' | 'long') =>
-  new Date(2024, 0, 1 + d).toLocaleDateString(undefined, { weekday })
+  weekdayFormats[weekday].format(Date.UTC(2024, 0, 1 + d))
 
 const percent = (s: WeekdayShare) => Math.round((s.done / s.counted) * 100)
 
@@ -89,11 +100,20 @@ function DailyStats({
   span,
   ...rest
 }: Omit<Props, 'checklists'> & { list: Checklist; span: Span }) {
-  const stats = listStats(list, rest.checks, rest.blocks, rest.today, span)
+  const { checks, blocks, today } = rest
+  // Worked out again only when the ticks, blocks or day change: the app
+  // redraws on its own, for one at each sync, and years of ticks take time.
+  const stats = useMemo(
+    () => listStats(list, checks, blocks, today, span),
+    [list, checks, blocks, today, span],
+  )
+  const share = useMemo(
+    () => shareBefore(list, checks, blocks, today, span),
+    [list, checks, blocks, today, span],
+  )
   const done = stats.reduce((n, x) => n + x.done, 0)
   const counted = stats.reduce((n, x) => n + x.counted, 0)
   const now = Math.round((done / counted) * 100)
-  const share = shareBefore(list, rest.checks, rest.blocks, rest.today, span)
   const before = share === null ? null : Math.round(share * 100)
   return (
     <section className="card checklist" aria-label={list.title}>
@@ -109,9 +129,7 @@ function DailyStats({
                   : `, ${before < now ? 'up' : 'down'} from ${before}% the ${span} days before`
             }`}
       </p>
-      <WeekdayBars
-        shares={weekdayShares(list, rest.checks, rest.blocks, rest.today, span)}
-      />
+      <WeekdayBars shares={weekdayShares(stats)} />
       <ul className="stats-items">
         {stats.map((s) => (
           <li key={s.item.id}>

@@ -165,25 +165,37 @@ export function applyIncoming(
     arrived.set(c.id, { kind: c.kind, entry })
   }
 
+  // A list nothing arrived for stays the very same list, and a sync that
+  // changed nothing gives back the calendar as it was. Building new lists on
+  // every sync meant redrawing, working out and saving years of entries
+  // twice a minute while nothing happened.
   const next = { ...d }
+  let changed = false
   for (const kind of KINDS) {
     const key = LISTS[kind]
-    const kept = (d[key] as Synced[]).filter((x) => !replaced.has(x.id))
-    for (const a of arrived.values()) {
-      if (a.kind === kind && a.entry) kept.push(a.entry)
-    }
+    const list = d[key] as Synced[]
+    const added = [...arrived.values()].filter((a) => a.kind === kind)
+    if (added.length === 0 && !list.some((x) => replaced.has(x.id))) continue
+    const kept = list.filter((x) => !replaced.has(x.id))
+    for (const a of added) if (a.entry) kept.push(a.entry)
     next[key] = kept as never
+    changed = true
   }
 
+  const unsynced = d.unsynced.filter(
+    (id) => !replaced.has(id) && (!sentIds.has(id) || editedSince.has(id)),
+  )
+  const deleted = d.deleted.filter(
+    (x) => !replaced.has(x.id) && (!sentIds.has(x.id) || editedSince.has(x.id)),
+  )
+  // Filtering only takes away, so the same length means the same ids.
+  const sameUnsynced = unsynced.length === d.unsynced.length
+  const sameDeleted = deleted.length === d.deleted.length
+  if (!changed && sameUnsynced && sameDeleted) return d
   return {
     ...next,
-    unsynced: d.unsynced.filter(
-      (id) => !replaced.has(id) && (!sentIds.has(id) || editedSince.has(id)),
-    ),
-    deleted: d.deleted.filter(
-      (x) =>
-        !replaced.has(x.id) && (!sentIds.has(x.id) || editedSince.has(x.id)),
-    ),
+    unsynced: sameUnsynced ? d.unsynced : unsynced,
+    deleted: sameDeleted ? d.deleted : deleted,
   }
 }
 

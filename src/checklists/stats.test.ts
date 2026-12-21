@@ -100,7 +100,9 @@ test('a goal past its deadline with steps left is overdue', () => {
 test('weekday shares count each weekday of the period on its own', () => {
   // The 14th to the 18th: Monday to Friday. Done Monday, Wednesday and
   // Thursday; Tuesday missed; today, Friday, still open so not counted.
-  const shares = weekdayShares(list, ticked(14, 16, 17), [], '2026-12-18', 5)
+  const shares = weekdayShares(
+    listStats(list, ticked(14, 16, 17), [], '2026-12-18', 5),
+  )
   assert.deepEqual(
     shares.map((x) => [x.done, x.counted]),
     [

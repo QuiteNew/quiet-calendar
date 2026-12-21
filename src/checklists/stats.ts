@@ -203,22 +203,17 @@ export interface WeekdayShare {
 
 /**
  * For each weekday, how often the items of a list ticked each day were done
- * on it over the last `span` days, counting every item on every day.
+ * on it over the days of `stats`, from listStats, counting every item on
+ * every day. It takes the statistics the view has already worked out.
  */
-export function weekdayShares(
-  list: Checklist,
-  checks: DayChecks[],
-  blocks: TimeBlock[],
-  today: string,
-  span = 30,
-): WeekdayShare[] {
+export function weekdayShares(stats: ItemStats[]): WeekdayShare[] {
   const shares = Array.from({ length: 7 }, (_, weekday) => ({
     weekday,
     done: 0,
     counted: 0,
   }))
-  for (const stats of listStats(list, checks, blocks, today, span)) {
-    for (const { day, result } of stats.days) {
+  for (const { days } of stats) {
+    for (const { day, result } of days) {
       if (result !== 'done' && result !== 'missed') continue
       const share = shares[weekdayOf(fromDayKey(day))]
       share.counted++
