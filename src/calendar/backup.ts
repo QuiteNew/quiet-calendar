@@ -7,29 +7,60 @@ import type {
 } from './types.ts'
 import { isBlock, isChecklist, isChecks, isReminder } from './shape.ts'
 
+/**
+ * The parts a backup can hold, each chosen on its own: reminders, time
+ * blocks, checklists with their ticks and days off, and settings.
+ */
+export const PARTS = ['reminders', 'blocks', 'habits', 'settings'] as const
+export type Part = (typeof PARTS)[number]
+
+/**
+ * Settings as a backup keeps them. The sync token stays out: anyone with the
+ * file could otherwise reach the server. Values are only checked for their
+ * type here; one this version doesn't know is skipped when applied.
+ */
+export interface SettingsBackup {
+  palette?: string
+  theme?: string
+  weekStart?: string
+  /** The sync server's address, without the token. */
+  serverUrl?: string
+}
+
 /** What a backup file holds. */
 export interface Backup {
   app: 'quiet-calendar'
-  version: 1
+  /** 1 for backups that always held the whole calendar, 2 with parts. */
+  version: 1 | 2
   /** When the backup was made, ISO 8601. */
   exportedAt: string
-  reminders: Reminder[]
-  blocks: TimeBlock[]
-  /** Missing in backups made before checklists existed. */
+  /** The parts in the file. Version 1 files had no list; it is worked out. */
+  parts: Part[]
+  reminders?: Reminder[]
+  blocks?: TimeBlock[]
   checklists?: Checklist[]
   checks?: DayChecks[]
+  settings?: SettingsBackup
 }
 
-/** The calendar as a backup file's text. */
-export function makeBackup(data: CalendarData, now = new Date()): string {
+/** The chosen parts of the calendar, and settings, as a backup file's text. */
+export function makeBackup(
+  data: CalendarData,
+  parts: readonly Part[] = PARTS,
+  settings: SettingsBackup = {},
+  now = new Date(),
+): string {
+  const has = (part: Part) => parts.includes(part)
   const backup: Backup = {
     app: 'quiet-calendar',
-    version: 1,
+    version: 2,
     exportedAt: now.toISOString(),
-    reminders: data.reminders,
-    blocks: data.blocks,
-    checklists: data.checklists,
-    checks: data.checks,
+    parts: PARTS.filter(has),
+    reminders: has('reminders') ? data.reminders : undefined,
+    blocks: has('blocks') ? data.blocks : undefined,
+    checklists: has('habits') ? data.checklists : undefined,
+    checks: has('habits') ? data.checks : undefined,
+    settings: has('settings') ? settings : undefined,
   }
   return JSON.stringify(backup, null, 2)
 }
@@ -44,9 +75,24 @@ export function backupFileName(now = new Date(), extension = 'json'): string {
   return `quiet-calendar-${day}.${extension}`
 }
 
-/** Reads a backup file. Returns the backup or a message saying what is wrong. */
+const isSettings = (v: unknown): v is SettingsBackup =>
+  typeof v === 'object' &&
+  v !== null &&
+  !Array.isArray(v) &&
+  ['palette', 'theme', 'weekStart', 'serverUrl'].every((key) => {
+    const value = (v as Record<string, unknown>)[key]
+    return (
+      value === undefined || (typeof value === 'string' && value.length < 2000)
+    )
+  })
+
+/**
+ * Reads a backup file. Returns the backup or a message saying what is wrong.
+ * A part a newer version adds is left out; one this version knows has to be
+ * whole and sound, or the file is refused.
+ */
 export function parseBackup(text: string): Backup | string {
-  let parsed: Partial<Backup>
+  let parsed: Record<string, unknown>
   try {
     parsed = JSON.parse(text)
   } catch {
@@ -59,21 +105,50 @@ export function parseBackup(text: string): Backup | string {
   ) {
     return "This file isn't a Quiet Calendar backup."
   }
-  if (parsed.version !== 1) {
+  if (parsed.version !== 1 && parsed.version !== 2) {
     return 'This backup was made by a newer version of Quiet Calendar.'
   }
-  if (!Array.isArray(parsed.reminders) || !Array.isArray(parsed.blocks)) {
-    return 'This backup is incomplete.'
+  const { reminders, blocks, checklists, checks, settings } = parsed
+  let parts: Part[]
+  if (parsed.version === 1) {
+    // The whole calendar; checklists only once they existed.
+    parts = ['reminders', 'blocks']
+    if (checklists !== undefined || checks !== undefined) parts.push('habits')
+  } else {
+    if (!Array.isArray(parsed.parts)) return 'This backup is incomplete.'
+    parts = PARTS.filter((part) => (parsed.parts as unknown[]).includes(part))
   }
+  const has = (part: Part) => parts.includes(part)
+  const complete =
+    (!has('reminders') || Array.isArray(reminders)) &&
+    (!has('blocks') || Array.isArray(blocks)) &&
+    (!has('habits') ||
+      (parsed.version === 1
+        ? (checklists === undefined || Array.isArray(checklists)) &&
+          (checks === undefined || Array.isArray(checks))
+        : Array.isArray(checklists) && Array.isArray(checks))) &&
+    (!has('settings') || isSettings(settings))
+  if (!complete) return 'This backup is incomplete.'
+  const all = <T>(list: unknown, check: (v: unknown) => v is T) =>
+    (list as unknown[] | undefined)?.every(check) ?? true
   if (
-    !parsed.reminders.every(isReminder) ||
-    !parsed.blocks.every(isBlock) ||
-    !(parsed.checklists ?? []).every(isChecklist) ||
-    !(parsed.checks ?? []).every(isChecks)
+    (has('reminders') && !all(reminders, isReminder)) ||
+    (has('blocks') && !all(blocks, isBlock)) ||
+    (has('habits') && (!all(checklists, isChecklist) || !all(checks, isChecks)))
   ) {
     return 'Some entries in this backup are damaged.'
   }
-  return parsed as Backup
+  return {
+    app: 'quiet-calendar',
+    version: parsed.version,
+    exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : '',
+    parts,
+    reminders: has('reminders') ? (reminders as Reminder[]) : undefined,
+    blocks: has('blocks') ? (blocks as TimeBlock[]) : undefined,
+    checklists: has('habits') ? ((checklists ?? []) as Checklist[]) : undefined,
+    checks: has('habits') ? ((checks ?? []) as DayChecks[]) : undefined,
+    settings: has('settings') ? (settings as SettingsBackup) : undefined,
+  }
 }
 
 /**
@@ -81,11 +156,13 @@ export function parseBackup(text: string): Backup | string {
  * added, even one deleted since the backup was made, and gets a fresh change
  * time so a sync doesn't delete it again. An entry that is here is replaced
  * only if the backup's version is newer. Entries not in the backup stay.
+ * Only the chosen `parts` are brought in; settings are applied elsewhere.
  */
 export function importBackup(
   data: CalendarData,
   backup: Backup,
   now = Date.now(),
+  parts: readonly Part[] = backup.parts,
 ): {
   data: CalendarData
   /** Reminders and time blocks added or replaced. */
@@ -120,12 +197,19 @@ export function importBackup(
     return [...list, { ...entry, updatedAt: now }]
   }
 
-  for (const r of backup.reminders) reminders = bring(reminders, r, 'entry')
-  for (const b of backup.blocks) blocks = bring(blocks, b, 'entry')
-  for (const c of backup.checklists ?? []) {
-    checklists = bring(checklists, c, 'list')
+  const take = (part: Part) =>
+    parts.includes(part) && backup.parts.includes(part)
+  if (take('reminders')) {
+    for (const r of backup.reminders!) reminders = bring(reminders, r, 'entry')
   }
-  for (const c of backup.checks ?? []) checks = bring(checks, c, 'ticks')
+  if (take('blocks')) {
+    for (const b of backup.blocks!) blocks = bring(blocks, b, 'entry')
+  }
+  if (take('habits')) {
+    for (const c of backup.checklists!)
+      checklists = bring(checklists, c, 'list')
+    for (const c of backup.checks!) checks = bring(checks, c, 'ticks')
+  }
   return {
     data: { ...data, reminders, blocks, checklists, checks, unsynced, deleted },
     added: counts.entry.added,

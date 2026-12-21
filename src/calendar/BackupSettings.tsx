@@ -1,6 +1,13 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { saveFile, wasCancelled } from '../saveFile'
-import { backupFileName, importBackup, makeBackup, parseBackup } from './backup'
+import { currentSettings } from '../settingsBackup'
+import {
+  PARTS,
+  backupFileName,
+  importBackup,
+  makeBackup,
+  parseBackup,
+} from './backup'
 import { makeIcs } from './ics'
 import type { CalendarData } from './types'
 
@@ -34,7 +41,11 @@ export function BackupSettings({
     setMessage('')
     try {
       if (format === 'backup') {
-        await saveFile(makeBackup(data), backupFileName(), 'application/json')
+        await saveFile(
+          makeBackup(data, PARTS, currentSettings()),
+          backupFileName(),
+          'application/json',
+        )
       } else {
         await saveFile(
           makeIcs(data),

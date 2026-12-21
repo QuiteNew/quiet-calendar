@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { importBackup, makeBackup, parseBackup, type Backup } from './backup.ts'
+import {
+  PARTS,
+  importBackup,
+  makeBackup,
+  parseBackup,
+  type Backup,
+  type Part,
+} from './backup.ts'
 import type { CalendarData } from './types.ts'
 
 const tea = {
@@ -146,4 +153,104 @@ test('a backup with an entry the app could not show is refused', () => {
     typeof parseBackup(backup({ reminders: [tea], blocks: [gym] })),
     'object',
   )
+})
+
+const list = {
+  id: 'every-day',
+  title: 'Every day',
+  kind: 'forever' as const,
+  items: [{ id: 'read', title: 'Read', since: '2026-12-18' }],
+  updatedAt: 10,
+}
+const ticks = {
+  id: 'every-day@2026-12-18',
+  checklist: 'every-day',
+  day: '2026-12-18',
+  done: ['read'],
+  rest: true,
+  updatedAt: 10,
+}
+const everything = data({
+  reminders: [tea],
+  blocks: [gym],
+  checklists: [list],
+  checks: [ticks],
+})
+const settings = {
+  palette: 'plum',
+  theme: 'dark',
+  weekStart: 'sunday',
+  serverUrl: 'https://calendar.example.com',
+}
+
+test('a backup holds only the parts chosen', () => {
+  const only = (parts: Part[]) =>
+    parseBackup(makeBackup(everything, parts, settings)) as Backup
+  const reminders = only(['reminders'])
+  assert.deepEqual(reminders.parts, ['reminders'])
+  assert.deepEqual(reminders.reminders, [tea])
+  assert.equal(reminders.blocks, undefined)
+  assert.equal(reminders.settings, undefined)
+
+  const habits = only(['habits'])
+  assert.deepEqual(habits.checklists, [list])
+  assert.deepEqual(habits.checks, [ticks])
+  assert.equal(habits.reminders, undefined)
+
+  const all = only([...PARTS])
+  assert.deepEqual(all.parts, [...PARTS])
+  assert.deepEqual(all.settings, settings)
+  assert.deepEqual(all.blocks, [gym])
+})
+
+test('settings in a backup never carry the sync token', () => {
+  const text = makeBackup(everything, ['settings'], settings)
+  assert.ok(!/token/i.test(text))
+  assert.deepEqual((parseBackup(text) as Backup).settings, settings)
+})
+
+test('importing brings in only the parts chosen', () => {
+  const backup = parseBackup(makeBackup(everything)) as Backup
+  const some = importBackup(data(), backup, 99, ['blocks', 'habits'])
+  assert.deepEqual(some.data.reminders, [])
+  assert.equal(some.data.blocks.length, 1)
+  assert.equal(some.data.checklists.length, 1)
+  assert.equal(some.data.checks[0].rest, true)
+})
+
+test('a backup that lists a part it lacks, or newer than this app, is refused', () => {
+  const file = (over: object) =>
+    JSON.stringify({ app: 'quiet-calendar', version: 2, parts: [], ...over })
+  assert.equal(typeof parseBackup(file({ parts: ['reminders'] })), 'string')
+  assert.equal(
+    typeof parseBackup(file({ parts: ['habits'], checklists: [] })),
+    'string',
+  )
+  assert.equal(typeof parseBackup(file({ parts: ['settings'] })), 'string')
+  assert.equal(
+    typeof parseBackup(file({ parts: ['settings'], settings: { theme: 5 } })),
+    'string',
+  )
+  assert.equal(typeof parseBackup(file({ parts: 'reminders' })), 'string')
+  assert.equal(typeof parseBackup(file({ version: 3 })), 'string')
+  // A part a newer version adds is left out, the rest still reads.
+  const newer = parseBackup(file({ parts: ['notes', 'blocks'], blocks: [gym] }))
+  assert.deepEqual((newer as Backup).parts, ['blocks'])
+})
+
+test('a backup from before parts reads as the whole calendar', () => {
+  const old = JSON.stringify({
+    app: 'quiet-calendar',
+    version: 1,
+    exportedAt: '2026-12-19T10:00:00.000Z',
+    reminders: [tea],
+    blocks: [gym],
+    checklists: [list],
+    checks: [ticks],
+  })
+  const backup = parseBackup(old) as Backup
+  assert.deepEqual(backup.parts, ['reminders', 'blocks', 'habits'])
+  const result = importBackup(data(), backup, 99)
+  assert.equal(result.added, 2)
+  assert.equal(result.addedLists, 1)
 })
