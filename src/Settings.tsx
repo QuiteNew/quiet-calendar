@@ -2,6 +2,7 @@ import { useState, type ComponentProps } from 'react'
 import { BackupSettings } from './calendar/BackupSettings'
 import { NotificationToggle } from './notifications/NotificationToggle'
 import { PalettePicker, ThemePicker } from './PalettePicker'
+import { StorageSettings } from './StorageSettings'
 import { SyncSettings } from './sync/SyncSettings'
 import { PHONE_QUERY, useMediaQuery } from './useMediaQuery'
 import { chooseWeekStart, savedWeekStart, type WeekStart } from './weekStart'
@@ -99,6 +100,11 @@ export function Settings({ notifications, sync, backup, onWeekStart }: Props) {
             onWeekStart()
           }}
         />
+      </section>
+
+      <section className="card" aria-labelledby="settings-device">
+        <h2 id="settings-device">This device</h2>
+        <StorageSettings data={backup.data} />
       </section>
 
       {!phone && (
