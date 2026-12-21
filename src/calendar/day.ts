@@ -1,5 +1,11 @@
 import { addDays, startOfDay } from './dates.ts'
-import { blockTimes, isRepeating, occurrenceOn } from './recurrence.ts'
+import {
+  blockTimes,
+  blocksAround,
+  isRepeating,
+  occurrenceOn,
+  remindersAround,
+} from './recurrence.ts'
 import type { Reminder, TimeBlock } from './types.ts'
 
 /** One thing on a given day: a reminder going off, or a block of time. */
@@ -17,11 +23,11 @@ export function itemsOn(
   // The next midnight, as a day is 23 or 25 hours when the clocks change.
   const to = addDays(startOfDay(day), 1).getTime()
   const items: DayItem[] = []
-  for (const r of reminders) {
+  for (const r of remindersAround(reminders, from, to)) {
     const at = occurrenceOn(r, day)
     if (at) items.push({ kind: 'reminder', entry: r, at })
   }
-  for (const b of blocks) {
+  for (const b of blocksAround(blocks, from, to)) {
     for (const { start, end } of blockTimes(b, new Date(from), new Date(to))) {
       items.push({ kind: 'block', entry: b, at: start, end })
     }

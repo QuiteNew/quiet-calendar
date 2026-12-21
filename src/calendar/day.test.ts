@@ -162,3 +162,62 @@ test('a day when the clocks change holds its own blocks, late ones too', (t) => 
     )
   }
 })
+
+test('a long block shows on every day it runs into, however short the rest', () => {
+  const blocks = [
+    { id: 'trip', title: 'Trip', start: at(10, 9), end: at(14, 18) },
+    { id: 'tea', title: 'Tea', start: at(11, 16), end: at(11, 17) },
+  ]
+  const on = (day: number) =>
+    itemsOn(new Date(2026, 11, day), [], blocks).map((x) => x.entry.id)
+  assert.deepEqual(on(9), [])
+  assert.deepEqual(on(11), ['trip', 'tea'])
+  assert.deepEqual(on(14), ['trip'])
+  assert.deepEqual(on(15), [])
+})
+
+test('entries at the same time keep their order, and a changed list counts', () => {
+  const day = new Date(2026, 11, 16)
+  const reminders = ['c', 'a', 'b'].map((id) => ({
+    id,
+    title: id,
+    at: at(16, 9),
+  }))
+  assert.deepEqual(
+    itemsOn(day, reminders, []).map((x) => x.entry.id),
+    ['c', 'a', 'b'],
+  )
+  // A list with one more entry is a new list, as edits make one.
+  const more = [...reminders, { id: 'd', title: 'd', at: at(16, 8) }]
+  assert.deepEqual(
+    itemsOn(day, more, []).map((x) => x.entry.id),
+    ['d', 'c', 'a', 'b'],
+  )
+})
+
+test('a month of days is quick to fill with years of entries', () => {
+  const day = (offset: number, hour: number) =>
+    new Date(2026, 11, 21 - offset, hour).toISOString()
+  // Twenty years of one-off reminders and blocks, and a few repeating ones.
+  const reminders = Array.from({ length: 3000 }, (_, i) => ({
+    id: `r${i}`,
+    title: `R${i}`,
+    at: day((i * 7) % 7300, 9),
+    ...(i % 100 === 0 ? { days: [0, 3] as (0 | 3)[] } : {}),
+  }))
+  const blocks = Array.from({ length: 6000 }, (_, i) => ({
+    id: `b${i}`,
+    title: `B${i}`,
+    start: day((i * 13) % 7300, 10),
+    end: day((i * 13) % 7300, 11),
+  }))
+  const begun = performance.now()
+  let items = 0
+  for (let d = 0; d < 42; d++) {
+    items += itemsOn(new Date(2026, 10, d), reminders, blocks).length
+  }
+  // Checking every entry for each day took 200 ms here, most of a second
+  // with the month view's own work.
+  assert.ok(performance.now() - begun < 100)
+  assert.ok(items > 42)
+})

@@ -91,3 +91,99 @@ export function blockTimes(
   }
   return times
 }
+
+/*
+ * Repeating entries can happen on any day, but a one-off only near its own
+ * time. Checking every entry for each day shown took most of a second for a
+ * month once a calendar held years of them, so each list gets its one-offs
+ * sorted by start, once, and a range is looked up by halving.
+ */
+interface Timeline {
+  /** Positions in the list to check every time: repeating entries. */
+  always: number[]
+  /** One-offs' positions in the list, earliest start first. */
+  order: number[]
+  /** Their starts, in the same order. */
+  starts: number[]
+  /** How long the longest one-off lasts, so one begun earlier isn't missed. */
+  longest: number
+}
+
+const timelines = new WeakMap<object, Timeline>()
+
+function timelineOf<T extends { days?: Weekday[] }>(
+  list: T[],
+  startOf: (entry: T) => number,
+  endOf: (entry: T) => number,
+): Timeline {
+  const known = timelines.get(list)
+  if (known) return known
+  const always: number[] = []
+  const once: { at: number; start: number }[] = []
+  let longest = 0
+  list.forEach((entry, at) => {
+    const start = startOf(entry)
+    const length = endOf(entry) - start
+    // Without a usable time it goes through the full check, as before.
+    if (isRepeating(entry) || !Number.isFinite(length)) {
+      always.push(at)
+    } else {
+      once.push({ at, start })
+      longest = Math.max(longest, length)
+    }
+  })
+  once.sort((a, b) => a.start - b.start)
+  const timeline = {
+    always,
+    order: once.map((x) => x.at),
+    starts: once.map((x) => x.start),
+    longest,
+  }
+  timelines.set(list, timeline)
+  return timeline
+}
+
+/** The first position in `sorted` holding `value` or more. */
+function firstFrom(sorted: number[], value: number) {
+  let low = 0
+  let high = sorted.length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (sorted[middle] < value) low = middle + 1
+    else high = middle
+  }
+  return low
+}
+
+/** The entries of `list` that may happen in [from, to), in list order. */
+function around<T>(list: T[], timeline: Timeline, from: number, to: number) {
+  const first = firstFrom(timeline.starts, from - timeline.longest)
+  const last = firstFrom(timeline.starts, to)
+  return [...timeline.always, ...timeline.order.slice(first, last)]
+    .sort((a, b) => a - b)
+    .map((at) => list[at])
+}
+
+/** Reminders that may go off in [from, to): every repeating one, and one-offs in it. */
+export function remindersAround(
+  reminders: Reminder[],
+  from: number,
+  to: number,
+): Reminder[] {
+  const at = (r: Reminder) => Date.parse(r.at)
+  return around(reminders, timelineOf(reminders, at, at), from, to)
+}
+
+/** Blocks that may overlap [from, to): every repeating one, and one-offs near it. */
+export function blocksAround(
+  blocks: TimeBlock[],
+  from: number,
+  to: number,
+): TimeBlock[] {
+  const timeline = timelineOf(
+    blocks,
+    (b) => Date.parse(b.start),
+    (b) => Date.parse(b.end),
+  )
+  return around(blocks, timeline, from, to)
+}

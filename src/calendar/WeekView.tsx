@@ -4,7 +4,13 @@ import { Icon } from '../Icon'
 import { PHONE_QUERY, useMediaQuery } from '../useMediaQuery'
 import { useNow } from '../useNow'
 import { useSlideDirection, useSwipe } from '../useSwipe'
-import { blockTimes, isRepeating, occurrenceOn } from './recurrence'
+import {
+  blockTimes,
+  blocksAround,
+  isRepeating,
+  occurrenceOn,
+  remindersAround,
+} from './recurrence'
 import { useBlockDrag, type Movable } from './useBlockDrag'
 import { useDrawBlock } from './useDrawBlock'
 import type { Editing } from './EntryForm'
@@ -17,6 +23,7 @@ import {
   isSameDay,
   minutesIntoDay,
   dayOfWeek,
+  startOfDay,
 } from './dates'
 
 const HOUR_PX = 48
@@ -72,7 +79,7 @@ function placeBlocks(blocks: TimeBlock[], dayStart: number) {
   // Where a time is on the grid, which always shows 24 hours of clock time.
   const minutesAt = (t: number) =>
     t >= dayEnd ? 24 * 60 : minutesIntoDay(new Date(t))
-  const items = blocks
+  const items = blocksAround(blocks, dayStart, dayEnd)
     .flatMap((b) =>
       blockTimes(b, new Date(dayStart), new Date(dayEnd)).map((t) => ({
         b,
@@ -121,8 +128,9 @@ function placeBlocks(blocks: TimeBlock[], dayStart: number) {
 
 /** Reminders on `day`, sorted by time, pushed down so none overlap. */
 function placeReminders(reminders: Reminder[], day: Date) {
+  const from = startOfDay(day)
   let nextFree = 0
-  return reminders
+  return remindersAround(reminders, from.getTime(), addDays(from, 1).getTime())
     .map((r) => ({ r, at: occurrenceOn(r, day) }))
     .filter((x): x is { r: Reminder; at: Date } => x.at !== null)
     .sort((a, b) => a.at.getTime() - b.at.getTime())
