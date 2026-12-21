@@ -28,6 +28,16 @@ export function firingsBetween(
   const lookBack = every * times
 
   const result = []
+  // A one-off goes off once, then its follow-ups. Looking for it on each day
+  // of the range took seconds for a year ahead with years of reminders.
+  if (!isRepeating(reminder)) {
+    const occurrence = new Date(reminder.at).getTime()
+    for (let k = 0; k <= times; k++) {
+      const at = occurrence + k * every
+      if (at > from && at <= to) result.push({ at, occurrence, followUp: k })
+    }
+    return result
+  }
   for (
     let day = startOfDay(new Date(from - lookBack));
     day.getTime() <= to;

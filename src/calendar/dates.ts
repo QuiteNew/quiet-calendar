@@ -86,12 +86,22 @@ export function toLocalInputValue(date: Date): string {
   )
 }
 
+/*
+ * One formatter for every time shown: making one per call took a tenth of a
+ * millisecond, which came to seconds when working out a month of alerts. It
+ * formats the local hour and minute as if in UTC, so a time zone changed
+ * while the app is open still shows local times.
+ */
+const timeFormat = new Intl.DateTimeFormat(undefined, {
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: 'UTC',
+})
+
 /** "9:30" or "9:30 AM", whichever the device uses. */
 export function formatTime(date: Date): string {
-  return date.toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+  const clock = Date.UTC(2000, 0, 1, date.getHours(), date.getMinutes())
+  return Number.isNaN(clock) ? '' : timeFormat.format(clock)
 }
 
 /** An hour on its own, for the side of the grid: "9" or "9 AM". */

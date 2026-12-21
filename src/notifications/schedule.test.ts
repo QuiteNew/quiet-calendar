@@ -125,3 +125,42 @@ test('a goal reminds the day before its deadline and on the day itself', () => {
     ],
   )
 })
+
+test('follow-ups of a one-off that went off before the range still come', () => {
+  // 23:50, then every 30 minutes twice: 0:20 and 0:50 the next day.
+  const late = {
+    id: 'late',
+    title: 'Take the bins out',
+    at: new Date(2026, 11, 20, 23, 50).toISOString(),
+    followUp: { everyMinutes: 30, times: 2 },
+  }
+  const from = new Date(2026, 11, 21).getTime()
+  const alerts = alertsBetween([late], [], from, from + 60 * 60_000)
+  assert.deepEqual(
+    alerts.map((a) => [new Date(a.at).getHours(), new Date(a.at).getMinutes()]),
+    [
+      [0, 20],
+      [0, 50],
+    ],
+  )
+  assert.deepEqual(
+    alerts.map((a) => a.title),
+    ['Take the bins out (again)', 'Take the bins out (again)'],
+  )
+})
+
+test('a year of alerts is quick to work out with years of reminders', () => {
+  const start = new Date(2026, 11, 21, 9).getTime()
+  // Twenty years of one-off reminders with follow-ups, most of them past.
+  const reminders = Array.from({ length: 3000 }, (_, i) => ({
+    id: `r${i}`,
+    title: `R${i}`,
+    at: new Date(start - (i - 99.5) * 2.4 * 24 * 3_600_000).toISOString(),
+    followUp: { everyMinutes: 10, times: 2 },
+  }))
+  const begun = performance.now()
+  const alerts = alertsBetween(reminders, [], start, start + 365 * 864e5)
+  // Looking for each one on every day of the year took seconds.
+  assert.ok(performance.now() - begun < 150)
+  assert.equal(alerts.length, 100 * 3)
+})

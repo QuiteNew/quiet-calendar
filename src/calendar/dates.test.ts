@@ -4,6 +4,7 @@ import {
   addDays,
   dayOfWeek,
   dayKey,
+  formatTime,
   fromDayKey,
   inWeekOrder,
   startOfDay,
@@ -53,4 +54,16 @@ test('stepping day by day from a start of day stays on starts of days', () => {
   const tea = new Date(2026, 2, 7, 16, 30)
   assert.equal(addDays(tea, 2).getHours(), 16)
   assert.equal(addDays(tea, 2).getDate(), 9)
+})
+
+test('times read as the device writes them, on days the clocks change too', () => {
+  const own = (d: Date) =>
+    d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  for (const day of [new Date(2026, 2, 29), new Date(2026, 9, 25)]) {
+    for (let minute = 0; minute < 24 * 60; minute++) {
+      const at = new Date(day.getTime() + minute * 60_000)
+      assert.equal(formatTime(at), own(at), at.toISOString())
+    }
+  }
+  assert.equal(formatTime(new Date(NaN)), '')
 })
