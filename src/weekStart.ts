@@ -4,7 +4,7 @@ import { readLocally, saveLocally } from './localSave'
 
 export type WeekStart = 'monday' | 'sunday'
 
-const WEEK_START_KEY = 'quiet-calendar:week-start'
+export const WEEK_START_KEY = 'quiet-calendar:week-start'
 
 /**
  * The day weeks start on: the one picked in Settings, or else the one the

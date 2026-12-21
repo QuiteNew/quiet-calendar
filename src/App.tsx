@@ -20,6 +20,7 @@ import { ChecklistForm } from './checklists/ChecklistForm'
 import { ChecklistsView, type ChecklistMode } from './checklists/ChecklistsView'
 import { DueBanner } from './notifications/DueBanner'
 import { SaveWarning } from './SaveWarning'
+import { onSettingsFromElsewhere } from './settingsElsewhere'
 import { useNativeNotifications } from './notifications/useNativeNotifications'
 import { usePushSubscription } from './notifications/usePushSubscription'
 import { useReminderNotifications } from './notifications/useReminderNotifications'
@@ -47,6 +48,17 @@ const firstOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1)
 function App() {
   const [view, setView] = useState<View>('today')
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
+  /** Goes up when another tab changes the settings, so the pickers follow. */
+  const [settingsFromElsewhere, setSettingsFromElsewhere] = useState(0)
+  useEffect(
+    () =>
+      onSettingsFromElsewhere(() => {
+        setSettingsFromElsewhere((n) => n + 1)
+        // The first day of the week may be another one now.
+        setWeekStart((w) => startOfWeek(addDays(w, 3)))
+      }),
+    [],
+  )
   const [todayPresses, setTodayPresses] = useState(0)
   // Counts presses of /, so the List view focuses its search on each one.
   const [searchPresses, setSearchPresses] = useState(0)
@@ -368,6 +380,7 @@ function App() {
 
         {view === 'settings' ? (
           <Settings
+            key={settingsFromElsewhere}
             notifications={{
               onGranted: () => {
                 nativeNotifications.rescheduleNow()

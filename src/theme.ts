@@ -12,7 +12,7 @@ export const THEMES = [
 export type ThemeId = (typeof THEMES)[number]['id']
 
 /** index.html reads the same key before the page is drawn. */
-const THEME_KEY = 'quiet-calendar:theme'
+export const THEME_KEY = 'quiet-calendar:theme'
 
 const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)')
 

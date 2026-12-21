@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { formatTime } from '../calendar/dates'
 import type { CalendarData } from '../calendar/types'
 import {
+  SETTINGS_KEY,
   SyncError,
   loadSyncSettings,
   postSync,
@@ -53,6 +54,26 @@ export function useSync(
     saveSyncSettings(next)
     latest.current.settings = next
     setSettings(next)
+  }, [])
+
+  // Sync turned off, or connected elsewhere, in another tab or window of the
+  // app: this one follows, or it would save its own settings back at the end
+  // of its next sync and turn sync on again. How far another tab has synced
+  // goes with the calendar it had, so that part stays this tab's own.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== SETTINGS_KEY) return
+      const theirs = loadSyncSettings()
+      const mine = latest.current.settings
+      if (theirs.token === mine.token && theirs.serverUrl === mine.serverUrl) {
+        return
+      }
+      latest.current.settings = theirs
+      setSettings(theirs)
+      setStatus(theirs.token ? { state: 'syncing' } : { state: 'off' })
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
   }, [])
 
   const syncNow = useCallback(async () => {

@@ -3,7 +3,7 @@ import { readLocally, saveLocally } from '../localSave'
 import { keepNativeCopy } from '../nativeCopy'
 import { parseSyncReply, type Change } from './merge'
 
-const SETTINGS_KEY = 'quiet-calendar:sync'
+export const SETTINGS_KEY = 'quiet-calendar:sync'
 
 export interface SyncSettings {
   /** The secret the server was started with. Empty means sync is off. */

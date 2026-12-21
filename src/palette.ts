@@ -12,7 +12,7 @@ export const PALETTES = [
 
 export type PaletteId = (typeof PALETTES)[number]['id']
 
-const PALETTE_KEY = 'quiet-calendar:palette'
+export const PALETTE_KEY = 'quiet-calendar:palette'
 
 /** The palette picked in Settings, or green if none was picked yet. */
 export function savedPalette(): PaletteId {
