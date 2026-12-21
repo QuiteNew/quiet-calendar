@@ -316,18 +316,21 @@ export function ChecklistsView({
   const swipe = useSwipe(onStep)
   const slide = useSlideDirection(fromDayKey(rest.day).getTime())
   const [error, setError] = useState('')
-  const sheets = checklistSheets(
-    checklists,
-    rest.checks,
-    rest.blocks,
-    rest.today,
-  )
+  // The workbook is made only when asked for: with years of ticks, making
+  // it on every change held up each tick by half a second.
+  const exportable = checklists.some((list) => list.items.length > 0)
 
   const missed = missedCount(checklists, rest.checks, rest.blocks, rest.today)
 
   async function exportXlsx() {
     setError('')
     try {
+      const sheets = checklistSheets(
+        checklists,
+        rest.checks,
+        rest.blocks,
+        rest.today,
+      )
       await saveFile(
         makeXlsx(sheets),
         checklistFileName(rest.today),
@@ -415,7 +418,7 @@ export function ChecklistsView({
           />
         </>
       )}
-      {sheets.length > 0 && (
+      {exportable && (
         <div className="checklists-export">
           <button onClick={exportXlsx}>Export to Excel</button>
           <p>
