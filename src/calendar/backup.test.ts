@@ -5,9 +5,12 @@ import {
   importBackup,
   makeBackup,
   parseBackup,
+  replaceFromBackup,
   type Backup,
   type Part,
 } from './backup.ts'
+import { openStore } from '../../server/store.ts'
+import { outgoingChanges } from '../sync/merge.ts'
 import type { CalendarData } from './types.ts'
 
 const tea = {
@@ -253,4 +256,106 @@ test('a backup from before parts reads as the whole calendar', () => {
   const result = importBackup(data(), backup, 99)
   assert.equal(result.added, 2)
   assert.equal(result.addedLists, 1)
+})
+
+test('replacing a part makes it what the file holds and leaves the rest', () => {
+  const walk = { ...tea, id: 'walk', title: 'Walk' }
+  const fromFile = { ...tea, title: 'Green tea', updatedAt: 5 }
+  const backup = parseBackup(
+    makeBackup(data({ reminders: [fromFile] }), ['reminders']),
+  ) as Backup
+  const result = replaceFromBackup(
+    data({
+      reminders: [tea, walk],
+      blocks: [gym],
+      deleted: [{ id: 'old', kind: 'block', updatedAt: 3 }],
+    }),
+    backup,
+    ['reminders', 'blocks'],
+    99,
+  )
+  assert.deepEqual(result.data.reminders, [{ ...fromFile, updatedAt: 99 }])
+  // Blocks weren't in the file, so they stay even though they were chosen.
+  assert.deepEqual(result.data.blocks, [gym])
+  assert.deepEqual(result.data.deleted, [
+    { id: 'old', kind: 'block', updatedAt: 3 },
+    { id: 'walk', kind: 'reminder', updatedAt: 99 },
+  ])
+  assert.deepEqual(result.data.unsynced.sort(), ['tea', 'walk'])
+  assert.equal(result.removed, 1)
+  assert.equal(result.brought, 1)
+})
+
+test('replacing checklists takes their ticks and days off with them', () => {
+  const other = { ...list, id: 'gym-list', title: 'Gym' }
+  const otherTicks = {
+    ...ticks,
+    id: 'gym-list@2026-12-18',
+    checklist: 'gym-list',
+  }
+  const backup = parseBackup(
+    makeBackup(data({ checklists: [list], checks: [] }), ['habits']),
+  ) as Backup
+  const result = replaceFromBackup(
+    data({ checklists: [list, other], checks: [ticks, otherTicks] }),
+    backup,
+    ['habits'],
+    99,
+  )
+  assert.deepEqual(
+    result.data.checklists.map((x) => x.id),
+    ['every-day'],
+  )
+  assert.deepEqual(result.data.checks, [])
+  assert.deepEqual(result.data.deleted.map((x) => `${x.kind}:${x.id}`).sort(), [
+    'checklist:gym-list',
+    'checks:every-day@2026-12-18',
+    'checks:gym-list@2026-12-18',
+  ])
+  assert.equal(result.removed, 1)
+})
+
+test('an entry deleted here and in the file comes back when replacing', () => {
+  const backup = parseBackup(
+    makeBackup(data({ reminders: [tea] }), ['reminders']),
+  ) as Backup
+  const result = replaceFromBackup(
+    data({ deleted: [{ id: 'tea', kind: 'reminder', updatedAt: 50 }] }),
+    backup,
+    ['reminders'],
+    99,
+  )
+  assert.deepEqual(result.data.deleted, [])
+  assert.deepEqual(result.data.reminders, [{ ...tea, updatedAt: 99 }])
+})
+
+test('after a replace and a sync, the server holds what the file held', () => {
+  const store = openStore(':memory:')
+  const walk = { ...tea, id: 'walk', title: 'Walk', updatedAt: 40 }
+  // Another device synced its versions earlier, some newer than the file's.
+  store.apply(
+    [tea, walk].map((r) => ({
+      id: r.id,
+      kind: 'reminder' as const,
+      data: { ...r, updatedAt: 40 },
+      updatedAt: 40,
+      deleted: false,
+    })),
+  )
+  const backup = parseBackup(
+    makeBackup(data({ reminders: [{ ...tea, title: 'Old tea' }] }), [
+      'reminders',
+    ]),
+  ) as Backup
+  const here = replaceFromBackup(
+    data({ reminders: [walk, { ...tea, updatedAt: 40 }] }),
+    backup,
+    ['reminders'],
+    99,
+  ).data
+  store.apply(outgoingChanges(here))
+  assert.deepEqual(
+    store.currentEntries().map((e) => (e.data as { title: string }).title),
+    ['Old tea'],
+  )
 })

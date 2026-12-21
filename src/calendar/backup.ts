@@ -4,6 +4,7 @@ import type {
   DayChecks,
   Reminder,
   TimeBlock,
+  SyncKind,
 } from './types.ts'
 import { isBlock, isChecklist, isChecks, isReminder } from './shape.ts'
 
@@ -217,4 +218,74 @@ export function importBackup(
     addedLists: counts.list.added,
     updatedLists: counts.list.updated,
   }
+}
+
+/**
+ * Makes the chosen `parts` of the calendar exactly what the backup holds:
+ * entries of those parts that aren't in it are deleted, and every entry in
+ * it gets a fresh change time. Both go out with the next sync, so the other
+ * devices end up the same. Parts not chosen stay as they are.
+ */
+export function replaceFromBackup(
+  data: CalendarData,
+  backup: Backup,
+  parts: readonly Part[],
+  now = Date.now(),
+): {
+  data: CalendarData
+  /** Entries and checklists taken out, and brought in from the file. */
+  removed: number
+  brought: number
+} {
+  const take = (part: Part) =>
+    parts.includes(part) && backup.parts.includes(part)
+  let { unsynced, deleted } = data
+  let removed = 0
+  let brought = 0
+
+  function replace<T extends { id: string; updatedAt?: number }>(
+    local: T[],
+    incoming: T[],
+    kind: SyncKind,
+    counted: boolean,
+  ): T[] {
+    const keep = new Set(incoming.map((x) => x.id))
+    const gone = local.filter((x) => !keep.has(x.id))
+    if (counted) {
+      removed += gone.length
+      brought += incoming.length
+    }
+    const goneIds = new Set(gone.map((x) => x.id))
+    deleted = [
+      ...deleted.filter((x) => !keep.has(x.id) && !goneIds.has(x.id)),
+      ...gone.map((x) => ({ id: x.id, kind, updatedAt: now })),
+    ]
+    const changed = [...gone, ...incoming].map((x) => x.id)
+    unsynced = [...new Set([...unsynced, ...changed])]
+    return incoming.map((x) => ({ ...x, updatedAt: now }))
+  }
+
+  const next = { ...data }
+  if (take('reminders')) {
+    next.reminders = replace(
+      data.reminders,
+      backup.reminders!,
+      'reminder',
+      true,
+    )
+  }
+  if (take('blocks')) {
+    next.blocks = replace(data.blocks, backup.blocks!, 'block', true)
+  }
+  if (take('habits')) {
+    next.checklists = replace(
+      data.checklists,
+      backup.checklists!,
+      'checklist',
+      true,
+    )
+    // A day's ticks aren't counted on their own.
+    next.checks = replace(data.checks, backup.checks!, 'checks', false)
+  }
+  return { data: { ...next, unsynced, deleted }, removed, brought }
 }
