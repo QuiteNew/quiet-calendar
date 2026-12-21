@@ -377,8 +377,14 @@ function App() {
               onSyncNow: sync.syncNow,
               phoneServer,
             }}
-            backup={{ data: calendar.data, updateAll: calendar.updateAll }}
-            onWeekStart={() => setWeekStart((w) => startOfWeek(w))}
+            backup={{
+              data: calendar.data,
+              updateAll: calendar.updateAll,
+              onServerUrl: sync.offerServerUrl,
+            }}
+            // From the middle of the week shown, so it stays the same week:
+            // its first day alone can belong to the week before.
+            onWeekStart={() => setWeekStart((w) => startOfWeek(addDays(w, 3)))}
           />
         ) : null}
 

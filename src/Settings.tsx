@@ -9,7 +9,7 @@ import { chooseWeekStart, savedWeekStart, type WeekStart } from './weekStart'
 interface Props {
   notifications: ComponentProps<typeof NotificationToggle>
   sync: ComponentProps<typeof SyncSettings>
-  backup: ComponentProps<typeof BackupSettings>
+  backup: Omit<ComponentProps<typeof BackupSettings>, 'onSettingsApplied'>
   /** Called after the day weeks start on changed, to redraw the calendar. */
   onWeekStart: () => void
 }
@@ -50,6 +50,8 @@ function WeekStartPicker({ onChange }: { onChange: () => void }) {
 /** Everything that isn't the calendar itself, one glass card per topic. */
 export function Settings({ notifications, sync, backup, onWeekStart }: Props) {
   const phone = useMediaQuery(PHONE_QUERY)
+  // Settings brought in from a backup: the pickers start over to show them.
+  const [applied, setApplied] = useState(0)
   return (
     <div className="settings">
       <section className="card" aria-labelledby="settings-notifications">
@@ -68,8 +70,11 @@ export function Settings({ notifications, sync, backup, onWeekStart }: Props) {
           Light or dark follows the system unless you pick one, and the colour
           below is used in both.
         </p>
-        <ThemePicker />
-        <PalettePicker labelledBy="settings-colour" />
+        <ThemePicker key={`theme-${applied}`} />
+        <PalettePicker
+          key={`palette-${applied}`}
+          labelledBy="settings-colour"
+        />
       </section>
 
       <section className="card" aria-labelledby="settings-week">
@@ -77,17 +82,23 @@ export function Settings({ notifications, sync, backup, onWeekStart }: Props) {
         <p className="card-note">
           The day the week, the month and the repeat days start on.
         </p>
-        <WeekStartPicker onChange={onWeekStart} />
+        <WeekStartPicker key={applied} onChange={onWeekStart} />
       </section>
 
       <section className="card" aria-labelledby="settings-sync">
         <h2 id="settings-sync">Sync</h2>
-        <SyncSettings {...sync} />
+        <SyncSettings key={applied} {...sync} />
       </section>
 
       <section className="card" aria-labelledby="settings-backup">
         <h2 id="settings-backup">Backup</h2>
-        <BackupSettings {...backup} />
+        <BackupSettings
+          {...backup}
+          onSettingsApplied={() => {
+            setApplied((n) => n + 1)
+            onWeekStart()
+          }}
+        />
       </section>
 
       {!phone && (

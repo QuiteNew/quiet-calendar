@@ -146,9 +146,24 @@ export function useSync(
     setStatus({ state: 'off' })
   }, [changeSettings])
 
+  /**
+   * Keeps a server address from a backup for the connect form, while sync
+   * is off. A connected sync keeps its own. Returns whether it was kept.
+   */
+  const offerServerUrl = useCallback(
+    (serverUrl: string) => {
+      const current = latest.current.settings
+      if (current.token || current.serverUrl === serverUrl) return false
+      changeSettings({ ...current, serverUrl })
+      return true
+    },
+    [changeSettings],
+  )
+
   return {
     status,
     pending,
+    offerServerUrl,
     serverUrl: settings.serverUrl,
     token: settings.token,
     connect,

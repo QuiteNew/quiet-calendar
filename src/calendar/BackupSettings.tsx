@@ -1,14 +1,18 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { saveFile, wasCancelled } from '../saveFile'
-import { currentSettings } from '../settingsBackup'
+import { Sheet } from '../Sheet'
+import { applySettings, currentSettings } from '../settingsBackup'
 import {
   EXPORT_CHOICES,
   backupFileName,
   importBackup,
   makeBackup,
   parseBackup,
+  type Backup,
   type ExportChoice,
+  type Part,
 } from './backup'
+import { ImportForm } from './ImportForm'
 import { makeIcs } from './ics'
 import type { CalendarData } from './types'
 
@@ -25,18 +29,36 @@ function counted(entryCount: number, listCount: number): string {
     .join(' and ')
 }
 
+/** "colour, light or dark and first day of the week". */
+function listed(items: string[]): string {
+  return items.length < 2
+    ? items.join('')
+    : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
+}
+
 /** Export the calendar to a file and import it back. */
 export function BackupSettings({
   data,
   updateAll,
+  onServerUrl,
+  onSettingsApplied,
 }: {
   data: CalendarData
   updateAll: (change: (d: CalendarData) => CalendarData) => void
+  /** Offers a server address from a backup; true if it was kept. */
+  onServerUrl: (url: string) => boolean
+  /** Called after settings from a backup changed, to show them. */
+  onSettingsApplied: () => void
 }) {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
   const [choice, setChoice] = useState<ExportChoice>('everything')
+  /** A file read and waiting for the parts to bring in to be picked. */
+  const [opened, setOpened] = useState<{
+    backup: Backup
+    fileName: string
+  } | null>(null)
   const chosen = EXPORT_CHOICES.find((x) => x.id === choice)!
 
   async function handleExport(format: 'backup' | 'ics') {
@@ -63,7 +85,7 @@ export function BackupSettings({
     }
   }
 
-  async function handleImport(e: ChangeEvent<HTMLInputElement>) {
+  async function handleFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
@@ -71,17 +93,28 @@ export function BackupSettings({
     setMessage('')
     const backup = parseBackup(await file.text())
     if (typeof backup === 'string') return setError(backup)
-    const result = importBackup(data, backup)
+    setOpened({ backup, fileName: file.name })
+  }
+
+  function handleImport(backup: Backup, parts: Part[]) {
+    setOpened(null)
+    const result = importBackup(data, backup, Date.now(), parts)
     updateAll(() => result.data)
     const added = counted(result.added, result.addedLists)
     const updated = counted(result.updated, result.updatedLists)
     const done = [added && `added ${added}`, updated && `updated ${updated}`]
-      .filter(Boolean)
-      .join(', ')
+    if (parts.includes('settings') && backup.settings) {
+      const changed = applySettings(backup.settings, onServerUrl)
+      if (changed.length > 0) {
+        done.push(`changed the ${listed(changed)}`)
+        onSettingsApplied()
+      }
+    }
+    const said = done.filter(Boolean).join(', ')
     setMessage(
-      done
-        ? `Done: ${done}.`
-        : 'Everything in this backup is already in your calendar.',
+      said
+        ? `Done: ${said}.`
+        : 'Everything picked from this file is already here.',
     )
   }
 
@@ -128,8 +161,22 @@ export function BackupSettings({
         type="file"
         accept=".json,application/json"
         hidden
-        onChange={handleImport}
+        onChange={handleFile}
       />
+      <Sheet
+        open={opened !== null}
+        onClose={() => setOpened(null)}
+        label="Import from file"
+      >
+        {opened && (
+          <ImportForm
+            backup={opened.backup}
+            fileName={opened.fileName}
+            onImport={(parts) => handleImport(opened.backup, parts)}
+            onClose={() => setOpened(null)}
+          />
+        )}
+      </Sheet>
       {message && <p role="status">{message}</p>}
       {error && (
         <p className="form-error" role="alert">
