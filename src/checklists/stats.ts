@@ -5,7 +5,7 @@ import type {
   DayChecks,
   TimeBlock,
 } from '../calendar/types.ts'
-import { isActiveOn, isDone, isRestDay, itemsOn } from './checklist.ts'
+import { doneOn, isActiveOn, isRestDay, itemsOn } from './checklist.ts'
 
 /** How a day went for one item: done, missed, still open today, or not on. */
 export type DayResult = 'done' | 'missed' | 'open' | null
@@ -23,6 +23,49 @@ export interface ItemStats {
   best: number
 }
 
+/** What `day` holds for every item of a list alike. */
+interface ListDay {
+  day: string
+  /** The items on the list that day. */
+  on: ChecklistItem[]
+  /** Ids of the items ticked, or null for a goal, whose steps keep their own. */
+  done: string[] | null
+  rest: boolean
+}
+
+/** What `list` holds on `day`, or null when it doesn't count that day. */
+function listDay(
+  list: Checklist,
+  checks: DayChecks[],
+  blocks: TimeBlock[],
+  day: string,
+  today: string,
+): ListDay | null {
+  if (day > today || !isActiveOn(list, day, blocks)) return null
+  return {
+    day,
+    on: itemsOn(list, day),
+    done: list.kind === 'goal' ? null : doneOn(checks, list.id, day),
+    rest: isRestDay(checks, list.id, day),
+  }
+}
+
+/** How `item` went on a day of its list. */
+function resultIn(
+  listOnDay: ListDay | null,
+  item: ChecklistItem,
+  today: string,
+): DayResult {
+  if (!listOnDay || !listOnDay.on.includes(item)) return null
+  const { day, done } = listOnDay
+  if (done ? done.includes(item.id) : !!item.doneOn && item.doneOn <= day) {
+    return 'done'
+  }
+  // On a day off, what wasn't done doesn't count either way.
+  if (listOnDay.rest) return null
+  return day === today ? 'open' : 'missed'
+}
+
 /** How `item` went on `day`. */
 export function resultOn(
   list: Checklist,
@@ -32,12 +75,7 @@ export function resultOn(
   day: string,
   today: string,
 ): DayResult {
-  if (day > today || !isActiveOn(list, day, blocks)) return null
-  if (!itemsOn(list, day).includes(item)) return null
-  if (isDone(list, checks, item, day)) return 'done'
-  // On a day off, what wasn't done doesn't count either way.
-  if (isRestDay(checks, list.id, day)) return null
-  return day === today ? 'open' : 'missed'
+  return resultIn(listDay(list, checks, blocks, day, today), item, today)
 }
 
 /** Statistics for each item a list has had in the last `span` days. */
@@ -52,35 +90,43 @@ export function listStats(
   const recent = Array.from({ length: span }, (_, i) =>
     dayKey(addDays(end, i - span + 1)),
   )
-  return list.items
-    .filter((item) => !item.until || item.until > recent[0])
-    .map((item) => {
-      const result = (day: string) =>
-        resultOn(list, checks, blocks, item, day, today)
-      const days = recent.map((day) => ({ day, result: result(day) }))
+  const items = list.items.filter(
+    (item) => !item.until || item.until > recent[0],
+  )
+  if (items.length === 0) return []
 
-      // Walk every day it was on the list, oldest first, for the runs.
-      let run = 0
-      let best = 0
-      for (let d = fromDayKey(item.since); d <= end; d = addDays(d, 1)) {
-        const r = result(dayKey(d))
-        if (r === 'done') best = Math.max(best, ++run)
-        else if (r === 'missed') run = 0
-      }
-      // A today still open leaves the run as it was yesterday.
-      const streak = run
-
-      return {
-        item,
-        days,
-        done: days.filter((x) => x.result === 'done').length,
-        counted: days.filter(
-          (x) => x.result === 'done' || x.result === 'missed',
-        ).length,
-        streak,
-        best,
-      }
+  // Walk every day since the first item came, oldest first, for the runs.
+  // Each day is looked up once for all items: once per item, twenty years
+  // of a list of six took a tenth of a second.
+  const runs = items.map(() => ({ run: 0, best: 0 }))
+  const first = items.reduce((a, x) => (x.since < a ? x.since : a), today)
+  for (let d = fromDayKey(first); d <= end; d = addDays(d, 1)) {
+    const listOnDay = listDay(list, checks, blocks, dayKey(d), today)
+    if (!listOnDay) continue
+    items.forEach((item, i) => {
+      const r = resultIn(listOnDay, item, today)
+      if (r === 'done') runs[i].best = Math.max(runs[i].best, ++runs[i].run)
+      else if (r === 'missed') runs[i].run = 0
     })
+  }
+
+  const lately = recent.map((day) => listDay(list, checks, blocks, day, today))
+  return items.map((item, i) => {
+    const days = recent.map((day, j) => ({
+      day,
+      result: resultIn(lately[j], item, today),
+    }))
+    return {
+      item,
+      days,
+      done: days.filter((x) => x.result === 'done').length,
+      counted: days.filter((x) => x.result === 'done' || x.result === 'missed')
+        .length,
+      // A today still open leaves the run as it was yesterday.
+      streak: runs[i].run,
+      best: runs[i].best,
+    }
+  })
 }
 
 /** Items left unticked on one day, list by list. */

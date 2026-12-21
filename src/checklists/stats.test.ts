@@ -185,3 +185,35 @@ test('statistics over years of ticks take moments, not seconds', () => {
   assert.equal(stats[0][0].best, 5 * 365)
   assert.equal(stats[0][1].done, 0)
 })
+
+test('runs over twenty years come out right for every item of a list', () => {
+  const since = new Date(2026, 11, 20 - 20 * 365).toLocaleDateString('sv')
+  const list = {
+    id: 'every-day',
+    title: 'Every day',
+    kind: 'forever' as const,
+    items: Array.from({ length: 6 }, (_, j) => ({
+      id: `i${j}`,
+      title: `I${j}`,
+      since,
+    })),
+  }
+  const checks = Array.from({ length: 20 * 365 }, (_, d) => {
+    const day = new Date(2026, 11, 20 - d).toLocaleDateString('sv')
+    const done = d % 10 === 3 ? ['i0'] : ['i0', 'i1']
+    return { id: `every-day@${day}`, checklist: 'every-day', day, done }
+  })
+  // All six walked through the days together, each keeping its own runs.
+  const stats = listStats(list, checks, [], '2026-12-20', 90)
+  assert.deepEqual(
+    stats.map((x) => [x.best, x.streak]),
+    [
+      [20 * 365, 20 * 365],
+      [9, 3],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+  )
+})
