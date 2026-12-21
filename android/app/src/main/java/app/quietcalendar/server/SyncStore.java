@@ -6,7 +6,6 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import java.util.List;
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -100,11 +99,13 @@ public class SyncStore extends SQLiteOpenHelper {
         }
     }
 
-    /** Everything changed after `after`, and the latest number to ask from next time. */
+    /**
+     * What changed after `after`, oldest first, and the number to ask from
+     * next time. A large answer comes in parts; see ReplyPage.
+     */
     public synchronized JSONObject changesSince(long after) throws JSONException {
         SQLiteDatabase db = getReadableDatabase();
-        JSONArray changes = new JSONArray();
-        long last = -1;
+        ReplyPage page = new ReplyPage();
         try (Cursor c =
                 db.rawQuery(
                         "SELECT id, kind, data, updated_at, deleted, seq FROM entries"
@@ -112,17 +113,12 @@ public class SyncStore extends SQLiteOpenHelper {
                         new String[] {Long.toString(after)})) {
             while (c.moveToNext()) {
                 boolean deleted = c.getInt(4) == 1;
-                changes.put(
-                        new JSONObject()
-                                .put("id", c.getString(0))
-                                .put("kind", c.getString(1))
-                                .put("data", deleted ? JSONObject.NULL : new JSONObject(c.getString(2)))
-                                .put("updatedAt", c.getLong(3))
-                                .put("deleted", deleted));
-                last = c.getLong(5);
+                String data = deleted ? null : c.getString(2);
+                if (!page.add(c.getString(0), c.getString(1), data, c.getLong(3), c.getLong(5))) {
+                    break;
+                }
             }
         }
-        long seq = last >= 0 ? last : Math.max(after, currentSeq(db));
-        return new JSONObject().put("seq", seq).put("changes", changes);
+        return page.toJson(Math.max(after, currentSeq(db)));
     }
 }

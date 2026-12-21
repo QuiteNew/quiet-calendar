@@ -17,8 +17,11 @@ export interface Change {
 export interface Store {
   /** Saves changes. A change older than what is already stored is ignored. */
   apply(changes: Change[]): void
-  /** Everything changed after `seq`, and the latest `seq` to ask from next time. */
-  changesSince(seq: number): { seq: number; changes: Change[] }
+  /**
+   * What changed after `seq`, oldest first, and the `seq` to ask from next
+   * time. A large answer comes in parts: `more` says another part is waiting.
+   */
+  changesSince(seq: number): { seq: number; changes: Change[]; more: boolean }
   /** Every entry that isn't deleted, as the devices sent it. */
   currentEntries(): { kind: EntryKind; data: unknown }[]
   /** A stored server setting, such as the push keys. */
@@ -40,6 +43,13 @@ interface Row {
   deleted: number
   seq: number
 }
+
+/**
+ * About how much entry text one answer carries. Sent at once, ten years of
+ * entries took a new device longer to download on a slow connection than it
+ * waits for an answer, so it tried again forever and never got any.
+ */
+export const PAGE_CHARS = 512 * 1024
 
 /**
  * Opens (or creates) the SQLite database at `path`. Every saved change gets a
@@ -138,17 +148,28 @@ export function openStore(path: string): Store {
     },
 
     changesSince(after) {
-      const rows = since.all(after) as unknown as Row[]
-      return {
-        seq: rows.at(-1)?.seq ?? Math.max(after, currentSeq()),
-        changes: rows.map((r) => ({
+      const changes: Change[] = []
+      let chars = 0
+      let seq = Math.max(after, currentSeq())
+      let more = false
+      for (const row of since.iterate(after)) {
+        const r = row as unknown as Row
+        const size = (r.data?.length ?? 0) + r.id.length + 64
+        if (changes.length > 0 && chars + size > PAGE_CHARS) {
+          more = true
+          break
+        }
+        changes.push({
           id: r.id,
           kind: r.kind,
           data: r.data === null ? null : JSON.parse(r.data),
           updatedAt: r.updated_at,
           deleted: r.deleted === 1,
-        })),
+        })
+        chars += size
+        seq = r.seq
       }
+      return { seq, changes, more }
     },
 
     currentEntries() {

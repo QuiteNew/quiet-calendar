@@ -97,13 +97,14 @@ const encoder = new TextEncoder()
 const sizeOf = (c: Change) => encoder.encode(JSON.stringify(c)).length
 
 /**
- * The changes to send next, in order, as many as one request carries. A
- * change too large to send at all stays unsynced and is returned in
- * `tooLarge`, so the rest still go.
+ * The changes to send next, in order, as many as one request carries, and
+ * whether more are left after them. A change too large to send at all stays
+ * unsynced and is returned in `tooLarge`, so the rest still go.
  */
 export function nextBatch(changes: Change[]): {
   batch: Change[]
   tooLarge: Change[]
+  more: boolean
 } {
   const batch: Change[] = []
   const tooLarge: Change[] = []
@@ -117,11 +118,11 @@ export function nextBatch(changes: Change[]): {
     const full =
       batch.length === BATCH_COUNT ||
       (batch.length > 0 && bytes + size > BATCH_BYTES)
-    if (full) break
+    if (full) return { batch, tooLarge, more: true }
     batch.push(change)
     bytes += size + 1
   }
-  return { batch, tooLarge }
+  return { batch, tooLarge, more: false }
 }
 
 /**
@@ -186,6 +187,15 @@ export function applyIncoming(
   }
 }
 
+/** What the sync server sends back: part of what changed, when there's a lot. */
+export interface SyncReply {
+  /** The number to ask from next time. */
+  seq: number
+  changes: Change[]
+  /** True when another part is waiting. Servers before parts never say so. */
+  more: boolean
+}
+
 /**
  * Checks what the sync server sent back. Returns the reply, or null if it
  * isn't one: an address that isn't a Quiet Calendar server can still answer
@@ -193,11 +203,9 @@ export function applyIncoming(
  * left alone later; whether an entry itself is sound is checked as it's
  * applied.
  */
-export function parseSyncReply(
-  body: unknown,
-): { seq: number; changes: Change[] } | null {
+export function parseSyncReply(body: unknown): SyncReply | null {
   if (typeof body !== 'object' || body === null) return null
-  const { seq, changes } = body as Record<string, unknown>
+  const { seq, changes, more } = body as Record<string, unknown>
   if (!Number.isInteger(seq) || (seq as number) < 0) return null
   if (!Array.isArray(changes)) return null
   const sound = changes.every((c) => {
@@ -212,7 +220,12 @@ export function parseSyncReply(
       (deleted || (typeof data === 'object' && data !== null))
     )
   })
-  return sound ? { seq: seq as number, changes: changes as Change[] } : null
+  if (!sound) return null
+  return {
+    seq: seq as number,
+    changes: changes as Change[],
+    more: more === true,
+  }
 }
 
 /** Marks every entry as unsynced, so connecting a device uploads all of it. */

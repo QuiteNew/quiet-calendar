@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { readLocally, saveLocally } from '../localSave'
 import { keepNativeCopy } from '../nativeCopy'
-import { parseSyncReply, type Change } from './merge'
+import { parseSyncReply, type Change, type SyncReply } from './merge'
 
 export const SETTINGS_KEY = 'quiet-calendar:sync'
 
@@ -84,13 +84,16 @@ function inTime<T>(work: Promise<T>): Promise<T> {
   return Promise.race([work, late]).finally(() => clearTimeout(timer))
 }
 
-/** Sends local changes and returns everything changed on the server since `since`. */
+/**
+ * Sends local changes and returns what changed on the server since `since`,
+ * or the first part of it when that's a lot.
+ */
 export function postSync(
   serverUrl: string,
   token: string,
   since: number,
   changes: Change[],
-): Promise<{ seq: number; changes: Change[] }> {
+): Promise<SyncReply> {
   return inTime(request(serverUrl, token, since, changes))
 }
 
@@ -99,7 +102,7 @@ async function request(
   token: string,
   since: number,
   changes: Change[],
-): Promise<{ seq: number; changes: Change[] }> {
+): Promise<SyncReply> {
   let res: Response
   try {
     res = await fetch(`${serverUrl}/api/sync`, {

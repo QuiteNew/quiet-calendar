@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { openStore, type Change } from './store.ts'
+import { PAGE_CHARS, openStore, type Change, type Store } from './store.ts'
 
 const reminder = (id: string, title: string, updatedAt: number): Change => ({
   id,
@@ -109,4 +109,75 @@ test('push subscriptions are kept once per endpoint and can be removed', () => {
   assert.deepEqual(store.subscriptions(), [{ ...sub, p256dh: 'k2' }])
   store.removeSubscription(sub.endpoint)
   assert.deepEqual(store.subscriptions(), [])
+})
+
+/** Asks for parts until there are no more, as a new device does. */
+function fetchAll(store: Store, from = 0) {
+  const parts: Change[][] = []
+  let seq = from
+  for (;;) {
+    const reply = store.changesSince(seq)
+    assert.ok(reply.seq >= seq)
+    parts.push(reply.changes)
+    seq = reply.seq
+    if (!reply.more) return { parts, seq }
+  }
+}
+
+test('a large answer comes in parts that together hold everything', () => {
+  const store = openStore(':memory:')
+  const many = Array.from({ length: 3000 }, (_, i) =>
+    reminder(`r${i}`, 'Long title. '.repeat(80), 1),
+  )
+  store.apply(many)
+  const { parts, seq } = fetchAll(store)
+  assert.ok(parts.length > 3, `${parts.length} parts`)
+  for (const part of parts) {
+    assert.ok(JSON.stringify(part).length < PAGE_CHARS * 1.1)
+  }
+  assert.deepEqual(
+    parts.flat().map((c) => c.id),
+    many.map((c) => c.id),
+  )
+  assert.equal(seq, 3000)
+  assert.deepEqual(store.changesSince(seq), { seq, changes: [], more: false })
+})
+
+test('edits made between parts still arrive, in their latest version', () => {
+  const store = openStore(':memory:')
+  store.apply(
+    Array.from({ length: 2000 }, (_, i) =>
+      reminder(`r${i}`, 'Long title. '.repeat(80), 1),
+    ),
+  )
+  const first = store.changesSince(0)
+  assert.ok(first.more)
+  // One entry already sent and one still waiting change, one is added.
+  store.apply([
+    reminder('r0', 'Changed after it was sent', 2),
+    reminder('r1999', 'Changed before it was sent', 2),
+    reminder('new', 'Added meanwhile', 2),
+  ])
+  const rest = fetchAll(store, first.seq).parts.flat()
+  const got = new Map(
+    [...first.changes, ...rest].map((c) => [c.id, c.data as { title: string }]),
+  )
+  assert.equal(got.size, 2001)
+  assert.equal(got.get('r0')?.title, 'Changed after it was sent')
+  assert.equal(got.get('r1999')?.title, 'Changed before it was sent')
+  assert.equal(got.get('new')?.title, 'Added meanwhile')
+})
+
+test('an entry larger than a part comes on its own', () => {
+  const store = openStore(':memory:')
+  store.apply([
+    reminder('a', 'small', 1),
+    reminder('big', 'x'.repeat(PAGE_CHARS * 2), 1),
+    reminder('b', 'small', 1),
+  ])
+  const { parts } = fetchAll(store)
+  assert.deepEqual(
+    parts.map((p) => p.map((c) => c.id)),
+    [['a'], ['big'], ['b']],
+  )
 })

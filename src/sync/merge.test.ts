@@ -127,7 +127,15 @@ test('a reply from the sync server is checked before it is used', () => {
   assert.deepEqual(parseSyncReply({ seq: 4, changes: [change, gone, later] }), {
     seq: 4,
     changes: [change, gone, later],
+    more: false,
   })
+  // Another part waiting; anything but true means none, as from an older
+  // server that sends everything at once.
+  assert.equal(parseSyncReply({ seq: 4, changes: [], more: true })?.more, true)
+  assert.equal(
+    parseSyncReply({ seq: 4, changes: [], more: 'yes' })?.more,
+    false,
+  )
   const broken: unknown[] = [
     null,
     'text',
@@ -232,6 +240,10 @@ test('many small changes go 500 at a time', () => {
   const changes = Array.from({ length: 1700 }, (_, i) => noted(i, ''))
   assert.equal(nextBatch(changes).batch.length, 500)
   assert.equal(sendAll(changes).sent.length, 1700)
+  // Says when more are left, so the next batch can follow right away.
+  assert.equal(nextBatch(changes).more, true)
+  assert.equal(nextBatch(changes.slice(0, 500)).more, false)
+  assert.equal(nextBatch([]).more, false)
 })
 
 test('a change too large to send stays behind, and the rest still go', () => {
@@ -246,4 +258,6 @@ test('a change too large to send stays behind, and the rest still go', () => {
     nextBatch([small[0], big]).batch.map((c) => c.id),
     ['r3'],
   )
+  // One left behind for good isn't more to send, or syncs would never stop.
+  assert.equal(nextBatch([huge, small[0]]).more, false)
 })

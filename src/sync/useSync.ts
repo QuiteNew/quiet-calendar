@@ -90,7 +90,11 @@ export function useSync(
     busy.current = true
     setStatus({ state: 'syncing' })
     try {
-      const { batch: sent, tooLarge } = nextBatch(outgoingChanges(data))
+      const {
+        batch: sent,
+        tooLarge,
+        more: moreToSend,
+      } = nextBatch(outgoingChanges(data))
       const reply = await postSync(
         settings.serverUrl,
         settings.token,
@@ -106,11 +110,19 @@ export function useSync(
         seq: reply.seq,
         lastSyncedAt: at,
       })
-      setStatus(
-        tooLarge.length > 0
-          ? { state: 'error', message: tooLargeMessage(tooLarge[0]) }
-          : { state: 'ok', at },
-      )
+      // A large calendar goes and comes in parts, one after another. A server
+      // that says there's more has to have moved on, or this would ask it for
+      // the same part again and again.
+      const moreToFetch = reply.more && reply.seq > settings.seq
+      if (moreToSend || moreToFetch) {
+        again.current = true
+      } else {
+        setStatus(
+          tooLarge.length > 0
+            ? { state: 'error', message: tooLargeMessage(tooLarge[0]) }
+            : { state: 'ok', at },
+        )
+      }
     } catch (error) {
       setStatus({
         state: 'error',
