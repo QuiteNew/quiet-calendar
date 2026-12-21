@@ -423,3 +423,31 @@ test('an entry whose id is taken here by another kind is skipped', () => {
     ['tea'],
   )
 })
+
+test('a backup of years of entries imports in moments', () => {
+  const days = 10 * 365
+  const dayOf = (d: number) =>
+    new Date(2026, 11, 20 - d).toLocaleDateString('sv')
+  const big = data({
+    reminders: Array.from({ length: 1500 }, (_, i) => ({
+      ...tea,
+      id: `r${i}`,
+    })),
+    blocks: Array.from({ length: 3000 }, (_, i) => ({ ...gym, id: `b${i}` })),
+    checklists: [list],
+    checks: Array.from({ length: days }, (_, d) => ({
+      ...ticks,
+      id: `every-day@${dayOf(d)}`,
+      day: dayOf(d),
+    })),
+  })
+  const backup = parseBackup(makeBackup(big)) as Backup
+  const started = performance.now()
+  const result = importBackup(data(), backup, 99)
+  // Searching for each entry among the others took about 170 ms here, and
+  // grew with the square of the entries: almost three seconds for ten years
+  // of everything. Looked up by id it takes a few.
+  assert.ok(performance.now() - started < 100)
+  assert.equal(result.added, 4500)
+  assert.equal(result.data.checks.length, days)
+})

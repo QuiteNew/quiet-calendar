@@ -247,7 +247,7 @@ export function importBackup(
   /** Entries skipped because their id is used here by another kind. */
   skipped: number
 } {
-  let { reminders, blocks, checklists, checks, unsynced, deleted } = data
+  let { reminders, blocks, checklists, checks } = data
   const counts = {
     entry: { added: 0, updated: 0 },
     list: { added: 0, updated: 0 },
@@ -257,47 +257,64 @@ export function importBackup(
 
   const owner = owners(data)
   let skipped = 0
+  // Looked up by id rather than searched, as a backup of a few years holds
+  // thousands of entries: searching for each took seconds.
+  const unsynced = new Set(data.unsynced)
+  const undeleted = new Set<string>()
 
   function bring<T extends { id: string; updatedAt?: number }>(
     list: T[],
-    entry: T,
+    incoming: T[],
     kind: keyof typeof counts,
     name: List,
   ): T[] {
-    if ((owner.get(entry.id) ?? name) !== name) {
-      skipped++
-      return list
+    const result = [...list]
+    const at = new Map(list.map((x, i) => [x.id, i]))
+    for (const entry of incoming) {
+      if ((owner.get(entry.id) ?? name) !== name) {
+        skipped++
+        continue
+      }
+      const i = at.get(entry.id)
+      const local = i === undefined ? undefined : result[i]
+      if (local && (local.updatedAt ?? 0) >= (entry.updatedAt ?? 0)) continue
+      unsynced.add(entry.id)
+      undeleted.add(entry.id)
+      if (i !== undefined) {
+        counts[kind].updated++
+        result[i] = entry
+      } else {
+        counts[kind].added++
+        at.set(entry.id, result.length)
+        result.push({ ...entry, updatedAt: now })
+      }
     }
-    const local = list.find((x) => x.id === entry.id)
-    if (local && (local.updatedAt ?? 0) >= (entry.updatedAt ?? 0)) return list
-    if (!unsynced.includes(entry.id)) unsynced = [...unsynced, entry.id]
-    deleted = deleted.filter((x) => x.id !== entry.id)
-    if (local) {
-      counts[kind].updated++
-      return list.map((x) => (x.id === entry.id ? entry : x))
-    }
-    counts[kind].added++
-    return [...list, { ...entry, updatedAt: now }]
+    return result
   }
 
   const take = (part: Part) =>
     parts.includes(part) && backup.parts.includes(part)
   if (take('reminders')) {
-    for (const r of backup.reminders!) {
-      reminders = bring(reminders, r, 'entry', 'reminders')
-    }
+    reminders = bring(reminders, backup.reminders!, 'entry', 'reminders')
   }
   if (take('blocks')) {
-    for (const b of backup.blocks!) blocks = bring(blocks, b, 'entry', 'blocks')
+    blocks = bring(blocks, backup.blocks!, 'entry', 'blocks')
   }
   if (take('habits')) {
-    for (const c of backup.checklists!) {
-      checklists = bring(checklists, c, 'list', 'checklists')
-    }
-    for (const c of backup.checks!) checks = bring(checks, c, 'ticks', 'checks')
+    checklists = bring(checklists, backup.checklists!, 'list', 'checklists')
+    checks = bring(checks, backup.checks!, 'ticks', 'checks')
   }
+  const deleted = data.deleted.filter((x) => !undeleted.has(x.id))
   return {
-    data: { ...data, reminders, blocks, checklists, checks, unsynced, deleted },
+    data: {
+      ...data,
+      reminders,
+      blocks,
+      checklists,
+      checks,
+      unsynced: [...unsynced],
+      deleted,
+    },
     added: counts.entry.added,
     updated: counts.entry.updated,
     addedLists: counts.list.added,
