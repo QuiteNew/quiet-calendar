@@ -2,6 +2,7 @@ import type {
   CalendarData,
   Checklist,
   DayChecks,
+  Deletion,
   Reminder,
   SyncKind,
   TimeBlock,
@@ -30,30 +31,37 @@ const LISTS = {
 
 const KINDS = Object.keys(LISTS) as SyncKind[]
 
-/** The entry with `id` and its kind, if it is here. */
-function find(
-  d: CalendarData,
-  id: string,
-): { kind: SyncKind; entry: Synced } | undefined {
+/**
+ * The entries here by id, with their kind, and the deletions by id. Built
+ * once per sync: searching every list for each change took seconds once a
+ * calendar held years of entries. Where an id is in two places, the first
+ * one counts, as a search would find it.
+ */
+function indexOf(d: CalendarData) {
+  const entries = new Map<string, { kind: SyncKind; entry: Synced }>()
   for (const kind of KINDS) {
-    const entry = (d[LISTS[kind]] as Synced[]).find((x) => x.id === id)
-    if (entry) return { kind, entry }
+    for (const entry of d[LISTS[kind]] as Synced[]) {
+      if (!entries.has(entry.id)) entries.set(entry.id, { kind, entry })
+    }
   }
-}
-
-/** When the entry with `id` last changed here, or undefined if it isn't here. */
-function localTime(d: CalendarData, id: string): number | undefined {
-  const found = find(d, id)
-  if (found) return found.entry.updatedAt ?? 0
-  return d.deleted.find((x) => x.id === id)?.updatedAt
+  const deletions = new Map<string, Deletion>()
+  for (const x of d.deleted) if (!deletions.has(x.id)) deletions.set(x.id, x)
+  /** When the entry with `id` last changed here, or undefined if it isn't here. */
+  const localTime = (id: string): number | undefined => {
+    const found = entries.get(id)
+    if (found) return found.entry.updatedAt ?? 0
+    return deletions.get(id)?.updatedAt
+  }
+  return { entries, deletions, localTime }
 }
 
 /** Everything changed here since the last sync, ready to send. */
 export function outgoingChanges(d: CalendarData): Change[] {
+  const { entries, deletions } = indexOf(d)
   const changes: Change[] = []
   for (const id of d.unsynced) {
-    const found = find(d, id)
-    const deletion = d.deleted.find((x) => x.id === id)
+    const found = entries.get(id)
+    const deletion = deletions.get(id)
     if (found) {
       changes.push({
         id,
@@ -91,32 +99,38 @@ export function applyIncoming(
   sent: Change[],
   incoming: Change[],
 ): CalendarData {
+  const { localTime } = indexOf(d)
   const editedSince = new Set(
-    sent.filter((c) => localTime(d, c.id) !== c.updatedAt).map((c) => c.id),
+    sent.filter((c) => localTime(c.id) !== c.updatedAt).map((c) => c.id),
   )
   const sentIds = new Set(sent.map((c) => c.id))
   const replaced = new Set<string>()
+  // What each replaced id ends up as, in the order last replaced: a replaced
+  // entry leaves its place and goes to the end of its list.
+  const arrived = new Map<string, { kind: SyncKind; entry: Synced | null }>()
 
-  const next = { ...d }
   for (const c of incoming) {
     if (!(c.kind in LISTS)) continue
     const entry = c.deleted
       ? null
-      : { ...c.data, id: c.id, updatedAt: c.updatedAt }
+      : ({ ...c.data, id: c.id, updatedAt: c.updatedAt } as Synced)
     // An entry this app couldn't show, from an app with a bug, stays out.
     if (entry && !isEntry[c.kind](entry)) continue
-    const mine = localTime(d, c.id)
+    const mine = localTime(c.id)
     if (mine !== undefined && mine > c.updatedAt) continue
     replaced.add(c.id)
+    arrived.delete(c.id)
+    arrived.set(c.id, { kind: c.kind, entry })
+  }
 
-    for (const kind of KINDS) {
-      const key = LISTS[kind]
-      next[key] = (next[key] as Synced[]).filter((x) => x.id !== c.id) as never
+  const next = { ...d }
+  for (const kind of KINDS) {
+    const key = LISTS[kind]
+    const kept = (d[key] as Synced[]).filter((x) => !replaced.has(x.id))
+    for (const a of arrived.values()) {
+      if (a.kind === kind && a.entry) kept.push(a.entry)
     }
-    next.deleted = next.deleted.filter((x) => x.id !== c.id)
-    if (!entry) continue
-    const key = LISTS[c.kind]
-    next[key] = [...(next[key] as Synced[]), entry] as never
+    next[key] = kept as never
   }
 
   return {
@@ -124,8 +138,9 @@ export function applyIncoming(
     unsynced: d.unsynced.filter(
       (id) => !replaced.has(id) && (!sentIds.has(id) || editedSince.has(id)),
     ),
-    deleted: next.deleted.filter(
-      (x) => !sentIds.has(x.id) || editedSince.has(x.id),
+    deleted: d.deleted.filter(
+      (x) =>
+        !replaced.has(x.id) && (!sentIds.has(x.id) || editedSince.has(x.id)),
     ),
   }
 }

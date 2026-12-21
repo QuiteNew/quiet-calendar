@@ -146,3 +146,25 @@ test('a reply from the sync server is checked before it is used', () => {
     assert.equal(parseSyncReply(body), null, JSON.stringify(body))
   }
 })
+
+test('a new device takes in years of entries in moments', () => {
+  const days = 6000
+  const incoming: Change[] = Array.from({ length: days }, (_, d) => {
+    const day = new Date(2026, 11, 20 - d).toLocaleDateString('sv')
+    const id = `every-day@${day}`
+    return {
+      id,
+      kind: 'checks',
+      data: { id, checklist: 'every-day', day, done: ['read'] },
+      updatedAt: 5,
+      deleted: false,
+    }
+  })
+  const started = performance.now()
+  const here = applyIncoming(data(), [], incoming)
+  const out = outgoingChanges({ ...here, unsynced: incoming.map((c) => c.id) })
+  // Searching every list for each change took seconds for a few years.
+  assert.ok(performance.now() - started < 100)
+  assert.equal(here.checks.length, days)
+  assert.equal(out.length, days)
+})
