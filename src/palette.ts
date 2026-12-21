@@ -1,4 +1,5 @@
 import { keepNativeCopy } from './nativeCopy'
+import { readLocally, saveLocally } from './localSave'
 
 /** The colour palettes the app offers. Their colours live in index.css. */
 export const PALETTES = [
@@ -15,7 +16,7 @@ const PALETTE_KEY = 'quiet-calendar:palette'
 
 /** The palette picked in Settings, or green if none was picked yet. */
 export function savedPalette(): PaletteId {
-  const saved = localStorage.getItem(PALETTE_KEY)
+  const saved = readLocally(PALETTE_KEY)
   return PALETTES.find((palette) => palette.id === saved)?.id ?? 'green'
 }
 
@@ -38,7 +39,7 @@ export function applyPalette(id: PaletteId): void {
 
 /** Switches to a palette and remembers it. */
 export function choosePalette(id: PaletteId): void {
-  localStorage.setItem(PALETTE_KEY, id)
+  saveLocally(PALETTE_KEY, id)
   keepNativeCopy(PALETTE_KEY, id)
   applyPalette(id)
 }

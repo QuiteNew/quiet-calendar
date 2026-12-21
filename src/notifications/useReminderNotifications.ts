@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DAY_MS } from '../calendar/dates'
 import type { Reminder, TimeBlock } from '../calendar/types'
+import { readLocally, saveLocally } from '../localSave'
 import { alertsBetween, type Alert, type Lists } from './schedule'
 
 const CHECK_EVERY_MS = 10_000
@@ -29,6 +30,8 @@ export function useReminderNotifications(
 ) {
   const latest = useRef({ reminders, blocks, lists })
   const shown = useRef(new Set<string>())
+  /** When this page last checked, in ms; 0 before the first check. */
+  const lastCheck = useRef(0)
   const [due, setDue] = useState<Alert[]>([])
 
   useEffect(() => {
@@ -38,9 +41,14 @@ export function useReminderNotifications(
   useEffect(() => {
     function check() {
       const now = Date.now()
-      const last = Number(localStorage.getItem(LAST_CHECK_KEY)) || now
+      // Kept in memory too: with storage full the saved time stays behind,
+      // and going by it alone every check would look at nothing.
+      const last =
+        Math.max(Number(readLocally(LAST_CHECK_KEY)) || 0, lastCheck.current) ||
+        now
+      lastCheck.current = now
       const from = Math.max(last, now - TOO_LATE_MS)
-      localStorage.setItem(LAST_CHECK_KEY, String(now))
+      saveLocally(LAST_CHECK_KEY, String(now))
 
       const fresh = alertsBetween(
         latest.current.reminders,

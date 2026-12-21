@@ -1,5 +1,6 @@
 import { setFirstWeekday } from './calendar/dates'
 import { keepNativeCopy } from './nativeCopy'
+import { readLocally, saveLocally } from './localSave'
 
 export type WeekStart = 'monday' | 'sunday'
 
@@ -10,7 +11,7 @@ const WEEK_START_KEY = 'quiet-calendar:week-start'
  * device's language uses, or Monday when it doesn't say.
  */
 export function savedWeekStart(): WeekStart {
-  const saved = localStorage.getItem(WEEK_START_KEY)
+  const saved = readLocally(WEEK_START_KEY)
   if (saved === 'monday' || saved === 'sunday') return saved
   try {
     // getWeekInfo isn't in every browser yet; firstDay 7 means Sunday.
@@ -30,7 +31,7 @@ export function applyWeekStart(day: WeekStart): void {
 
 /** Switches the day weeks start on and remembers it. */
 export function chooseWeekStart(day: WeekStart): void {
-  localStorage.setItem(WEEK_START_KEY, day)
+  saveLocally(WEEK_START_KEY, day)
   keepNativeCopy(WEEK_START_KEY, day)
   applyWeekStart(day)
 }

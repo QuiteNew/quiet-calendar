@@ -1137,6 +1137,35 @@ input::placeholder {
   font-size: 0.85rem;
 }
 
+/* Changes this device couldn't save */
+
+.save-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius);
+  box-shadow:
+    inset 3px 0 0 var(--danger),
+    inset 0 1px 0 var(--glass-highlight),
+    0 12px 32px var(--shadow);
+}
+
+.save-warning p {
+  flex: 1 1 18rem;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.save-warning .icon {
+  margin-right: 0.4rem;
+  vertical-align: -0.2em;
+  color: var(--danger);
+}
+
 /* Alerts that went off */
 
 .due-banner {

@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { readLocally, saveLocally } from '../localSave'
 import { keepNativeCopy } from '../nativeCopy'
 import { parseSyncReply, type Change } from './merge'
 
@@ -20,7 +21,7 @@ export interface SyncSettings {
 
 export function loadSyncSettings(): SyncSettings {
   try {
-    const parsed = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')
+    const parsed = JSON.parse(readLocally(SETTINGS_KEY) ?? '{}')
     return {
       token: typeof parsed.token === 'string' ? parsed.token : '',
       serverUrl: typeof parsed.serverUrl === 'string' ? parsed.serverUrl : '',
@@ -37,7 +38,7 @@ export function loadSyncSettings(): SyncSettings {
 
 export function saveSyncSettings(settings: SyncSettings): void {
   const json = JSON.stringify(settings)
-  localStorage.setItem(SETTINGS_KEY, json)
+  saveLocally(SETTINGS_KEY, json)
   keepNativeCopy(SETTINGS_KEY, json)
 }
 

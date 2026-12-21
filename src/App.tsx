@@ -19,6 +19,7 @@ import { blockProgress, doneOn, itemsOn } from './checklists/checklist'
 import { ChecklistForm } from './checklists/ChecklistForm'
 import { ChecklistsView, type ChecklistMode } from './checklists/ChecklistsView'
 import { DueBanner } from './notifications/DueBanner'
+import { SaveWarning } from './SaveWarning'
 import { useNativeNotifications } from './notifications/useNativeNotifications'
 import { usePushSubscription } from './notifications/usePushSubscription'
 import { useReminderNotifications } from './notifications/useReminderNotifications'
@@ -346,6 +347,10 @@ function App() {
             </div>
           )}
         </header>
+
+        {calendar.unsaved && (
+          <SaveWarning onOpenSettings={() => setView('settings')} />
+        )}
 
         <DueBanner
           due={notifications.due}

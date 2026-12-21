@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import {
   EVERY_DAY,
   checksId,
@@ -10,7 +10,7 @@ import {
   setRestDay,
   toggleCheck,
 } from '../checklists/checklist'
-import { loadData, saveData } from './storage'
+import { isSaved, loadData, onSavedChange, saveData } from './storage'
 import type {
   CalendarData,
   Checklist,
@@ -101,6 +101,8 @@ function restoreEntry(d: CalendarData, kind: EntryKind, entry: Entry) {
  */
 export function useCalendarData() {
   const [data, setData] = useState(loadData)
+  /** True while the latest change couldn't be saved on this device. */
+  const unsaved = !useSyncExternalStore(onSavedChange, isSaved)
 
   useEffect(() => {
     saveData(data)
@@ -114,6 +116,7 @@ export function useCalendarData() {
 
   return {
     data,
+    unsaved,
     updateAll,
     reminders: data.reminders,
     blocks: data.blocks,

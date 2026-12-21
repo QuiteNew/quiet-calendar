@@ -1,4 +1,5 @@
 import { keepNativeCopy } from './nativeCopy'
+import { readLocally, saveLocally } from './localSave'
 import { applyPalette, savedPalette } from './palette'
 
 /** Light or dark: following the system, or always one of them. */
@@ -17,7 +18,7 @@ const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)')
 
 /** The theme picked in Settings, or following the system if none was. */
 export function savedTheme(): ThemeId {
-  const saved = localStorage.getItem(THEME_KEY)
+  const saved = readLocally(THEME_KEY)
   return THEMES.find((theme) => theme.id === saved)?.id ?? 'system'
 }
 
@@ -33,7 +34,7 @@ export function applyTheme(id: ThemeId): void {
 
 /** Switches to a theme and remembers it. */
 export function chooseTheme(id: ThemeId): void {
-  localStorage.setItem(THEME_KEY, id)
+  saveLocally(THEME_KEY, id)
   keepNativeCopy(THEME_KEY, id)
   applyTheme(id)
 }
