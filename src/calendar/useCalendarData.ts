@@ -10,7 +10,13 @@ import {
   setRestDay,
   toggleCheck,
 } from '../checklists/checklist'
-import { isSaved, loadData, onSavedChange, saveData } from './storage'
+import {
+  isSaved,
+  loadData,
+  onCalendarFromElsewhere,
+  onSavedChange,
+  saveData,
+} from './storage'
 import type {
   CalendarData,
   Checklist,
@@ -107,6 +113,9 @@ export function useCalendarData() {
   useEffect(() => {
     saveData(data)
   }, [data])
+
+  // Another tab or window of the app saved a newer calendar: show that one.
+  useEffect(() => onCalendarFromElsewhere(setData), [])
 
   /** Lets the sync code read and replace the whole data set. */
   const updateAll = useCallback(

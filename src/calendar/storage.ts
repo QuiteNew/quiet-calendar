@@ -119,16 +119,19 @@ export async function openStorage(): Promise<void> {
     loaded = parse(readLocally(STORAGE_KEY))
     return
   }
+  listenToOtherTabs(db)
   const kept = await readKept(db).catch(() => undefined)
   if (kept !== undefined) {
     loaded = parse(kept.json)
+    latest = kept
     return
   }
   const old = readLocally(STORAGE_KEY) ?? (await nativeCopyOf(STORAGE_KEY))
   loaded = parse(old)
   if (old === null) return
   try {
-    await writeKept(db, JSON.stringify(loaded))
+    const json = JSON.stringify(loaded)
+    latest = { version: await writeKept(db, json), json }
     localStorage.removeItem(STORAGE_KEY)
   } catch {
     // Not moved: go on with localStorage, where it still is.
@@ -139,6 +142,59 @@ export async function openStorage(): Promise<void> {
 /** The calendar as read by openStorage. */
 export function loadData(): CalendarData {
   return loaded
+}
+
+/*
+ * Tabs and windows of the app on one device share the calendar. Each one
+ * tells the others when it saved, and they take the newer calendar over,
+ * so a tab left open doesn't later save its old copy over what another
+ * one changed. When two save at the same moment, the one IndexedDB stored
+ * last wins in all of them.
+ */
+
+/** The newest calendar this tab knows of, from its own saves or others'. */
+let latest: Kept = { version: 0, json: '' }
+/** The calendar this tab took over from another; it isn't saved again. */
+let adopted: CalendarData | null = null
+const adopters = new Set<(data: CalendarData) => void>()
+const channel =
+  typeof BroadcastChannel === 'undefined'
+    ? null
+    : new BroadcastChannel('quiet-calendar')
+
+/** Calls `listener` with the calendar whenever another tab saved a newer one. */
+export function onCalendarFromElsewhere(
+  listener: (data: CalendarData) => void,
+): () => void {
+  adopters.add(listener)
+  return () => adopters.delete(listener)
+}
+
+function adopt(kept: Kept) {
+  adopted = parse(kept.json)
+  for (const listener of adopters) listener(adopted)
+}
+
+/** Notes a calendar seen from anywhere; true if it is newer than any so far. */
+function seen(kept: Kept): boolean {
+  if (kept.version <= latest.version) return false
+  latest = kept
+  return true
+}
+
+function listenToOtherTabs(database: IDBDatabase) {
+  if (channel) {
+    channel.onmessage = (e: MessageEvent<Kept>) => {
+      // While this tab is writing, the outcome is settled once it is done.
+      if (seen(e.data) && !writing) adopt(e.data)
+    }
+  }
+  // A message can be missed, such as by a tab the browser put to sleep.
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || writing) return
+    const kept = await readKept(database).catch(() => undefined)
+    if (kept && seen(kept) && !writing) adopt(kept)
+  })
 }
 
 /** The text waiting to be written while a write is under way. */
@@ -152,6 +208,7 @@ let writing = false
  * has and isSaved() turns false until a save works again.
  */
 export function saveData(data: CalendarData): void {
+  if (data === adopted) return
   const json = JSON.stringify(data)
   keepNativeCopy(STORAGE_KEY, json)
   if (!db) {
@@ -164,15 +221,21 @@ export function saveData(data: CalendarData): void {
 
 async function writeWaiting(database: IDBDatabase) {
   writing = true
+  let written: Kept | null = null
   while (waiting !== null) {
     const json = waiting
     waiting = null
     try {
-      await writeKept(database, json)
+      written = { version: await writeKept(database, json), json }
+      seen(written)
+      channel?.postMessage(written)
       report(true)
     } catch {
       report(false)
     }
   }
   writing = false
+  // Another tab saved after this one while it wrote: its calendar is the
+  // one kept, so this tab shows it too.
+  if (written && latest.version > written.version) adopt(latest)
 }
