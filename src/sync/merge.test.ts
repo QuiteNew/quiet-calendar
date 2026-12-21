@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { CalendarData } from '../calendar/types.ts'
 import {
+  MAX_CHANGE_BYTES,
   applyIncoming,
+  nextBatch,
   outgoingChanges,
   parseSyncReply,
   type Change,
@@ -167,4 +169,81 @@ test('a new device takes in years of entries in moments', () => {
   assert.ok(performance.now() - started < 100)
   assert.equal(here.checks.length, days)
   assert.equal(out.length, days)
+})
+
+/** A reminder change with a note of `note`. */
+const noted = (i: number, note: string): Change => ({
+  id: `r${i}`,
+  kind: 'reminder',
+  data: {
+    id: `r${i}`,
+    title: `R${i}`,
+    at: '2026-12-21T09:00:00.000Z',
+    description: note,
+  },
+  updatedAt: i,
+  deleted: false,
+})
+
+/** Sends everything batch by batch, as syncs do, and checks each request. */
+function sendAll(changes: Change[]) {
+  const sent: string[] = []
+  let left = changes
+  let tooLarge: Change[] = []
+  for (let round = 0; round < 10_000; round++) {
+    const next = nextBatch(left)
+    tooLarge = next.tooLarge
+    if (next.batch.length === 0) break
+    const body = JSON.stringify({ since: 123_456_789, changes: next.batch })
+    assert.ok(new TextEncoder().encode(body).length <= 1024 * 1024)
+    assert.ok(next.batch.length <= 1000)
+    sent.push(...next.batch.map((c) => c.id))
+    const gone = new Set(next.batch.map((c) => c.id))
+    left = left.filter((c) => !gone.has(c.id))
+  }
+  return { sent, tooLarge: tooLarge.map((c) => c.id) }
+}
+
+test('long notes go in batches the server takes', () => {
+  // 600 notes of 3000 characters were sent as one request of 1.6 MB, which
+  // the server refused every time.
+  const changes = Array.from({ length: 600 }, (_, i) =>
+    noted(i, 'Notes. '.repeat(430)),
+  )
+  const { sent, tooLarge } = sendAll(changes)
+  assert.deepEqual(
+    sent,
+    changes.map((c) => c.id),
+  )
+  assert.deepEqual(tooLarge, [])
+})
+
+test('batches are measured in bytes, not characters', () => {
+  // Three bytes a character: counting characters would let 1.5 MB through.
+  const changes = Array.from({ length: 300 }, (_, i) =>
+    noted(i, '日記'.repeat(1500)),
+  )
+  const { sent } = sendAll(changes)
+  assert.equal(sent.length, 300)
+  assert.ok(nextBatch(changes).batch.length < 300)
+})
+
+test('many small changes go 500 at a time', () => {
+  const changes = Array.from({ length: 1700 }, (_, i) => noted(i, ''))
+  assert.equal(nextBatch(changes).batch.length, 500)
+  assert.equal(sendAll(changes).sent.length, 1700)
+})
+
+test('a change too large to send stays behind, and the rest still go', () => {
+  const huge = noted(1, 'x'.repeat(MAX_CHANGE_BYTES))
+  const big = noted(2, 'y'.repeat(MAX_CHANGE_BYTES - 200))
+  const small = [noted(3, 'a'), noted(4, 'b')]
+  const { sent, tooLarge } = sendAll([huge, small[0], big, small[1]])
+  assert.deepEqual(tooLarge, ['r1'])
+  // The big one fits on its own, so it goes in a request of its own.
+  assert.deepEqual(sent, ['r3', 'r2', 'r4'])
+  assert.deepEqual(
+    nextBatch([small[0], big]).batch.map((c) => c.id),
+    ['r3'],
+  )
 })

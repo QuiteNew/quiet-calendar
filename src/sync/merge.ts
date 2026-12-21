@@ -83,6 +83,47 @@ export function outgoingChanges(d: CalendarData): Change[] {
   return changes
 }
 
+/*
+ * The servers take at most 1 MB and 1000 changes per request. Batches stay
+ * well under both; going by count alone, a few hundred entries with long
+ * notes made every request too large, and nothing synced again.
+ */
+const BATCH_BYTES = 512 * 1024
+const BATCH_COUNT = 500
+/** A change larger than this can't be sent even on its own. */
+export const MAX_CHANGE_BYTES = 1024 * 1024 - 1024
+
+const encoder = new TextEncoder()
+const sizeOf = (c: Change) => encoder.encode(JSON.stringify(c)).length
+
+/**
+ * The changes to send next, in order, as many as one request carries. A
+ * change too large to send at all stays unsynced and is returned in
+ * `tooLarge`, so the rest still go.
+ */
+export function nextBatch(changes: Change[]): {
+  batch: Change[]
+  tooLarge: Change[]
+} {
+  const batch: Change[] = []
+  const tooLarge: Change[] = []
+  let bytes = 0
+  for (const change of changes) {
+    const size = sizeOf(change)
+    if (size > MAX_CHANGE_BYTES) {
+      tooLarge.push(change)
+      continue
+    }
+    const full =
+      batch.length === BATCH_COUNT ||
+      (batch.length > 0 && bytes + size > BATCH_BYTES)
+    if (full) break
+    batch.push(change)
+    bytes += size + 1
+  }
+  return { batch, tooLarge }
+}
+
 /**
  * Applies what the server sent back. `d` is the data as it is now, which may
  * include edits made while the request was on its way.

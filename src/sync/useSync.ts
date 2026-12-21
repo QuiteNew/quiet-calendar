@@ -9,13 +9,17 @@ import {
   saveSyncSettings,
   type SyncSettings,
 } from './api'
-import { applyIncoming, markEverythingUnsynced, outgoingChanges } from './merge'
+import {
+  applyIncoming,
+  markEverythingUnsynced,
+  nextBatch,
+  outgoingChanges,
+  type Change,
+} from './merge'
 
 const SYNC_EVERY_MS = 30_000
 /** Wait this long after a local change before syncing, to group quick edits. */
 const AFTER_CHANGE_MS = 1_500
-/** The server takes at most 1000 changes per request; stay well under. */
-const BATCH_SIZE = 500
 
 export type SyncStatus =
   | { state: 'off' }
@@ -86,7 +90,7 @@ export function useSync(
     busy.current = true
     setStatus({ state: 'syncing' })
     try {
-      const sent = outgoingChanges(data).slice(0, BATCH_SIZE)
+      const { batch: sent, tooLarge } = nextBatch(outgoingChanges(data))
       const reply = await postSync(
         settings.serverUrl,
         settings.token,
@@ -102,7 +106,11 @@ export function useSync(
         seq: reply.seq,
         lastSyncedAt: at,
       })
-      setStatus({ state: 'ok', at })
+      setStatus(
+        tooLarge.length > 0
+          ? { state: 'error', message: tooLargeMessage(tooLarge[0]) }
+          : { state: 'ok', at },
+      )
     } catch (error) {
       setStatus({
         state: 'error',
@@ -191,6 +199,20 @@ export function useSync(
     disconnect,
     syncNow,
   }
+}
+
+/** Says which entry can't be synced and what lets it go. */
+function tooLargeMessage(change: Change) {
+  const entry = change.data
+  const name = entry && 'title' in entry ? `“${entry.title}”` : 'An entry'
+  // In the words of the form the entry is edited in.
+  const fix =
+    change.kind === 'reminder'
+      ? 'Shorten its description'
+      : change.kind === 'block'
+        ? 'Shorten its note'
+        : 'Make it smaller'
+  return `${name} is too large to sync. ${fix} and it goes with the next sync.`
 }
 
 /** A few words on how syncing is going, for the sidebar. */
