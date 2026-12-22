@@ -451,3 +451,28 @@ test('a backup of years of entries imports in moments', () => {
   assert.equal(result.added, 4500)
   assert.equal(result.data.checks.length, days)
 })
+
+test('a file brought in goes after versions a clock ahead stamped here', () => {
+  const ahead = 5000
+  // Tea was deleted here by a clock ahead; gym was changed by one.
+  const here = data({
+    blocks: [{ ...gym, title: 'Gym here', updatedAt: ahead }],
+    deleted: [{ id: 'tea', kind: 'reminder', updatedAt: ahead }],
+  })
+  const file = backupOf({ reminders: [tea], blocks: [gym] })
+  const added = importBackup(here, file, 100).data
+  assert.equal(added.reminders[0].updatedAt, ahead + 1)
+  const replaced = replaceFromBackup(here, file, PARTS, 100).data
+  assert.equal(replaced.reminders[0].updatedAt, ahead + 1)
+  assert.equal(replaced.blocks[0].title, 'Gym')
+  assert.equal(replaced.blocks[0].updatedAt, ahead + 1)
+  // And taking one away goes after its version here.
+  const emptied = replaceFromBackup(here, backupOf({}), PARTS, 100).data
+  assert.deepEqual(
+    emptied.deleted.map((x) => [x.id, x.updatedAt]),
+    [
+      ['tea', ahead],
+      ['gym', ahead + 1],
+    ],
+  )
+})

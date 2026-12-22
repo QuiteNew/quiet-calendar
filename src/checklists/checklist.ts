@@ -1,5 +1,6 @@
 import { addDays, dayKey, fromDayKey } from '../calendar/dates.ts'
 import { blockTimes } from '../calendar/recurrence.ts'
+import { stampAfter } from '../calendar/stamp.ts'
 import type {
   Checklist,
   ChecklistItem,
@@ -193,7 +194,8 @@ function update(
     id,
     checklist: list,
     day,
-    updatedAt: now,
+    // Just after the day's record so far, should a clock ahead have stamped it.
+    updatedAt: stampAfter([old?.updatedAt], now),
   }
   if (!record.rest) delete record.rest
   return [...checks.filter((c) => c.id !== id), record]

@@ -7,6 +7,7 @@ import type {
   SyncKind,
 } from './types.ts'
 import { isBlock, isChecklist, isChecks, isReminder } from './shape.ts'
+import { stampAfter } from './stamp.ts'
 
 /**
  * The parts a backup can hold, each chosen on its own: reminders, time
@@ -261,6 +262,7 @@ export function importBackup(
   // thousands of entries: searching for each took seconds.
   const unsynced = new Set(data.unsynced)
   const undeleted = new Set<string>()
+  const deletedAt = new Map(data.deleted.map((x) => [x.id, x.updatedAt]))
 
   function bring<T extends { id: string; updatedAt?: number }>(
     list: T[],
@@ -286,7 +288,12 @@ export function importBackup(
       } else {
         counts[kind].added++
         at.set(entry.id, result.length)
-        result.push({ ...entry, updatedAt: now })
+        // After its deletion here, should a clock ahead have stamped that.
+        const updatedAt = stampAfter(
+          [deletedAt.get(entry.id), entry.updatedAt],
+          now,
+        )
+        result.push({ ...entry, updatedAt })
       }
     }
     return result
@@ -380,14 +387,22 @@ export function replaceFromBackup(
         (x) => here.has(x.id) && here.get(x.id) !== content(x),
       ).length
     }
+    // Every change goes after what it replaces, here or in the file, should a
+    // clock ahead have stamped that later than now.
+    const before = new Map<string, number>()
+    for (const x of [...deleted, ...local]) {
+      const at = x.updatedAt ?? 0
+      before.set(x.id, Math.max(at, before.get(x.id) ?? at))
+    }
+    const stamp = (x: T) => stampAfter([before.get(x.id), x.updatedAt], now)
     const goneIds = new Set(gone.map((x) => x.id))
     deleted = [
       ...deleted.filter((x) => !keep.has(x.id) && !goneIds.has(x.id)),
-      ...gone.map((x) => ({ id: x.id, kind, updatedAt: now })),
+      ...gone.map((x) => ({ id: x.id, kind, updatedAt: stamp(x) })),
     ]
     const touched = [...gone, ...incoming].map((x) => x.id)
     unsynced = [...new Set([...unsynced, ...touched])]
-    return incoming.map((x) => ({ ...x, updatedAt: now }))
+    return incoming.map((x) => ({ ...x, updatedAt: stamp(x) }))
   }
 
   const next = { ...data }

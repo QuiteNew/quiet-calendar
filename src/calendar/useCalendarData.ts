@@ -17,6 +17,7 @@ import {
   onSavedChange,
   saveData,
 } from './storage'
+import { stampAfter } from './stamp'
 import type {
   CalendarData,
   Checklist,
@@ -54,6 +55,18 @@ function newId(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
+/**
+ * The change time for a new version of `id`: now, or just after its latest
+ * version here, kept or deleted, should that one be stamped later.
+ */
+const stampFor = (d: CalendarData, id: string) =>
+  stampAfter([
+    d.reminders.find((x) => x.id === id)?.updatedAt,
+    d.blocks.find((x) => x.id === id)?.updatedAt,
+    d.checklists.find((x) => x.id === id)?.updatedAt,
+    d.deleted.find((x) => x.id === id)?.updatedAt,
+  ])
+
 /** Notes that `id` changed here, so the next sync sends it. */
 const markUnsynced = (d: CalendarData, id: string) =>
   d.unsynced.includes(id) ? d.unsynced : [...d.unsynced, id]
@@ -70,7 +83,7 @@ function deleteEntry(d: CalendarData, kind: EntryKind, id: string) {
     unsynced: markUnsynced(d, id),
     deleted: [
       ...d.deleted.filter((x) => x.id !== id),
-      { id, kind, updatedAt: Date.now() },
+      { id, kind, updatedAt: stampFor(d, id) },
     ],
   }
 }
@@ -81,7 +94,7 @@ function deleteEntry(d: CalendarData, kind: EntryKind, id: string) {
  * the change if a sync already sent that.
  */
 function restoreEntry(d: CalendarData, kind: EntryKind, entry: Entry) {
-  const restored = { ...entry, updatedAt: Date.now() }
+  const restored = { ...entry, updatedAt: stampFor(d, entry.id) }
   return {
     ...d,
     reminders:
@@ -133,7 +146,7 @@ export function useCalendarData() {
       const id = newId()
       setData((d) => ({
         ...d,
-        reminders: [...d.reminders, { ...r, id, updatedAt: Date.now() }],
+        reminders: [...d.reminders, { ...r, id, updatedAt: stampFor(d, id) }],
         unsynced: markUnsynced(d, id),
       }))
     },
@@ -141,7 +154,7 @@ export function useCalendarData() {
       const id = newId()
       setData((d) => ({
         ...d,
-        blocks: [...d.blocks, { ...b, id, updatedAt: Date.now() }],
+        blocks: [...d.blocks, { ...b, id, updatedAt: stampFor(d, id) }],
         unsynced: markUnsynced(d, id),
       }))
     },
@@ -149,7 +162,7 @@ export function useCalendarData() {
       setData((d) => ({
         ...d,
         reminders: d.reminders.map((x) =>
-          x.id === id ? { ...r, id, updatedAt: Date.now() } : x,
+          x.id === id ? { ...r, id, updatedAt: stampFor(d, id) } : x,
         ),
         unsynced: markUnsynced(d, id),
       })),
@@ -157,7 +170,7 @@ export function useCalendarData() {
       setData((d) => ({
         ...d,
         blocks: d.blocks.map((x) =>
-          x.id === id ? { ...b, id, updatedAt: Date.now() } : x,
+          x.id === id ? { ...b, id, updatedAt: stampFor(d, id) } : x,
         ),
         unsynced: markUnsynced(d, id),
       })),
@@ -182,7 +195,7 @@ export function useCalendarData() {
             ...found.items,
             { id: newId(), title, since: firstDayFor(found, day) },
           ],
-          updatedAt: Date.now(),
+          updatedAt: stampFor(d, list),
         }
         return {
           ...d,
@@ -209,7 +222,7 @@ export function useCalendarData() {
         ...d,
         checklists: [
           ...d.checklists,
-          { ...rest, id, items, updatedAt: Date.now() },
+          { ...rest, id, items, updatedAt: stampFor(d, id) },
         ],
         unsynced: markUnsynced(d, id),
       }))
@@ -238,7 +251,7 @@ export function useCalendarData() {
               ? { ...x, since: rest.from }
               : x,
           )
-        const changed = { ...list, ...rest, items, updatedAt: Date.now() }
+        const changed = { ...list, ...rest, items, updatedAt: stampFor(d, id) }
         return {
           ...d,
           checklists: [...d.checklists.filter((x) => x.id !== id), changed],
@@ -253,7 +266,7 @@ export function useCalendarData() {
         unsynced: markUnsynced(d, id),
         deleted: [
           ...d.deleted.filter((x) => x.id !== id),
-          { id, kind: 'checklist', updatedAt: Date.now() },
+          { id, kind: 'checklist', updatedAt: stampFor(d, id) },
         ],
       })),
     /** Puts a deleted checklist back as it was. */
@@ -262,7 +275,7 @@ export function useCalendarData() {
         ...d,
         checklists: [
           ...d.checklists.filter((x) => x.id !== list.id),
-          { ...list, updatedAt: Date.now() },
+          { ...list, updatedAt: stampFor(d, list.id) },
         ],
         unsynced: markUnsynced(d, list.id),
         deleted: d.deleted.filter((x) => x.id !== list.id),
@@ -273,7 +286,7 @@ export function useCalendarData() {
         ...d,
         checklists: d.checklists.map((x) =>
           x.id === list
-            ? { ...removeItem(x, item, day), updatedAt: Date.now() }
+            ? { ...removeItem(x, item, day), updatedAt: stampFor(d, list) }
             : x,
         ),
         unsynced: markUnsynced(d, list),
@@ -296,7 +309,7 @@ export function useCalendarData() {
                 ].filter(
                   (y, i, all) => all.findIndex((z) => z.id === y.id) === i,
                 ),
-                updatedAt: Date.now(),
+                updatedAt: stampFor(d, list),
               }
             : x,
         ),
@@ -326,7 +339,7 @@ export function useCalendarData() {
         if (goal) {
           const changed = {
             ...toggleGoalItem(goal, item, day),
-            updatedAt: Date.now(),
+            updatedAt: stampFor(d, list),
           }
           return {
             ...d,
