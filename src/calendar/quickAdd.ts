@@ -143,6 +143,59 @@ function amount(text: string): number | null {
   return i === -1 ? null : i + 1
 }
 
+const MINUTES = /^(m|mins?|minutes?)$/
+const HOURS = /^(h|hrs?|hours?)$/
+
+/**
+ * A length of time starting at `words[at]`, such as "20 min", "1h30", "1.5
+ * hours", "an hour and a half" or "2 hours 15 minutes": its minutes and how
+ * many words it takes, or null.
+ */
+function lengthAt(
+  words: string[],
+  at: number,
+): { minutes: number; words: number } | null {
+  const word = (i: number) => words[at + i] ?? ''
+  const found = (minutes: number, count: number) =>
+    minutes > 0 ? { minutes: Math.round(minutes), words: count } : null
+
+  if (word(0) === 'half' && word(1) === 'an' && word(2) === 'hour') {
+    return found(30, 3)
+  }
+  const tight = /^(\d+(?:[.,]\d+)?)h(?:(\d{1,2})m?(?:in)?)?$/.exec(word(0))
+  const short = /^(\d{1,3})(m|mins?)$/.exec(word(0))
+  // "500m" is how far, not how long.
+  if (short && (short[2] !== 'm' || +short[1] <= 180))
+    return found(+short[1], 1)
+
+  let minutes: number
+  let count: number
+  if (tight) {
+    minutes = Number(tight[1].replace(',', '.')) * 60 + Number(tight[2] ?? 0)
+    count = 1
+    if (tight[2]) return found(minutes, count)
+  } else {
+    const n = /^\d+[.,]\d+$/.test(word(0))
+      ? Number(word(0).replace(',', '.'))
+      : amount(word(0))
+    if (n === null) return null
+    if (MINUTES.test(word(1))) return found(n, 2)
+    if (!HOURS.test(word(1))) return null
+    minutes = n * 60
+    count = 2
+  }
+  // What comes after the hours.
+  if (word(count) === 'and' && word(count + 1) === 'a') {
+    if (word(count + 2) === 'half') return found(minutes + 30, count + 3)
+  }
+  const more = /^(\d{1,2})(?:m|mins?)$/.exec(word(count))
+  if (more) return found(minutes + Number(more[1]), count + 1)
+  if (/^\d{1,2}$/.test(word(count)) && MINUTES.test(word(count + 1))) {
+    return found(minutes + Number(word(count)), count + 2)
+  }
+  return found(minutes, count)
+}
+
 /** The day `count` of `unit` after `now`, or null for units that aren't days. */
 function daysAhead(count: number, unit: string, now: Date): Date | null {
   const today = startOfDay(now)
@@ -199,6 +252,9 @@ export function parseQuickEntry(
   let start: number | null = null
   let end: number | null = null
   let inMinutes: number | null = null
+  /** "For an hour", and where it says so: it only counts beside a time. */
+  let lasts: { minutes: number; at: number[] } | null = null
+  let midnight = false
   let tonight = false
   // Whether the start time could be either half of the day: "7" or "7:30",
   // not "7am", "7pm" or "19:00".
@@ -206,6 +262,17 @@ export function parseQuickEntry(
   const couldBeEither = (text: string) => {
     const m = /^(\d{1,2})(?:[:.]\d{2})?$/.exec(text)
     return !!m && Number(m[1]) >= 1 && Number(m[1]) <= 11
+  }
+
+  /** Whether the title doesn't go on at `i`: the end, or more about when. */
+  const pausesAt = (i: number) => {
+    const w = lower[i]
+    if (w === undefined || weekday(w) !== null || month(w) !== null) return true
+    return (
+      /^(today|tonight|tomorrow|every|daily|weekdays|next|this|on|in|for|from|to|until|till|-|–)$/.test(
+        w,
+      ) || writtenDate(w, now, daysFirst) !== null
+    )
   }
 
   for (let i = 0; i < lower.length; i++) {
@@ -292,17 +359,36 @@ export function parseQuickEntry(
       day = daysAhead(amount(next)!, lower[i + 2], now)
       take(i, i + 1, i + 2)
       i += 2
-    } else if (w === 'in' && /^\d+$/.test(next)) {
-      const unit = lower[i + 2] ?? ''
-      const scale = /^(min|mins|minutes?)$/.test(unit)
-        ? 1
-        : /^(h|hrs?|hours?)$/.test(unit)
-          ? 60
-          : 0
-      if (scale) {
-        inMinutes = Number(next) * scale
-        take(i, i + 1, i + 2)
-      }
+    } else if ((w === 'in' || w === 'for') && lengthAt(lower, i + 1)) {
+      const { minutes, words } = lengthAt(lower, i + 1)!
+      const at = Array.from({ length: words + 1 }, (_, k) => i + k)
+      if (w === 'in') {
+        inMinutes = minutes
+        take(...at)
+      } else lasts ??= { minutes, at }
+      i += words
+    } else if (
+      /^(noon|midday|midnight)$/.test(w) &&
+      (/^(at|by|from|to|until|till|-|–)$/.test(lower[i - 1] ?? '') ||
+        pausesAt(i + 1))
+    ) {
+      const time = w === 'midnight' ? 0 : 12 * 60
+      if (start === null) {
+        start = time
+        midnight = time === 0
+      } else end ??= time
+      take(i)
+    } else if (
+      /^(to|until|till|-|–)$/.test(next) &&
+      clock(w) === null &&
+      range(`${w}-${lower[i + 2] ?? ''}`) &&
+      (lower[i - 1] === 'from' || pausesAt(i + 3))
+    ) {
+      // "From 9 to 5": the same as 9-5.
+      ;[start, end] = range(`${w}-${lower[i + 2]}`)!
+      either = couldBeEither(w) && !/[ap]m$/.test(lower[i + 2])
+      take(i, i + 1, i + 2)
+      i += 2
     } else if (range(w)) {
       ;[start, end] = range(w)!
       // "7-8pm" already moved the 7 to the evening, and "7-8am" keeps it
@@ -335,8 +421,18 @@ export function parseQuickEntry(
     }
   }
 
+  // A length needs a start and no other end. A day or more is left alone.
+  if (lasts && (end !== null || (start === null && inMinutes === null))) {
+    lasts = null
+  }
+  if (lasts && lasts.minutes >= 24 * 60) lasts = null
+  if (lasts) take(...lasts.at)
+
   // Link words go with the date or time beside them: "at 4pm", "for fri".
   lower.forEach((w, i) => {
+    // Not in "9am for 2 days" or "4pm for a friend", where it goes on.
+    const goesOn = w === 'for' && amount(lower[i + 1] ?? '') !== null
+    if (goesOn && !used.has(i + 1)) return
     if (LINKS.has(w) && (used.has(i + 1) || used.has(i - 1))) used.add(i)
   })
 
@@ -347,6 +443,11 @@ export function parseQuickEntry(
   if (inMinutes !== null) {
     const at = new Date(now.getTime() + inMinutes * 60_000)
     at.setSeconds(0, 0)
+    if (Number.isNaN(at.getTime()) || at.getFullYear() > 9999) return null
+    if (lasts) {
+      const to = new Date(at.getTime() + lasts.minutes * 60_000)
+      return { kind: 'block', title, start: at, end: to }
+    }
     return { kind: 'reminder', title, at }
   }
   if (start === null) return null
@@ -377,10 +478,13 @@ export function parseQuickEntry(
 
   // A repeating entry starts from today. Otherwise, with no day given, the
   // time is the next one to come: today or tomorrow.
+  // "Friday midnight" is where Friday ends.
   let base = day ?? startOfDay(now)
+  if (midnight && day) base = addDays(day, 1)
   if (repeat.length > 0) base = startOfDay(now)
   else if (!day && atTime(base, start) <= now) base = addDays(base, 1)
   const days = repeat.length > 0 ? { days: repeat } : {}
+  if (lasts) end = (start + lasts.minutes) % (24 * 60)
 
   if (end !== null) {
     const from = atTime(base, start)

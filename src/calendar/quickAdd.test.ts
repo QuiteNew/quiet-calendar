@@ -231,3 +231,91 @@ test('the same time twice is a reminder, not a whole day', () => {
   })
   assert.equal(parse('tea 9-9')?.kind, 'block')
 })
+
+test('how long from now, in words or short', () => {
+  for (const [text, minutes] of [
+    ['an hour', 60],
+    ['half an hour', 30],
+    ['an hour and a half', 90],
+    ['1.5 hours', 90],
+    ['1h 30m', 90],
+    ['1h30', 90],
+    ['2 hours 15 minutes', 135],
+    ['45m', 45],
+    ['45min', 45],
+  ] as const) {
+    assert.deepEqual(
+      parse(`call in ${text}`),
+      {
+        kind: 'reminder',
+        title: 'Call',
+        at: new Date(NOW.getTime() + minutes * 60_000),
+      },
+      text,
+    )
+  }
+})
+
+test('a time with how long it takes makes a time block', () => {
+  const block = (start: Date, end: Date, title = 'Gym') => ({
+    kind: 'block',
+    title,
+    start,
+    end,
+  })
+  assert.deepEqual(
+    parse('gym 7pm for 90 min'),
+    block(on(16, 19), on(16, 20, 30)),
+  )
+  assert.deepEqual(
+    parse('gym for an hour tomorrow 7am'),
+    block(on(17, 7), on(17, 8)),
+  )
+  assert.deepEqual(parse('gym 10pm for 8 hours'), block(on(16, 22), on(17, 6)))
+  // An end past noon the next day isn't taken for the same afternoon.
+  assert.deepEqual(parse('gym 11am for 14 hours'), block(on(16, 11), on(17, 1)))
+  assert.deepEqual(
+    parse('gym in 30 min for half an hour'),
+    block(on(16, 10, 30), on(16, 11)),
+  )
+  assert.deepEqual(
+    (parse('gym every mon 7am for 1h') as { days: number[] }).days,
+    [0],
+  )
+  // Lengths that aren't, or that go with the title.
+  for (const [text, title] of [
+    ['swim for 500m 6pm', 'Swim for 500m'],
+    ['trip 6pm for 2 days', 'Trip for 2 days'],
+    ['gift 6pm for a friend', 'Gift for a friend'],
+    ['table for two 6pm', 'Table for two'],
+    ['trip for 30 hours 6pm', 'Trip for 30 hours'],
+  ]) {
+    assert.deepEqual(parse(text), { kind: 'reminder', title, at: on(16, 18) })
+  }
+})
+
+test('noon, midnight and hours with to between them', () => {
+  assert.deepEqual((parse('lunch at noon') as { at: Date }).at, on(16, 12))
+  assert.deepEqual((parse('sleep at midnight') as { at: Date }).at, on(17, 0))
+  // Where Friday ends, not where it starts.
+  assert.deepEqual(
+    (parse('cake friday midnight') as { at: Date }).at,
+    on(19, 0),
+  )
+  assert.deepEqual(parse('party friday 8pm until midnight'), {
+    kind: 'block',
+    title: 'Party',
+    start: on(18, 20),
+    end: on(19, 0),
+  })
+  for (const text of ['work friday 9 to 5', 'work from 9 to 5 friday']) {
+    assert.deepEqual(parse(text), {
+      kind: 'block',
+      title: 'Work',
+      start: on(18, 9),
+      end: on(18, 17),
+    })
+  }
+  assert.equal(parse('midnight mass 11pm')?.title, 'Midnight mass')
+  assert.equal(parse('read 2 to 3 chapters 8pm')?.title, 'Read 2 to 3 chapters')
+})
