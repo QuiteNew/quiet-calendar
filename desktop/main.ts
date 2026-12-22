@@ -13,6 +13,7 @@ import {
   shell,
 } from 'electron'
 import { readChoices, saveChoices } from './choices.ts'
+import { givenFile } from './givenFile.ts'
 import { APP_ORIGIN, pageServer, syncAddress } from './page.ts'
 import { waitAfterCrash } from './restarts.ts'
 import { SMALLEST, readPlace, savePlace } from './windowPlace.ts'
@@ -30,6 +31,8 @@ const icon = join(import.meta.dirname, 'icon.ico')
 let window: BrowserWindow | null = null
 /** Kept here, as an icon nothing refers to disappears from the tray. */
 let tray: Tray | null = null
+/** A file the app was opened with, until the page takes it. */
+let given: ReturnType<typeof givenFile> = null
 /** Set once the app is really on its way out, rather than to the tray. */
 let quitting = false
 
@@ -194,6 +197,11 @@ function answer(name: string, reply: (...given: unknown[]) => unknown) {
 }
 
 answer('show', showWindow)
+answer('take-file', () => {
+  const file = given
+  given = null
+  return file
+})
 answer('choices', currentChoices)
 answer('choose', (change) => {
   const { keepRunning, startAtLogin } = Object(change) as Record<
@@ -229,8 +237,13 @@ answer('sync', async (serverUrl, token, body) => {
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  app.on('second-instance', (_event, args) => {
-    if (!args.includes(HIDDEN)) showWindow()
+  given = givenFile(process.argv.slice(1), process.cwd())
+  app.on('second-instance', (_event, args, folder) => {
+    if (args.includes(HIDDEN)) return
+    const file = givenFile(args.slice(1), folder)
+    if (file) given = file
+    showWindow()
+    if (file) window?.webContents.send('file')
   })
   app.on('activate', showWindow)
   app.on('before-quit', () => {

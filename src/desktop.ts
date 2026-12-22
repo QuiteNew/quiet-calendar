@@ -17,6 +17,10 @@ export interface Desktop {
     token: string,
     body: string,
   ): Promise<{ status: number; body: string }>
+  /** A file the app was opened with, once, or null when there is none. */
+  takeFile(): Promise<{ name: string; bytes: Uint8Array } | null>
+  /** Calls `listener` when there is one to take; gives a way to stop. */
+  onFile(listener: () => void): () => void
   /** Opens the window or brings it to the front. */
   show(): Promise<void>
   choices(): Promise<DesktopChoices>

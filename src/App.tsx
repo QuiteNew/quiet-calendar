@@ -30,6 +30,7 @@ import { usePhoneServer } from './sync/usePhoneServer'
 import { syncSummary, useSync } from './sync/useSync'
 import { Sheet } from './Sheet'
 import { UndoBar } from './UndoBar'
+import { useOpenedFile } from './useOpenedFile'
 import { useShortcuts } from './useShortcuts'
 
 type View = 'today' | 'week' | 'month' | 'list' | 'checklists' | 'settings'
@@ -47,6 +48,12 @@ const firstOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1)
 
 function App() {
   const [view, setView] = useState<View>('today')
+  /** A backup or calendar file dropped on the app; Settings imports it. */
+  const [openedFile, setOpenedFile] = useState<File | null>(null)
+  useOpenedFile((file) => {
+    setOpenedFile(file)
+    setView('settings')
+  })
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
   /** Goes up when another tab changes the settings, so the pickers follow. */
   const [settingsFromElsewhere, setSettingsFromElsewhere] = useState(0)
@@ -400,6 +407,8 @@ function App() {
               data: calendar.data,
               updateAll: calendar.updateAll,
               onServerUrl: sync.offerServerUrl,
+              given: openedFile,
+              onGivenTaken: () => setOpenedFile(null),
             }}
             // From the middle of the week shown, so it stays the same week:
             // its first day alone can belong to the week before.

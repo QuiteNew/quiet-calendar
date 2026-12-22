@@ -1,4 +1,10 @@
-import { useRef, useState, type ChangeEvent } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from 'react'
 import { saveFile, wasCancelled } from '../saveFile'
 import { Sheet } from '../Sheet'
 import { applySettings, currentSettings } from '../settingsBackup'
@@ -76,6 +82,8 @@ export function BackupSettings({
   updateAll,
   onServerUrl,
   onSettingsApplied,
+  given,
+  onGivenTaken,
 }: {
   data: CalendarData
   updateAll: (change: (d: CalendarData) => CalendarData) => void
@@ -83,6 +91,9 @@ export function BackupSettings({
   onServerUrl: (url: string) => boolean
   /** Called after settings from a backup changed, to show them. */
   onSettingsApplied: () => void
+  /** A file dropped on the app or opened with it, to import. */
+  given: File | null
+  onGivenTaken: () => void
 }) {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -133,7 +144,11 @@ export function BackupSettings({
   async function handleFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     e.target.value = ''
-    if (!file) return
+    if (file) await openFile(file)
+  }
+
+  /** Reads a file and asks what to bring in from it. */
+  async function openFile(file: File) {
     setError('')
     setMessage('')
     const text = decodeIcs(new Uint8Array(await file.arrayBuffer()))
@@ -154,6 +169,16 @@ export function BackupSettings({
     if (typeof backup === 'string') return setError(backup)
     setOpened({ backup, fileName: file.name })
   }
+
+  const openGiven = useEffectEvent((file: File) => {
+    onGivenTaken()
+    setReplacing(null)
+    void openFile(file).catch(() => setError("Couldn't read this file."))
+  })
+  useEffect(() => {
+    // Just after this draw, as reading it starts by clearing old messages.
+    if (given) queueMicrotask(() => openGiven(given))
+  }, [given])
 
   /** Applies the file's settings if they were picked; says what changed. */
   function settingsFrom(backup: Backup, parts: Part[]): string {
@@ -290,6 +315,8 @@ export function BackupSettings({
       >
         {opened && (
           <ImportForm
+            // Another file starts over with its own parts picked.
+            key={`${opened.fileName} ${opened.backup.exportedAt}`}
             backup={opened.backup}
             fileName={opened.fileName}
             notes={opened.notes}

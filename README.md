@@ -165,6 +165,7 @@ with no length that alarm when they go off, with follow-ups kept. Repeating
 blocks and reminders repeat on the same days there, without their skipped days.
 It is a copy that doesn't stay in sync.
 
+A file can also be dropped anywhere on the app, or opened with the desktop app.
 An .ics file from another calendar, such as one exported from Google Calendar,
 Outlook or Apple Calendar, can be brought in with the same Import button. An
 event becomes a time block with its place, description and alert, and one
@@ -359,6 +360,7 @@ quiet-calendar/
 │   ├── index.css               # all styles
 │   ├── useMediaQuery.ts        # phone or larger screen
 │   ├── useNow.ts               # the time, updated every minute
+│   ├── useOpenedFile.ts        # files dropped on the app or opened with it
 │   ├── useSwipe.ts             # sideways swipes and which way a view moved
 │   ├── useShortcuts.ts         # keyboard shortcuts
 │   ├── desktop.ts              # what the desktop app offers the page
@@ -422,6 +424,7 @@ quiet-calendar/
 ├── desktop/                    # the desktop app (Electron)
 │   ├── main.ts                 # window, tray, links, permissions, sync calls
 │   ├── choices.ts              # whether it keeps running when closed
+│   ├── givenFile.ts            # a calendar file the app was opened with
 │   ├── icon.ico                # the app's icon, drawn from the favicon
 │   ├── page.ts                 # hands the window the built web app
 │   ├── preload.cjs             # what the page may ask the app for
