@@ -173,7 +173,8 @@ without a length a reminder. An event for a whole day becomes a reminder at
 same way, without the days taken out there. Others, such as a birthday, the
 first Monday of the month or a course with a last day, come in one by one, from
 a year ago to two years ahead. Bringing the same calendar in again adds only what is new and updates
-what has changed there since.
+what has changed there since, and a file exported from here gives back the
+entries it was made from.
 
 ## Running the sync server
 

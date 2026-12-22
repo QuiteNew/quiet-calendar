@@ -1,8 +1,11 @@
-import { addDays, startOfDay, weekdayOf } from './dates.ts'
+import { addDays, fromDayKey, startOfDay, weekdayOf } from './dates.ts'
 import { isRepeating } from './recurrence.ts'
 import type { CalendarData, Reminder, TimeBlock, Weekday } from './types.ts'
 
 const BYDAY = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
+
+/** Ends the ids of events this app writes, so it knows them again. */
+export const OWN_UID = '@quiet-calendar'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -14,12 +17,20 @@ function utc(d: Date): string {
   )
 }
 
-/** 20261218T093000, a wall-clock time with no time zone ("floating"). */
-function local(d: Date): string {
-  return (
-    `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}` +
-    `T${pad(d.getHours())}${pad(d.getMinutes())}00`
+/**
+ * 20261218T093000: the date of `day` with the time of `at`, `plus` minutes
+ * later, as a wall-clock time with no time zone ("floating"). It is reckoned
+ * by the clock alone, also on a day the clocks change.
+ */
+function floating(day: Date, at: Date, plus = 0): string {
+  const wall = Date.UTC(
+    day.getFullYear(),
+    day.getMonth(),
+    day.getDate(),
+    at.getHours(),
+    at.getMinutes() + plus,
   )
+  return utc(new Date(wall)).slice(0, -1)
 }
 
 /**
@@ -71,22 +82,13 @@ function alarm(minutes: number, title: string): string[] {
   ]
 }
 
-/** The first day on or after `at` that is one of `days`, at the same time. */
-function firstOccurrence(at: Date, days: number[]): Date {
+/** The first day on or after `at` that is one of `days`. */
+function firstDay(at: Date, days: number[]): Date {
   for (let i = 0; i < 7; i++) {
     const day = addDays(startOfDay(at), i)
-    if (days.includes(weekdayOf(day))) {
-      day.setHours(at.getHours(), at.getMinutes(), 0, 0)
-      return day
-    }
+    if (days.includes(weekdayOf(day))) return day
   }
   return at
-}
-
-/** A skipped day such as 2026-12-21 at the time of `at`, in floating time. */
-function skippedAt(day: string, at: Date): string {
-  const [y, m, d] = day.split('-').map(Number)
-  return local(new Date(y, m - 1, d, at.getHours(), at.getMinutes()))
 }
 
 /**
@@ -103,16 +105,16 @@ function timing(
   if (!isRepeating(entry)) {
     return [`DTSTART:${utc(start)}`, ...(end ? [`DTEND:${utc(end)}`] : [])]
   }
-  const first = firstOccurrence(start, entry.days!)
-  const length = end ? end.getTime() - start.getTime() : 0
+  const first = firstDay(start, entry.days!)
+  const minutes = end ? (end.getTime() - start.getTime()) / 60_000 : 0
   return [
-    `DTSTART:${local(first)}`,
-    ...(end ? [`DTEND:${local(new Date(first.getTime() + length))}`] : []),
+    `DTSTART:${floating(first, start)}`,
+    ...(end ? [`DTEND:${floating(first, start, minutes)}`] : []),
     `RRULE:FREQ=WEEKLY;BYDAY=${entry.days!.map((d) => BYDAY[d]).join(',')}`,
     // Skipped days, at the time the entry would have started.
     ...(entry.skipped?.length
       ? [
-          `EXDATE:${entry.skipped.map((day) => skippedAt(day, start)).join(',')}`,
+          `EXDATE:${entry.skipped.map((day) => floating(fromDayKey(day), start)).join(',')}`,
         ]
       : []),
   ]
@@ -121,7 +123,7 @@ function timing(
 function blockEvent(b: TimeBlock, stamp: string): string[] {
   return [
     'BEGIN:VEVENT',
-    `UID:${escapeText(b.id)}@quiet-calendar`,
+    `UID:${escapeText(b.id)}${OWN_UID}`,
     `DTSTAMP:${stamp}`,
     ...timing(b, new Date(b.start), new Date(b.end)),
     `SUMMARY:${escapeText(b.title)}`,
@@ -138,7 +140,7 @@ function reminderEvent(r: Reminder, stamp: string): string[] {
   const again = every > 0 ? (r.followUp?.times ?? 0) : 0
   return [
     'BEGIN:VEVENT',
-    `UID:${escapeText(r.id)}@quiet-calendar`,
+    `UID:${escapeText(r.id)}${OWN_UID}`,
     `DTSTAMP:${stamp}`,
     ...timing(r, new Date(r.at)),
     `SUMMARY:${escapeText(r.title)}`,

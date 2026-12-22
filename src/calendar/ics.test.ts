@@ -117,3 +117,20 @@ test('a repeating block keeps its length and skipped days', () => {
     assert.ok(lines.includes(line), line)
   }
 })
+
+test('a repeating block first on a day the clocks change ends after it starts', (t) => {
+  // The night the clocks go back in most of Europe, just before they do.
+  const start = new Date(2026, 9, 25, 2, 59)
+  const end = new Date(start.getTime() + 15 * 60_000)
+  if (end.getHours() === 3) return t.skip('no change of the clocks here then')
+  const block = {
+    id: 'b',
+    title: 'Backup',
+    start: start.toISOString(),
+    end: end.toISOString(),
+    days: [6] as 6[],
+  }
+  const lines = unfold(makeIcs({ ...empty, blocks: [block] }))
+  assert.ok(lines.includes('DTSTART:20261025T025900'))
+  assert.ok(lines.includes('DTEND:20261025T031400'))
+})

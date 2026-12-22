@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { importBackup } from './backup.ts'
-import { decodeIcs } from './ics.ts'
+import { decodeIcs, makeIcs } from './ics.ts'
 import { idFor, readIcs, type IcsFile } from './icsImport.ts'
 
 const NOW = new Date('2026-12-22T14:00:00Z')
@@ -377,4 +377,61 @@ test('rules by the hour, and a file whose events are long over', () => {
   assert.match(String(readIcs(file(hourly), NOW)), /could be read/)
   const over = event('DTSTART:20101201T090000Z', 'RRULE:FREQ=WEEKLY;COUNT=5')
   assert.match(String(readIcs(file(over), NOW)), /more than a year ago/)
+})
+
+test('a calendar exported from here comes back as it was, not twice', () => {
+  const here = {
+    reminders: [
+      {
+        id: 'tea',
+        title: 'Tea; with, Ana',
+        description: 'Line one\n<b>two</b>',
+        at: at(2026, 12, 23, 16).toISOString(),
+        followUp: { everyMinutes: 5, times: 3 },
+        updatedAt: 9,
+      },
+      {
+        id: 'plants',
+        title: 'Plants',
+        at: at(2026, 12, 21, 8).toISOString(),
+        days: [0, 3] as (0 | 3)[],
+        skipped: ['2026-12-24'],
+        updatedAt: 9,
+      },
+    ],
+    blocks: [
+      {
+        id: 'gym',
+        title: 'Gym',
+        start: at(2026, 12, 22, 23).toISOString(),
+        end: at(2026, 12, 23, 1).toISOString(),
+        days: [1] as 1[],
+        alertMinutesBefore: 0,
+        updatedAt: 9,
+      },
+    ],
+    unsynced: [],
+    deleted: [],
+    checklists: [],
+    checks: [],
+  }
+  const { backup } = read(makeIcs(here, NOW))
+  const again = importBackup(here, backup, 50)
+  assert.deepEqual([again.added, again.updated], [0, 0])
+  assert.equal(again.data.reminders.length, 2)
+
+  const none = { ...here, reminders: [], blocks: [] }
+  const back = importBackup(none, backup, 50).data
+  const plain = (x: unknown) => JSON.parse(JSON.stringify(x))
+  const stamped = (list: object[]) => list.map((x) => ({ ...x, updatedAt: 50 }))
+  assert.deepEqual(plain(back.reminders), stamped(here.reminders))
+  assert.deepEqual(plain(back.blocks), stamped(here.blocks))
+})
+
+test('a weekly time missing on its first day keeps its hour after it', (t) => {
+  // In most of Europe there is no 2:30 on this Sunday.
+  if (at(2026, 3, 29, 2).getHours() === 2) return t.skip('it exists here')
+  const [r] = read(file(event('DTSTART:20260329T023000', 'RRULE:FREQ=WEEKLY')))
+    .backup.reminders!
+  assert.equal(r.at, new Date(2026, 3, 5, 2, 30).toISOString())
 })

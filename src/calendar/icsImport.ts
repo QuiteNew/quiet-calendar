@@ -1,8 +1,8 @@
 import ICAL from 'ical.js'
 import type { Backup } from './backup.ts'
-import { ALL_DAY_HOUR, looksLikeIcs } from './ics.ts'
+import { ALL_DAY_HOUR, OWN_UID, looksLikeIcs } from './ics.ts'
 import { isBlock, isReminder } from './shape.ts'
-import { addDays, dayKey, startOfDay, weekdayOf } from './dates.ts'
+import { DAY_MS, addDays, dayKey, startOfDay, weekdayOf } from './dates.ts'
 import { dayNumber, daysOfRule, type RepeatRule } from './repeatRule.ts'
 import type { Reminder, TimeBlock, Weekday } from './types.ts'
 
@@ -154,10 +154,15 @@ export function momentOf(
 
 /**
  * An id made from the event's own, so the same file brought in again finds
- * its entries. Two 32-bit hashes, as ids are short and one alone could meet
+ * its entries. One this app exported gets its old id back. Two 32-bit hashes, as ids are short and one alone could meet
  * another in a calendar of many years.
  */
 export function idFor(uid: string): string {
+  if (uid.endsWith(OWN_UID)) {
+    const id = uid.slice(0, -OWN_UID.length)
+    // As long as the sync server takes them.
+    if (id && id.length <= 100) return id
+  }
   let a = 0xdeadbeef
   let b = 0x41c6ce57
   for (let i = 0; i < uid.length; i++) {
@@ -178,10 +183,16 @@ export function idFor(uid: string): string {
 const textOf = (event: ICAL.Component, name: string) =>
   String(event.getFirstPropertyValue(name) ?? '').trim()
 
-/** The event's place and description; some calendars write those as HTML. */
-function noteOf(event: ICAL.Component): string | undefined {
+/**
+ * The event's place and description. Some calendars write those as HTML; a
+ * note from here that has some in it was typed that way.
+ */
+function noteOf(event: ICAL.Component, uid: string): string | undefined {
   let note = textOf(event, 'description')
-  if (/<(?:br|p|div|a|b|i|ul|li|span|html)\b[^>]*>/i.test(note)) {
+  if (
+    !uid.endsWith(OWN_UID) &&
+    /<(?:br|p|div|a|b|i|ul|li|span|html)\b[^>]*>/i.test(note)
+  ) {
     note = note
       .replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, '\n')
       .replace(/<[^>]*>/g, '')
@@ -213,6 +224,22 @@ function alertOf(event: ICAL.Component): number | undefined {
   return before.length > 0 ? Math.min(...before) : undefined
 }
 
+/**
+ * How often a reminder this app exported is sent again, which it writes as
+ * alarms after the start, the same number of minutes apart.
+ */
+function followUpOf(event: ICAL.Component, uid: string) {
+  if (!uid.endsWith(OWN_UID)) return undefined
+  const after = event.getAllSubcomponents('valarm').flatMap((alarm) => {
+    const value = alarm.getFirstPropertyValue('trigger')
+    const minutes =
+      value instanceof ICAL.Duration ? Math.round(value.toSeconds() / 60) : 0
+    return minutes > 0 ? [minutes] : []
+  })
+  if (after.length === 0) return undefined
+  return { everyMinutes: Math.min(...after), times: after.length }
+}
+
 /** When the event last changed, which tells which of two versions is newer. */
 function changedAt(event: ICAL.Component): number {
   const at = event.getFirstPropertyValue('last-modified')
@@ -237,7 +264,7 @@ type Entry =
  * or is for whole days. Null if the calendar couldn't hold it.
  */
 function entryFrom(
-  { component: event, allDay }: Event,
+  { component: event, uid, allDay }: Event,
   id: string,
   start: Date,
   end: Date,
@@ -248,7 +275,7 @@ function entryFrom(
   const base = {
     id,
     title: textOf(event, 'summary').replace(/\s+/g, ' ') || 'Untitled',
-    description: noteOf(event),
+    description: noteOf(event, uid),
     updatedAt: changedAt(event),
     ...repeat,
   }
@@ -256,7 +283,11 @@ function entryFrom(
     const at = new Date(start)
     if (allDay) at.setHours(ALL_DAY_HOUR)
     if (Number.isNaN(at.getTime())) return null
-    const entry = { ...base, at: at.toISOString() }
+    const entry = {
+      ...base,
+      at: at.toISOString(),
+      followUp: followUpOf(event, uid),
+    }
     return isReminder(entry) ? { kind: 'reminder', entry } : null
   }
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null
@@ -450,7 +481,7 @@ function weeklyEntry(
     [rule.byMonth, rule.byMonthDay, rule.byYearDay, rule.bySetPos].every(
       (x) => x.length === 0,
     )
-  if (!plain || (!event.allDay && !fitsADay(event))) return null
+  if (!plain || (!event.allDay && usualLength(event) > DAY_MS)) return null
   const week = addDays(startOfDay(event.start), 7)
   const first = ruleMoments(event, rules, zones, event.start, week).filter(
     (d) => d < week,
@@ -458,19 +489,37 @@ function weeklyEntry(
   if (first.length === 0) return null
   const days = [...new Set(first.map(weekdayOf))].sort() as Weekday[]
   const skipped = leftOut(event, changed, zones).days
-  const [start] = first
-  const end = new Date(
-    start.getTime() + event.end.getTime() - event.start.getTime(),
-  )
+  // A time by this device's clock may not exist on its first day, when the
+  // clocks go forward over it. Entries repeat at the time they start, so this
+  // one starts on the next day that has it.
+  const { time, tzid } = timeOf(event.component, 'dtstart')!
+  const byThisClock = !tzid && time.zone !== ICAL.Timezone.utcTimezone
+  const later = ruleMoments(event, rules, zones, first[0], addDays(week, 7))
+  const start =
+    (byThisClock &&
+      later.find((d) => event.allDay || d.getHours() === time.hour)) ||
+    first[0]
+  const end = new Date(start.getTime() + usualLength(event))
   return entryFrom(event, idFor(event.uid), start, end, {
     days,
     ...(skipped.length > 0 ? { skipped } : {}),
   })
 }
 
-/** Repeating blocks here are a day long at most. */
-const fitsADay = (event: Event) =>
-  event.end.getTime() - event.start.getTime() <= 86_400_000
+/**
+ * How long a repeating event takes, in ms: by the clock on the wall, so that
+ * one first held on a night the clocks change keeps its usual length.
+ */
+function usualLength(event: Event): number {
+  const from = timeOf(event.component, 'dtstart')!
+  const to = timeOf(event.component, 'dtend')
+  if (!to || to.tzid !== from.tzid || to.time.zone !== from.time.zone) {
+    return event.end.getTime() - event.start.getTime()
+  }
+  const wall = ({ year, month, day, hour, minute, second }: ICAL.Time) =>
+    Date.UTC(year, month - 1, day, hour, minute, second)
+  return wall(to.time) - wall(from.time)
+}
 
 /** How far back and ahead of today single times of an event are brought in. */
 export const YEARS_BACK = 1
@@ -571,7 +620,7 @@ export function readIcs(text: string, now = new Date()): IcsFile | string {
       let any = false
       for (const start of occurrences(event, without, zones, now)) {
         const at = start.getTime()
-        const end = new Date(at + event.end.getTime() - event.start.getTime())
+        const end = new Date(at + usualLength(event))
         any =
           keep(entryFrom(event, occurrenceId(event.uid, at), start, end)) || any
       }
