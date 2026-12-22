@@ -2082,6 +2082,17 @@ input::placeholder {
   overflow-wrap: anywhere;
 }
 
+.import-notes {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.import-notes li + li {
+  margin-top: 0.25rem;
+}
+
 .import-parts {
   display: flex;
   flex-direction: column;

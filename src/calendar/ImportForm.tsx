@@ -40,11 +40,17 @@ export type ImportMode = 'add' | 'replace'
 export function ImportForm({
   backup,
   fileName,
+  notes,
   onImport,
   onClose,
 }: {
   backup: Backup
   fileName: string
+  /**
+   * For a file from another calendar, what comes in differently from how it
+   * was there. Such a file is only ever added.
+   */
+  notes?: string[]
   onImport: (parts: Part[], mode: ImportMode) => void
   onClose: () => void
 }) {
@@ -71,7 +77,8 @@ export function ImportForm({
         <h2 className="sheet-title">Import from file</h2>
         <p className="import-file">
           {fileName}
-          {Number.isFinite(made) &&
+          {!notes &&
+            Number.isFinite(made) &&
             `, saved ${new Date(made).toLocaleDateString(undefined, {
               day: 'numeric',
               month: 'long',
@@ -102,35 +109,43 @@ export function ImportForm({
         </ul>
       </fieldset>
 
-      <fieldset className="field">
-        <legend>How</legend>
-        <div className="segmented">
-          <label>
-            <input
-              type="radio"
-              name="import-mode"
-              checked={mode === 'add'}
-              onChange={() => setMode('add')}
-            />
-            Add
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="import-mode"
-              checked={mode === 'replace'}
-              onChange={() => setMode('replace')}
-            />
-            Replace
-          </label>
-        </div>
-        <small className="field-hint">
-          {mode === 'add'
-            ? 'What is missing here is added and older versions are updated. Nothing here is taken away.'
-            : 'The parts picked become exactly what the file holds, and the rest of them here is deleted. You are asked first.'}{' '}
-          Settings are applied the same either way.
-        </small>
-      </fieldset>
+      {notes ? (
+        <ul className="import-notes">
+          {notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      ) : (
+        <fieldset className="field">
+          <legend>How</legend>
+          <div className="segmented">
+            <label>
+              <input
+                type="radio"
+                name="import-mode"
+                checked={mode === 'add'}
+                onChange={() => setMode('add')}
+              />
+              Add
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="import-mode"
+                checked={mode === 'replace'}
+                onChange={() => setMode('replace')}
+              />
+              Replace
+            </label>
+          </div>
+          <small className="field-hint">
+            {mode === 'add'
+              ? 'What is missing here is added and older versions are updated. Nothing here is taken away.'
+              : 'The parts picked become exactly what the file holds, and the rest of them here is deleted. You are asked first.'}{' '}
+            Settings are applied the same either way.
+          </small>
+        </fieldset>
+      )}
 
       <footer className="form-actions">
         <button type="button" className="push-right" onClick={onClose}>

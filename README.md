@@ -163,7 +163,14 @@ anything away. Export for other calendars saves an .ics file that other
 calendar apps can open: blocks come with their alert, and reminders are events
 with no length that alarm when they go off, with follow-ups kept. Repeating
 blocks and reminders repeat on the same days there, without their skipped days.
-It is a copy that doesn't stay in sync and can't be imported back.
+It is a copy that doesn't stay in sync.
+
+An .ics file from another calendar, such as one exported from Google Calendar,
+Outlook or Apple Calendar, can be brought in with the same Import button. An
+event becomes a time block with its place, description and alert, and one
+without a length a reminder. An event for a whole day becomes a reminder at
+9:00. Bringing the same calendar in again adds only what is new and updates
+what has changed there since.
 
 ## Running the sync server
 
@@ -363,6 +370,7 @@ quiet-calendar/
 │   │   ├── day.ts              # one day's entries in time order
 │   │   ├── backup.ts           # backup file: make, read, import
 │   │   ├── ics.ts              # .ics export for other calendar apps
+│   │   ├── icsImport.ts        # reads .ics files from other calendars
 │   │   ├── BackupSettings.tsx  # export and import buttons
 │   │   ├── EntryForm.tsx       # form to add and edit entries
 │   │   ├── TodayView.tsx       # now, next, and the rest of the day

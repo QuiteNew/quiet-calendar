@@ -14,9 +14,11 @@ import {
   type ExportChoice,
   type Part,
 } from './backup'
+import { formatHour } from './dates'
 import { ImportForm, type ImportMode } from './ImportForm'
 import { ReplaceConfirm } from './ReplaceConfirm'
-import { makeIcs } from './ics'
+import { ALL_DAY_HOUR, decodeIcs, looksLikeIcs, makeIcs } from './ics'
+import type { IcsFile } from './icsImport'
 import type { CalendarData } from './types'
 
 const entries = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`
@@ -52,6 +54,20 @@ const PART_NAMES: Record<Part, string> = {
   settings: 'settings',
 }
 
+/** What to know before bringing in a file from another calendar. */
+function icsNotes({ allDay, repeating, unread }: IcsFile): string[] {
+  const events = (n: number, what: string) =>
+    `${n} ${what} ${n === 1 ? 'event' : 'events'}`
+  return [
+    allDay > 0 &&
+      `${events(allDay, 'all-day')} will remind at ${formatHour(ALL_DAY_HOUR)}.`,
+    repeating > 0 &&
+      `${events(repeating, 'repeating')} can't be brought in yet.`,
+    unread > 0 && `${events(unread, 'damaged')} couldn't be read.`,
+    'What you brought in from this calendar before is not added twice.',
+  ].filter((x) => typeof x === 'string')
+}
+
 /** Export the calendar to a file and import it back. */
 export function BackupSettings({
   data,
@@ -74,6 +90,8 @@ export function BackupSettings({
   const [opened, setOpened] = useState<{
     backup: Backup
     fileName: string
+    /** For a file from another calendar. */
+    notes?: string[]
   } | null>(null)
   const chosen = EXPORT_CHOICES.find((x) => x.id === choice)!
   /** A replace waiting to be confirmed, with what it would take away. */
@@ -116,7 +134,21 @@ export function BackupSettings({
     if (!file) return
     setError('')
     setMessage('')
-    const backup = parseBackup(await file.text())
+    const text = decodeIcs(new Uint8Array(await file.arrayBuffer()))
+    if (looksLikeIcs(text)) {
+      try {
+        // Loaded only now, as reading other calendars takes a library.
+        const { readIcs } = await import('./icsImport')
+        const read = readIcs(text)
+        if (typeof read === 'string') return setError(read)
+        const { backup } = read
+        setOpened({ backup, fileName: file.name, notes: icsNotes(read) })
+      } catch {
+        setError("Couldn't read this calendar file.")
+      }
+      return
+    }
+    const backup = parseBackup(text)
     if (typeof backup === 'string') return setError(backup)
     setOpened({ backup, fileName: file.name })
   }
@@ -208,7 +240,7 @@ export function BackupSettings({
     <div className="backup-settings">
       <p>
         Save the app to a file, all of it or one part, or bring it back from
-        one. Importing adds what is missing and keeps everything else.
+        one. An .ics file from another calendar can be imported as well.
       </p>
       <label className="field export-choice">
         <span>What to export</span>
@@ -245,7 +277,7 @@ export function BackupSettings({
       <input
         ref={fileInput}
         type="file"
-        accept=".json,application/json"
+        accept=".json,.ics,application/json,text/calendar"
         hidden
         onChange={handleFile}
       />
@@ -258,6 +290,7 @@ export function BackupSettings({
           <ImportForm
             backup={opened.backup}
             fileName={opened.fileName}
+            notes={opened.notes}
             onImport={(parts, mode) => handleImport(opened.backup, parts, mode)}
             onClose={() => setOpened(null)}
           />

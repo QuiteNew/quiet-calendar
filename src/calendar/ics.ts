@@ -170,3 +170,18 @@ export function makeIcs(data: CalendarData, now = new Date()): string {
   ]
   return lines.map(foldLine).join('\r\n') + '\r\n'
 }
+
+/** When an event for a whole day reminds, as it has no time of its own. */
+export const ALL_DAY_HOUR = 9
+
+/** The file's text, also when an older program didn't write it as UTF-8. */
+export function decodeIcs(bytes: Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes)
+  }
+}
+
+export const looksLikeIcs = (text: string) =>
+  /^\uFEFF?\s*BEGIN:VCALENDAR/i.test(text)
