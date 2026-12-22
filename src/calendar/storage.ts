@@ -55,10 +55,25 @@ function done<T>(request: IDBRequest<T>): Promise<T> {
   })
 }
 
-function openDatabase(): Promise<IDBDatabase> {
+/** Set once the database was closed under this tab; the next save opens it again. */
+let closed = false
+
+async function openDatabase(): Promise<IDBDatabase> {
   const request = indexedDB.open(DB_NAME, 1)
   request.onupgradeneeded = () => request.result.createObjectStore(STORE)
-  return done(request)
+  const database = await done(request)
+  // A newer version of the app asking to change how the calendar is kept
+  // waits until every tab lets go: this one does, rather than hold it up
+  // until it is closed. Its saves then fail, and say so, until a reload.
+  database.onversionchange = () => {
+    database.close()
+    closed = true
+  }
+  // The browser closes it too, such as when the site's data is cleared.
+  database.onclose = () => {
+    closed = true
+  }
+  return database
 }
 
 async function readKept(database: IDBDatabase): Promise<Kept | undefined> {
@@ -79,7 +94,10 @@ function writeKept(database: IDBDatabase, json: string): Promise<number> {
     let version = 0
     const current = store.get(DATA_KEY)
     current.onsuccess = () => {
-      version = ((current.result as Kept | undefined)?.version ?? 0) + 1
+      // Numbers go on from the latest this tab has seen, even when the
+      // database was emptied under it, so they still tell which is newer.
+      const stored = (current.result as Kept | undefined)?.version ?? 0
+      version = Math.max(stored, latest.version) + 1
       try {
         store.put({ version, json } satisfies Kept, DATA_KEY)
       } catch (error) {
@@ -192,7 +210,7 @@ function listenToOtherTabs(database: IDBDatabase) {
   // A message can be missed, such as by a tab the browser put to sleep.
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState !== 'visible' || writing) return
-    const kept = await readKept(database).catch(() => undefined)
+    const kept = await readKept(db ?? database).catch(() => undefined)
     if (kept && seen(kept) && !writing) adopt(kept)
   })
 }
@@ -216,17 +234,42 @@ export function saveData(data: CalendarData): void {
     return
   }
   waiting = json
-  if (!writing) void writeWaiting(db)
+  if (!writing) void writeWaiting()
 }
 
-async function writeWaiting(database: IDBDatabase) {
+/**
+ * Writes to the database, opening it again first if it was closed under
+ * this tab. Without that, every save after it failed until a reload.
+ */
+async function write(json: string): Promise<number> {
+  const reopen = async () => {
+    db = await openDatabase()
+    closed = false
+    return writeKept(db, json)
+  }
+  if (closed || !db) return reopen()
+  try {
+    return await writeKept(db, json)
+  } catch (error) {
+    // Closed without a word yet: the browser refuses with this.
+    if (
+      !(error instanceof DOMException) ||
+      error.name !== 'InvalidStateError'
+    ) {
+      throw error
+    }
+    return reopen()
+  }
+}
+
+async function writeWaiting() {
   writing = true
   let written: Kept | null = null
   while (waiting !== null) {
     const json = waiting
     waiting = null
     try {
-      written = { version: await writeKept(database, json), json }
+      written = { version: await write(json), json }
       seen(written)
       channel?.postMessage(written)
       report(true)
