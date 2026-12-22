@@ -162,3 +162,72 @@ test('today with a time already over means later today', () => {
     on(16, 12, 30),
   )
 })
+
+test('days counted from today and days of the month', () => {
+  const at = (text: string) => {
+    const entry = parse(text)
+    assert.equal(entry?.title, 'Tea', text)
+    return (entry as { at: Date }).at
+  }
+  assert.deepEqual(at('tea in 3 days 4pm'), on(19, 16))
+  assert.deepEqual(at('tea in two weeks 4pm'), on(30, 16))
+  assert.deepEqual(at('tea in a week 4pm'), on(23, 16))
+  assert.deepEqual(at('tea next week 4pm'), on(23, 16))
+  assert.deepEqual(at('tea next month 4pm'), new Date(2027, 0, 16, 16))
+  assert.deepEqual(at('tea day after tomorrow 4pm'), on(18, 16))
+  assert.deepEqual(at('tea the day after tomorrow at 4pm'), on(18, 16))
+  assert.deepEqual(at('tea this friday 4pm'), on(18, 16))
+  assert.deepEqual(at('tea on the 20th 4pm'), on(20, 16))
+  // The 5th has been this month.
+  assert.deepEqual(at('tea on the 5th 4pm'), new Date(2027, 0, 5, 16))
+  // A month after January 31 is the last of February, and then the 31st
+  // comes round in March.
+  const january = new Date(2027, 0, 31, 10)
+  const from = (text: string) =>
+    (parseQuickEntry(text, january) as { at: Date }).at
+  assert.deepEqual(from('tea in 1 month 4pm'), new Date(2027, 1, 28, 16))
+  assert.deepEqual(from('tea on the 30th 4pm'), new Date(2027, 2, 30, 16))
+})
+
+test('written dates, with a year or in the order of the device', () => {
+  const at = (text: string, dayFirst: boolean) => {
+    const entry = parseQuickEntry(text, NOW, () => dayFirst)
+    assert.equal(entry?.title, 'Tea', text)
+    return (entry as { at: Date }).at
+  }
+  for (const text of ['24.12.', '24.12.2026', '2026-12-24', '24th dec']) {
+    assert.deepEqual(at(`tea ${text} 16:00`, false), on(24, 16), text)
+  }
+  assert.deepEqual(at('tea dec 24 2027 4pm', true), new Date(2027, 11, 24, 16))
+  assert.deepEqual(at('tea 24 dec 2027 4pm', true), new Date(2027, 11, 24, 16))
+  assert.deepEqual(at('tea 5/3 4pm', true), new Date(2027, 2, 5, 16))
+  assert.deepEqual(at('tea 5/3 4pm', false), new Date(2027, 4, 3, 16))
+  // Only one order fits, whatever the device does.
+  assert.deepEqual(at('tea 24/12 4pm', false), on(24, 16))
+  assert.deepEqual(at('tea 12/24 4pm', true), on(24, 16))
+})
+
+test('what only looks like a date stays in the title', () => {
+  for (const [text, title] of [
+    ['cut 1/2 kg butter 4pm', 'Cut 1/2 kg butter'],
+    ['support 24/7 4pm', 'Support 24/7'],
+    ['tea feb 30 4pm', 'Tea feb 30'],
+    ['tea 2026-02-30 4pm', 'Tea 2026-02-30'],
+    ['read the news 4pm', 'Read the news'],
+    ['one day in paris 4pm', 'One day in paris'],
+    ['call in 999999 months 4pm', 'Call in 999999 months'],
+  ]) {
+    const entry = parse(text)
+    assert.equal(entry?.title, title)
+    assert.deepEqual((entry as { at: Date }).at, on(16, 16), text)
+  }
+})
+
+test('the same time twice is a reminder, not a whole day', () => {
+  assert.deepEqual(parse('tea 4pm-4pm'), {
+    kind: 'reminder',
+    title: 'Tea',
+    at: on(16, 16),
+  })
+  assert.equal(parse('tea 9-9')?.kind, 'block')
+})

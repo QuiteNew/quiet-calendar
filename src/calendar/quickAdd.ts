@@ -83,6 +83,81 @@ function calendarDate(month: number, day: number, now: Date): Date | null {
   return null
 }
 
+/** A real date in a year the calendar takes, or null. */
+function exactDate(year: number, month: number, day: number): Date | null {
+  if (year < 1970 || year > 9999) return null
+  const d = new Date(year, month, day)
+  return d.getMonth() === month && d.getDate() === day ? d : null
+}
+
+/** Whether this device writes the day before the month, as in 24/12. */
+const dayFirst = () => {
+  const parts = new Intl.DateTimeFormat().formatToParts(new Date(2026, 11, 24))
+  const at = (type: string) => parts.findIndex((p) => p.type === type)
+  return at('day') < at('month')
+}
+
+/** Written with a slash these are amounts or a saying, not dates. */
+const NOT_DATES = new Set(['1/2', '1/3', '2/3', '1/4', '3/4', '24/7'])
+
+/**
+ * The date in "2026-12-24", "24.12.", "24.12.2026", "24/12" or "12/24/2026".
+ * With slashes the order is the device's, unless only the other one fits.
+ * "24.12" without the last dot could be a time and isn't read as a date.
+ */
+function writtenDate(
+  text: string,
+  now: Date,
+  daysFirst: () => boolean,
+): Date | null {
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text)
+  if (iso) return exactDate(+iso[1], +iso[2] - 1, +iso[3])
+  const m =
+    /^(\d{1,2})\.(\d{1,2})\.(\d{4})?$/.exec(text) ??
+    /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/.exec(text)
+  if (!m || NOT_DATES.has(text)) return null
+  let [day, month] = [+m[1], +m[2]]
+  if (
+    text.includes('/') &&
+    (day > 12 || month > 12 ? month > 12 : !daysFirst())
+  )
+    [day, month] = [month, day]
+  return m[3]
+    ? exactDate(+m[3], month - 1, day)
+    : calendarDate(month - 1, day, now)
+}
+
+/** The day in "24" or "24th", or null. */
+function dayNumber(text: string): number | null {
+  const m = /^(\d{1,2})(st|nd|rd|th)?$/.exec(text)
+  return m ? +m[1] : null
+}
+
+const NUMBERS = 'one two three four five six seven eight nine ten'.split(' ')
+
+/** The amount in "3", "a" or "three", or null. */
+function amount(text: string): number | null {
+  if (/^\d{1,6}$/.test(text)) return Number(text)
+  if (text === 'a' || text === 'an') return 1
+  const i = NUMBERS.indexOf(text)
+  return i === -1 ? null : i + 1
+}
+
+/** The day `count` of `unit` after `now`, or null for units that aren't days. */
+function daysAhead(count: number, unit: string, now: Date): Date | null {
+  const today = startOfDay(now)
+  let day: Date
+  if (/^days?$/.test(unit)) day = addDays(today, count)
+  else if (/^weeks?$/.test(unit)) day = addDays(today, count * 7)
+  else if (/^months?$/.test(unit)) {
+    // A month after the 31st is the last day of a shorter month.
+    const last = new Date(now.getFullYear(), now.getMonth() + count + 1, 0)
+    day = new Date(last)
+    day.setDate(Math.min(now.getDate(), last.getDate()))
+  } else return null
+  return day.getFullYear() <= 9999 ? day : null
+}
+
 const atTime = (day: Date, minutes: number) => {
   const d = new Date(day)
   d.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0)
@@ -100,6 +175,7 @@ const LINKS = new Set([
   'till',
   '-',
   '–',
+  'the',
 ])
 
 /**
@@ -111,6 +187,7 @@ const LINKS = new Set([
 export function parseQuickEntry(
   text: string,
   now = new Date(),
+  daysFirst = dayFirst,
 ): QuickEntry | null {
   const words = text.trim().split(/\s+/).filter(Boolean)
   const lower = words.map((w) => w.toLowerCase().replace(/,$/, ''))
@@ -138,6 +215,16 @@ export function parseQuickEntry(
     if (w === 'today' || w === 'tonight') {
       day = startOfDay(now)
       tonight ||= w === 'tonight'
+      take(i)
+    } else if (w === 'day' && next === 'after' && lower[i + 2] === 'tomorrow') {
+      day = addDays(startOfDay(now), 2)
+      take(i, i + 1, i + 2)
+      i += 2
+    } else if (w === 'next' && /^(week|month)$/.test(next)) {
+      day = daysAhead(1, next, now)
+      take(i, i + 1)
+    } else if (writtenDate(w, now, daysFirst)) {
+      day = writtenDate(w, now, daysFirst)
       take(i)
     } else if (w === 'tomorrow') {
       day = addDays(startOfDay(now), 1)
@@ -170,13 +257,41 @@ export function parseQuickEntry(
         startOfDay(now),
         ahead === 0 && lower[i - 1] === 'next' ? 7 : ahead,
       )
-      take(i, ...(lower[i - 1] === 'next' ? [i - 1] : []))
-    } else if (month(w) !== null && /^\d{1,2}$/.test(next)) {
-      day = calendarDate(month(w)!, Number(next), now) ?? day
-      take(i, i + 1)
-    } else if (/^\d{1,2}$/.test(w) && month(next) !== null) {
-      day = calendarDate(month(next)!, Number(w), now) ?? day
-      take(i, i + 1)
+      take(i, ...(/^(next|this)$/.test(lower[i - 1] ?? '') ? [i - 1] : []))
+    } else if (
+      (month(w) !== null && dayNumber(next) !== null) ||
+      (dayNumber(w) !== null && month(next) !== null)
+    ) {
+      // "dec 24", "24 dec" or "24th december", with a year after it or not.
+      const [m, d] = month(w) !== null ? [w, next] : [next, w]
+      const year = /^\d{4}$/.test(lower[i + 2] ?? '') ? +lower[i + 2] : null
+      const date = year
+        ? exactDate(year, month(m)!, dayNumber(d)!)
+        : calendarDate(month(m)!, dayNumber(d)!, now)
+      // One that doesn't exist, like Feb 30, stays in the title to be seen.
+      if (date) {
+        day = date
+        take(i, i + 1, ...(year ? [i + 2] : []))
+        if (year) i += 2
+      }
+    } else if (w === 'the' && /^\d{1,2}(st|nd|rd|th)$/.test(next)) {
+      // "On the 5th": this month's, or the next one that has such a day.
+      for (let ahead = 0; ahead < 12; ahead++) {
+        const m = new Date(now.getFullYear(), now.getMonth() + ahead, 1)
+        const d = exactDate(m.getFullYear(), m.getMonth(), dayNumber(next)!)
+        if (!d || d < startOfDay(now)) continue
+        day = d
+        take(i, i + 1)
+        break
+      }
+    } else if (
+      w === 'in' &&
+      amount(next) !== null &&
+      daysAhead(amount(next)!, lower[i + 2] ?? '', now)
+    ) {
+      day = daysAhead(amount(next)!, lower[i + 2], now)
+      take(i, i + 1, i + 2)
+      i += 2
     } else if (w === 'in' && /^\d+$/.test(next)) {
       const unit = lower[i + 2] ?? ''
       const scale = /^(min|mins|minutes?)$/.test(unit)
@@ -240,6 +355,9 @@ export function parseQuickEntry(
   if (end !== null && end <= start && end < 12 * 60 && end + 12 * 60 > start) {
     end += 12 * 60
   }
+
+  // The same time twice, as in "4pm-4pm", is no stretch of time.
+  if (end === start) end = null
 
   // "Tonight 7" is in the evening, and so is "today 7" said once 7 in the
   // morning is over, as long as the evening one is still to come.
