@@ -14,6 +14,7 @@ import {
 } from 'electron'
 import { readChoices, saveChoices } from './choices.ts'
 import { APP_ORIGIN, pageServer, syncAddress } from './page.ts'
+import { waitAfterCrash } from './restarts.ts'
 import { SMALLEST, readPlace, savePlace } from './windowPlace.ts'
 
 /** As long as the page itself waits for a sync; see src/sync/api.ts. */
@@ -114,7 +115,29 @@ function createWindow({ hidden = false } = {}) {
     event.preventDefault()
     openOutside(event.url)
   })
+  startAgainAfterCrashes(created)
   void created.loadURL(`${APP_ORIGIN}/`)
+}
+
+/**
+ * The page is what looks for due reminders. Should it crash with the window
+ * closed, nothing would show that they stopped, so it is started again; the
+ * ones that came due meanwhile show then.
+ */
+function startAgainAfterCrashes(created: BrowserWindow) {
+  let crashes: number[] = []
+  created.webContents.on('render-process-gone', (_event, { reason }) => {
+    if (quitting || reason === 'clean-exit') return
+    console.warn('The page stopped:', reason)
+    const now = Date.now()
+    crashes = [...crashes.slice(-9), now]
+    setTimeout(() => reviveIfCrashed(created), waitAfterCrash(crashes, now))
+  })
+}
+
+function reviveIfCrashed(created: BrowserWindow) {
+  if (created.isDestroyed() || !created.webContents.isCrashed()) return
+  created.webContents.reload()
 }
 
 /** Said once, or closing the window would look like the end of the app. */
@@ -156,6 +179,7 @@ function currentChoices() {
 /** Brings the window to the front. */
 function showWindow() {
   if (!window) return createWindow()
+  reviveIfCrashed(window)
   if (window.isMinimized()) window.restore()
   window.show()
   window.focus()

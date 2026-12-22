@@ -411,6 +411,7 @@ quiet-calendar/
 │   ├── icon.ico                # the app's icon, drawn from the favicon
 │   ├── page.ts                 # hands the window the built web app
 │   ├── preload.cjs             # what the page may ask the app for
+│   ├── restarts.ts             # when to start a crashed page again
 │   └── windowPlace.ts          # where the window was left
 ├── server/                     # the sync server
 │   ├── main.ts                 # HTTP server, token check, routes
