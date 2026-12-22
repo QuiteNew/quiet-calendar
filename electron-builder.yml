@@ -1,0 +1,29 @@
+# The Windows installer: npm run desktop:installer, which leaves it in release/.
+appId: app.quietcalendar
+productName: Quiet Calendar
+copyright: QuiteNew
+directories:
+  output: release
+# The web app is already bundled in dist, so nothing from node_modules is needed.
+files:
+  - dist
+  - desktop
+  - server/static.ts
+  - '!node_modules'
+  - '!desktop/*.test.ts'
+win:
+  icon: desktop/icon.ico
+  target: nsis
+nsis:
+  artifactName: Quiet Calendar Setup ${version}.${ext}
+  # For this user only, so it asks for no administrator. The calendar stays
+  # when the app is uninstalled, and is there again if it's put back.
+  perMachine: false
+  deleteAppDataOnUninstall: false
+electronFuses:
+  # The program runs this app and can't be started as a plain Node.
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  onlyLoadAppFromAsar: true
+npmRebuild: false
+publish: null

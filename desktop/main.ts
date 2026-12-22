@@ -32,7 +32,9 @@ let tray: Tray | null = null
 /** Set once the app is really on its way out, rather than to the tray. */
 let quitting = false
 
-app.setName('Quiet Calendar')
+// Names the folder its data is in too, so one run from the sources keeps to
+// its own and never writes to the installed app's calendar.
+app.setName(app.isPackaged ? 'Quiet Calendar' : 'Quiet Calendar (sources)')
 // Windows shows notifications only for an app it can name.
 app.setAppUserModelId('app.quietcalendar')
 

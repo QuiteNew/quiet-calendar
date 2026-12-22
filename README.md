@@ -267,8 +267,17 @@ a card to turn that off, and to start the app when you sign in to the computer,
 which then shows only the icon.
 
 ```sh
-npm run desktop       # builds the web app and opens it in its window
+npm run desktop             # builds the web app and opens it in its window
+npm run desktop:installer   # makes the Windows installer in release/
 ```
+
+The installer puts the app in the Start menu for the current user and asks for
+no administrator. It isn't signed, as that takes a paid certificate, so Windows
+may warn about an unknown publisher the first time: **More info**, then **Run
+anyway**. A newer installer updates the app in place. Uninstalling leaves the
+calendar in `%APPDATA%\Quiet Calendar`, where it is found again should the app
+come back. The app run from the sources keeps a calendar of its own, apart from
+the installed one.
 
 ## Roadmap
 
@@ -307,7 +316,7 @@ npm run desktop       # builds the web app and opens it in its window
 - [x] ~~Checklists for time blocks~~
 - [x] ~~Export checklists to Excel~~
 - [x] ~~Statistics for checklists~~
-- [ ] Desktop app: a window of its own, running in the tray, an installer
+- [x] ~~Desktop app for Windows, running by the clock, with an installer~~
 - [ ] Choose where the server runs and set it up with https
 - [ ] A document that explains how the code works
 
@@ -393,6 +402,7 @@ quiet-calendar/
 │       ├── PhoneServerService.java  # keeps it running in the background
 │       └── PhoneServerPlugin.java   # start and stop it from the app
 ├── capacitor.config.ts         # Android app settings
+├── electron-builder.yml        # what goes into the Windows installer
 ├── desktop/                    # the desktop app (Electron)
 │   ├── main.ts                 # window, tray, links, permissions, sync calls
 │   ├── choices.ts              # whether it keeps running when closed
@@ -426,6 +436,7 @@ npm run dev           # web app dev server, forwards /api to the sync server
 npm run server        # sync server (needs a .env with QC_TOKEN)
 npm run build         # type-check and build to dist/
 npm run desktop       # build and open the desktop app
+npm run desktop:installer  # make the Windows installer
 npm run android:sync  # build and copy the web app into the Android project
 npm test              # server, backup, .ics and schedule tests
 npm run lint          # ESLint
