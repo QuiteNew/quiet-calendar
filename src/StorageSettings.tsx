@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { useEffect, useMemo, useState } from 'react'
 import type { CalendarData } from './calendar/types'
+import { desktop } from './desktop'
 
 /** Whether the browser has promised to keep the app's data, if it says. */
 type Kept = 'yes' | 'no' | 'refused' | 'unknown'
@@ -19,8 +20,8 @@ function sizeOf(characters: number): string {
     : `about ${megabytes.format(mb)}`
 }
 
-/** The Android app's storage is its own and isn't cleared to make room. */
-const native = Capacitor.isNativePlatform()
+/** An installed app's storage is its own and isn't cleared to make room. */
+const native = Capacitor.isNativePlatform() || !!desktop
 const canAsk =
   !native && typeof navigator !== 'undefined' && !!navigator.storage?.persist
 

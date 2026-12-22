@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
+import { desktop } from '../desktop'
 import { isNativeApp } from './useNativeNotifications'
 
-/** The Android app schedules its own notifications and needs no push. */
+/**
+ * The Android app schedules its own notifications and needs no push, and the
+ * desktop app has no push service.
+ */
 const pushSupported =
   !isNativeApp &&
+  !desktop &&
   typeof window !== 'undefined' &&
   'serviceWorker' in navigator &&
   'PushManager' in window

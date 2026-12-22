@@ -22,7 +22,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['server/**/*.ts'],
+    files: ['server/**/*.ts', 'desktop/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
   prettier,

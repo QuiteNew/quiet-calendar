@@ -28,6 +28,8 @@ Android's own SQLite and speaks the same API as the Node server, rather than
 embedding Node in the app. Notifications for the closed web app use standard web push,
 which passes through the browser maker's push service; the messages are
 encrypted end to end and the server needs no account or key from anyone.
+The desktop app is built with Electron, chosen over Tauri because it needs no
+second language or toolchain.
 Everything should stay simple and easy to organize.
 
 ## Conventions

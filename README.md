@@ -251,6 +251,20 @@ the app also asks to find and connect to nearby devices: that is Android's
 permission for the local network, and a server at home can only be reached when
 it is allowed.
 
+## Desktop app
+
+The desktop app is the same calendar in a window of its own, built with
+Electron, and it needs no browser and no server. Its calendar is kept apart
+from the one in the browser: sync, or a backup file, brings one into the other.
+Sync works as in the Android app, with the server's address and token, and a
+server at home can use a plain http address. The window opens where it was
+left, opening the app a second time shows the window already open, and links
+open in the browser.
+
+```sh
+npm run desktop       # builds the web app and opens it in its window
+```
+
 ## Roadmap
 
 - [x] ~~Week view with time blocks and reminders~~
@@ -288,6 +302,7 @@ it is allowed.
 - [x] ~~Checklists for time blocks~~
 - [x] ~~Export checklists to Excel~~
 - [x] ~~Statistics for checklists~~
+- [ ] Desktop app: a window of its own, running in the tray, an installer
 - [ ] Choose where the server runs and set it up with https
 - [ ] A document that explains how the code works
 
@@ -318,6 +333,7 @@ quiet-calendar/
 │   ├── useNow.ts               # the time, updated every minute
 │   ├── useSwipe.ts             # sideways swipes and which way a view moved
 │   ├── useShortcuts.ts         # keyboard shortcuts
+│   ├── desktop.ts              # what the desktop app offers the page
 │   ├── saveFile.ts             # downloads a file, or shares it on Android
 │   ├── nativeCopy.ts           # second copy of the data on Android
 │   ├── calendar/
@@ -371,6 +387,11 @@ quiet-calendar/
 │       ├── PhoneServerService.java  # keeps it running in the background
 │       └── PhoneServerPlugin.java   # start and stop it from the app
 ├── capacitor.config.ts         # Android app settings
+├── desktop/                    # the desktop app (Electron)
+│   ├── main.ts                 # the window, links, permissions, sync calls
+│   ├── page.ts                 # hands the window the built web app
+│   ├── preload.cjs             # what the page may ask the app for
+│   └── windowPlace.ts          # where the window was left
 ├── server/                     # the sync server
 │   ├── main.ts                 # HTTP server, token check, routes
 │   ├── store.ts                # SQLite storage, newer edit wins
@@ -396,6 +417,7 @@ npm install
 npm run dev           # web app dev server, forwards /api to the sync server
 npm run server        # sync server (needs a .env with QC_TOKEN)
 npm run build         # type-check and build to dist/
+npm run desktop       # build and open the desktop app
 npm run android:sync  # build and copy the web app into the Android project
 npm test              # server, backup, .ics and schedule tests
 npm run lint          # ESLint

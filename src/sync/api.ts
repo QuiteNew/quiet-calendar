@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { desktop } from '../desktop'
 import { readLocally, saveLocally } from '../localSave'
 import { keepNativeCopy } from '../nativeCopy'
 import { parseSyncReply, type Change, type SyncReply } from './merge'
@@ -46,8 +47,8 @@ export function saveSyncSettings(settings: SyncSettings): void {
   keepNativeCopy(SETTINGS_KEY, json)
 }
 
-/** True in the Android app, where the page isn't served by the sync server. */
-export const needsServerUrl = Capacitor.isNativePlatform()
+/** True in the installed apps, whose page isn't served by the sync server. */
+export const needsServerUrl = Capacitor.isNativePlatform() || !!desktop
 
 /**
  * Turns what was typed into a server address without a trailing slash, adding
@@ -107,16 +108,22 @@ async function request(
   since: number,
   changes: Change[],
 ): Promise<SyncReply> {
+  const body = JSON.stringify({ since, changes })
   let res: Response
   try {
-    res = await fetch(`${serverUrl}/api/sync`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ since, changes }),
-    })
+    if (desktop) {
+      const answer = await desktop.sync(serverUrl, token, body)
+      res = new Response(answer.body, { status: answer.status })
+    } else {
+      res = await fetch(`${serverUrl}/api/sync`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body,
+      })
+    }
   } catch {
     throw new SyncError("Can't reach the sync server.")
   }
