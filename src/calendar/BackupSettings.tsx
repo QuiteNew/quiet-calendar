@@ -55,14 +55,16 @@ const PART_NAMES: Record<Part, string> = {
 }
 
 /** What to know before bringing in a file from another calendar. */
-function icsNotes({ allDay, repeating, unread }: IcsFile): string[] {
+function icsNotes({ allDay, oneByOne, unread }: IcsFile): string[] {
   const events = (n: number, what: string) =>
     `${n} ${what} ${n === 1 ? 'event' : 'events'}`
   return [
     allDay > 0 &&
       `${events(allDay, 'all-day')} will remind at ${formatHour(ALL_DAY_HOUR)}.`,
-    repeating > 0 &&
-      `${events(repeating, 'repeating')} can't be brought in yet.`,
+    oneByOne > 0 &&
+      `${events(oneByOne, 'repeating')} that ${
+        oneByOne === 1 ? "isn't weekly or has" : "aren't weekly or have"
+      } an end will be added one by one, from a year ago to two years ahead.`,
     unread > 0 && `${events(unread, 'damaged')} couldn't be read.`,
     'What you brought in from this calendar before is not added twice.',
   ].filter((x) => typeof x === 'string')

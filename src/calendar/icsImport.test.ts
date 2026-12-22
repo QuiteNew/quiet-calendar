@@ -153,7 +153,7 @@ test('events without a length and for whole days become reminders', () => {
 
 test('a damaged event is counted and the others still come in', () => {
   const good = event('UID:good', 'DTSTART:20261224T090000Z')
-  const { backup, unread, repeating } = read(
+  const { backup, unread } = read(
     file(
       event('UID:1', 'DTSTART:2026'),
       event(
@@ -165,12 +165,10 @@ test('a damaged event is counted and the others still come in', () => {
       event('UID:4', 'DTSTART:99991399T999999Z'),
       event('UID:7', 'DTSTART:20260230T090000Z'),
       event('UID:5', 'DTSTART:20261224T090000Z', 'STATUS:CANCELLED'),
-      event('UID:6', 'DTSTART:20261224T090000Z', 'RRULE:FREQ=WEEKLY'),
       good,
     ),
   )
   assert.equal(backup.reminders!.length, 1)
-  assert.equal(repeating, 1)
   assert.equal(unread, 5)
 })
 
@@ -231,4 +229,152 @@ test('the same file again adds nothing, and a later version updates', () => {
   const updated = importBackup(once.data, later, at + 2000)
   assert.deepEqual([updated.added, updated.updated], [0, 1])
   assert.equal(updated.data.blocks[0].title, 'Dentist, moved')
+})
+
+const at = (y: number, m: number, d: number, h = 0) => new Date(y, m - 1, d, h)
+
+test('a weekly event repeats here too, without the days taken out', () => {
+  // Monday December 7, 18:00, on Mondays and Thursdays.
+  const { backup, oneByOne } = read(
+    file(
+      event(
+        'UID:gym',
+        'SUMMARY:Gym',
+        'DTSTART:20261207T180000',
+        'DTEND:20261207T190000',
+        'RRULE:FREQ=WEEKLY;WKST=MO;BYDAY=TH,MO',
+        'EXDATE:20261210T180000,20261217T180000',
+        'EXDATE;VALUE=DATE:20261224',
+      ),
+      // One moved to another hour, and one called off.
+      event(
+        'UID:gym',
+        'SUMMARY:Gym, later',
+        'RECURRENCE-ID:20261221T180000',
+        'DTSTART:20261221T200000',
+        'DTEND:20261221T210000',
+      ),
+      event(
+        'UID:gym',
+        'RECURRENCE-ID:20261228T180000',
+        'DTSTART:20261228T180000',
+        'STATUS:CANCELLED',
+      ),
+      event('UID:pill', 'DTSTART:20261207T080000', 'RRULE:FREQ=DAILY'),
+    ),
+  )
+  assert.equal(oneByOne, 0)
+  const [moved, gym] = [...backup.blocks!].sort((a) => (a.days ? 1 : -1))
+  assert.deepEqual(gym.days, [0, 3])
+  assert.equal(gym.start, at(2026, 12, 7, 18).toISOString())
+  assert.deepEqual(gym.skipped, [
+    '2026-12-10',
+    '2026-12-17',
+    '2026-12-21',
+    '2026-12-24',
+    '2026-12-28',
+  ])
+  assert.equal(backup.blocks!.length, 2)
+  assert.deepEqual(
+    [moved.title, moved.start],
+    ['Gym, later', at(2026, 12, 21, 20).toISOString()],
+  )
+  assert.deepEqual(backup.reminders![0].days, [0, 1, 2, 3, 4, 5, 6])
+})
+
+test('a weekly event from far away falls on the days it has here', () => {
+  // Monday 9:00 in Auckland is Sunday evening in Europe and America.
+  const [r] = read(
+    file(
+      event(
+        'DTSTART;TZID=Pacific/Auckland:20261207T090000',
+        'RRULE:FREQ=WEEKLY;BYDAY=MO',
+        'EXDATE;TZID=Pacific/Auckland:20261214T090000',
+      ),
+    ),
+  ).backup.reminders!
+  const first = new Date('2026-12-06T20:00:00Z')
+  assert.equal(r.at, first.toISOString())
+  assert.deepEqual(r.days, [(first.getDay() + 6) % 7])
+  const second = new Date('2026-12-13T20:00:00Z')
+  assert.deepEqual(r.skipped, [second.toLocaleDateString('sv')])
+})
+
+test('events that repeat in other ways come in one by one', () => {
+  const starts = (...lines: string[]) => {
+    const { backup, oneByOne } = read(file(event(...lines)))
+    assert.equal(oneByOne, 1)
+    return [
+      ...backup.reminders!.map((r) => r.at),
+      ...backup.blocks!.map((b) => b.start),
+    ]
+  }
+  // A birthday from long ago: last year's to the one in two years.
+  assert.deepEqual(
+    starts('DTSTART;VALUE=DATE:19500412', 'RRULE:FREQ=YEARLY'),
+    [2026, 2027, 2028].map((y) => at(y, 4, 12, 9).toISOString()),
+  )
+  // Up to and with a day, written as a moment in UTC or as a day alone.
+  const course = [
+    'DTSTART;TZID=Europe/Berlin:20261201T100000',
+    'DTEND;TZID=Europe/Berlin:20261201T113000',
+  ]
+  const three = [1, 8, 15].map(
+    (d) => `2026-12-${String(d).padStart(2, '0')}T09:00:00.000Z`,
+  )
+  for (const until of ['20261215T225959Z', '20261215', '20261215T090000Z']) {
+    assert.deepEqual(
+      starts(...course, `RRULE:FREQ=WEEKLY;UNTIL=${until};BYDAY=TU`),
+      three,
+      until,
+    )
+  }
+  assert.deepEqual(
+    starts(
+      ...course,
+      'RRULE:FREQ=WEEKLY;COUNT=5',
+      'EXDATE:20261222T090000Z',
+      'EXDATE;TZID=Europe/Berlin:20261229T100000',
+    ),
+    three,
+  )
+  assert.deepEqual(
+    starts(
+      ...course,
+      'RDATE;TZID=Europe/Berlin:20261208T100000,20261215T100000',
+    ),
+    three,
+  )
+})
+
+test('one time of a series changed later replaces the one brought in', () => {
+  const master = event(
+    'UID:m',
+    'DTSTART:20261201T090000Z',
+    'RRULE:FREQ=MONTHLY;COUNT=2',
+  )
+  const before = read(file(master)).backup.reminders!
+  const after = read(
+    file(
+      master,
+      event(
+        'UID:m',
+        'RECURRENCE-ID:20270101T090000Z',
+        'DTSTART:20270102T100000Z',
+      ),
+    ),
+  ).backup.reminders!
+  assert.deepEqual(
+    before.map((r) => r.id).sort(),
+    after.map((r) => r.id).sort(),
+  )
+  const id = before.find((r) => r.at.startsWith('2027'))!.id
+  assert.equal(after.find((r) => r.id === id)!.at, '2027-01-02T10:00:00.000Z')
+})
+
+test('rules by the hour, and a file whose events are long over', () => {
+  const hourly = event('DTSTART:20261201T090000Z', 'RRULE:FREQ=HOURLY')
+  assert.match(String(readIcs(file(hourly), NOW)), /could be read/)
+  const over = event('DTSTART:20101201T090000Z', 'RRULE:FREQ=WEEKLY;COUNT=5')
+  assert.match(String(readIcs(file(over), NOW)), /more than a year ago/)
 })

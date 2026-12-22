@@ -169,7 +169,10 @@ An .ics file from another calendar, such as one exported from Google Calendar,
 Outlook or Apple Calendar, can be brought in with the same Import button. An
 event becomes a time block with its place, description and alert, and one
 without a length a reminder. An event for a whole day becomes a reminder at
-9:00. Bringing the same calendar in again adds only what is new and updates
+9:00. Events that repeat every week or every day without an end repeat here the
+same way, without the days taken out there. Others, such as a birthday, the
+first Monday of the month or a course with a last day, come in one by one, from
+a year ago to two years ahead. Bringing the same calendar in again adds only what is new and updates
 what has changed there since.
 
 ## Running the sync server
@@ -371,6 +374,7 @@ quiet-calendar/
 │   │   ├── backup.ts           # backup file: make, read, import
 │   │   ├── ics.ts              # .ics export for other calendar apps
 │   │   ├── icsImport.ts        # reads .ics files from other calendars
+│   │   ├── repeatRule.ts       # the days a repeat rule in one means
 │   │   ├── BackupSettings.tsx  # export and import buttons
 │   │   ├── EntryForm.tsx       # form to add and edit entries
 │   │   ├── TodayView.tsx       # now, next, and the rest of the day

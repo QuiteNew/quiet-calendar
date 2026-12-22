@@ -2,7 +2,9 @@ import ICAL from 'ical.js'
 import type { Backup } from './backup.ts'
 import { ALL_DAY_HOUR, looksLikeIcs } from './ics.ts'
 import { isBlock, isReminder } from './shape.ts'
-import type { Reminder, TimeBlock } from './types.ts'
+import { addDays, dayKey, startOfDay, weekdayOf } from './dates.ts'
+import { dayNumber, daysOfRule, type RepeatRule } from './repeatRule.ts'
+import type { Reminder, TimeBlock, Weekday } from './types.ts'
 
 /** Notes longer than this are cut; some events carry whole web pages. */
 const LONGEST_NOTE = 5000
@@ -12,8 +14,11 @@ export interface IcsFile {
   backup: Backup
   /** Events for whole days, which became reminders at ALL_DAY_HOUR. */
   allDay: number
-  /** Repeating events, which are left out. */
-  repeating: number
+  /**
+   * Events that repeat in a way this calendar can't, such as every month or
+   * up to some day, which came in as single ones.
+   */
+  oneByOne: number
   /** Events that couldn't be read. */
   unread: number
 }
@@ -43,7 +48,7 @@ function componentsIn(text: string): { events: string[]; zones: string[] } {
 }
 
 /** Reads one event or time zone, or null if it is damaged. */
-function component(text: string): ICAL.Component | null {
+function parseComponent(text: string): ICAL.Component | null {
   try {
     // A day alone should say it's one; some programs leave that out.
     const marked = text.replace(
@@ -215,6 +220,15 @@ function changedAt(event: ICAL.Component): number {
   return ms > 0 && ms <= Date.now() ? ms : 0
 }
 
+/** An event of the file, with its start and end as moments. */
+interface Event {
+  component: ICAL.Component
+  uid: string
+  start: Date
+  end: Date
+  allDay: boolean
+}
+
 type Entry =
   { kind: 'reminder'; entry: Reminder } | { kind: 'block'; entry: TimeBlock }
 
@@ -223,17 +237,20 @@ type Entry =
  * or is for whole days. Null if the calendar couldn't hold it.
  */
 function entryFrom(
-  event: ICAL.Component,
+  { component: event, allDay }: Event,
   id: string,
   start: Date,
   end: Date,
-  allDay: boolean,
+  repeat: { days?: Weekday[]; skipped?: string[] } = {},
 ): Entry | null {
+  const year = start.getFullYear()
+  if (!(year >= 1970 && end.getFullYear() <= 9999)) return null
   const base = {
     id,
     title: textOf(event, 'summary').replace(/\s+/g, ' ') || 'Untitled',
     description: noteOf(event),
     updatedAt: changedAt(event),
+    ...repeat,
   }
   if (allDay || end <= start) {
     const at = new Date(start)
@@ -264,7 +281,8 @@ function isReal(written: string): boolean {
     .map((x) => Number(x ?? 0))
   const date = new Date(Date.UTC(year, month - 1, day))
   return (
-    year >= 1970 &&
+    // Birthdays go back further than the calendar does.
+    year >= 1900 &&
     date.getUTCMonth() === month - 1 &&
     date.getUTCDate() === day &&
     hour <= 24 &&
@@ -300,6 +318,183 @@ function spanOf(event: ICAL.Component, zones: Zones) {
   return { start, end, allDay: from.time.isDate }
 }
 
+/** An id for one time of a repeating event, by when it was meant to be. */
+const occurrenceId = (uid: string, at: number) => idFor(`${uid} ${at}`)
+
+/** Every time in the event's properties called `name`, as moments. */
+function timesOf(
+  event: ICAL.Component,
+  name: 'recurrence-id' | 'exdate' | 'rdate',
+  zones: Zones,
+): { date: Date; wholeDay: boolean }[] {
+  return event.getAllProperties(name).flatMap((property) => {
+    const tzid = property.getParameter('tzid')
+    const zone = typeof tzid === 'string' ? tzid : undefined
+    return property.getValues().flatMap((value) => {
+      const time = value instanceof ICAL.Period ? value.start : value
+      if (!(time instanceof ICAL.Time)) return []
+      return [{ date: momentOf(time, zone, zones), wholeDay: time.isDate }]
+    })
+  })
+}
+
+const FREQUENCIES = ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY']
+
+/** The event's repeat rule, or null for ones by the hour or by week number. */
+function ruleOf(recur: ICAL.Recur): RepeatRule | null {
+  const numbers = (part: string) => recur.getComponent(part).map(Number)
+  if (!FREQUENCIES.includes(recur.freq)) return null
+  if (numbers('BYWEEKNO').length > 0) return null
+  // The same hour as the start says nothing new; several are several events.
+  if (['BYHOUR', 'BYMINUTE', 'BYSECOND'].some((x) => numbers(x).length > 1)) {
+    return null
+  }
+  const names = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
+  return {
+    freq: recur.freq as RepeatRule['freq'],
+    interval: recur.interval,
+    count: recur.count || null,
+    weekStart: recur.wkst - 1,
+    byMonth: numbers('BYMONTH'),
+    byMonthDay: numbers('BYMONTHDAY'),
+    byYearDay: numbers('BYYEARDAY'),
+    byDay: recur.getComponent('BYDAY').map((x) => ({
+      weekday: names.indexOf(String(x).slice(-2)),
+      nth: Number(String(x).slice(0, -2) || 0),
+    })),
+    bySetPos: numbers('BYSETPOS'),
+  }
+}
+
+/** The rules of a repeating event. Throws for one that can't be followed. */
+function rulesOf(
+  event: Event,
+): { rule: RepeatRule; until: ICAL.Time | null }[] {
+  return event.component.getAllProperties('rrule').map((property) => {
+    const recur = property.getFirstValue()
+    const rule = recur instanceof ICAL.Recur ? ruleOf(recur) : null
+    if (!rule) throw new RangeError('A repeat rule this calendar cannot follow')
+    return { rule, until: (recur as ICAL.Recur).until ?? null }
+  })
+}
+
+/** The moments `rules` mean between `from` and `to`. */
+function ruleMoments(
+  event: Event,
+  rules: ReturnType<typeof rulesOf>,
+  zones: Zones,
+  from: Date,
+  to: Date,
+): Date[] {
+  const { time, tzid } = timeOf(event.component, 'dtstart')!
+  const start = dayNumber(time.year, time.month - 1, time.day)
+  // A day more on both sides, as days start at other moments elsewhere.
+  const around = (d: Date, by: number) =>
+    dayNumber(d.getFullYear(), d.getMonth(), d.getDate()) + by
+  return rules.flatMap(({ rule, until }) => {
+    // A day alone, as Outlook writes it, means until that day is over.
+    const last = !until
+      ? Infinity
+      : until.isDate
+        ? addDays(
+            new Date(until.year, until.month - 1, until.day),
+            1,
+          ).getTime() - 1
+        : momentOf(until, tzid, zones).getTime()
+    return daysOfRule(rule, start, around(from, -1), around(to, 1))
+      .map((day) => {
+        const date = new Date(day * 86_400_000)
+        const at = time.clone()
+        at.year = date.getUTCFullYear()
+        at.month = date.getUTCMonth() + 1
+        at.day = date.getUTCDate()
+        return momentOf(at, tzid, zones)
+      })
+      .filter((d) => d >= from && d <= to && d.getTime() <= last)
+  })
+}
+
+/** The times left out of a repeating event, as a check for one of them. */
+function leftOut(event: Event, changed: number[], zones: Zones) {
+  const out = timesOf(event.component, 'exdate', zones)
+  const moments = new Set([
+    ...changed,
+    ...out.filter((x) => !x.wholeDay).map((x) => x.date.getTime()),
+  ])
+  const days = new Set(out.filter((x) => x.wholeDay).map((x) => dayKey(x.date)))
+  return {
+    has: (d: Date) => moments.has(d.getTime()) || days.has(dayKey(d)),
+    days: [
+      ...new Set([...[...moments].map((ms) => dayKey(new Date(ms))), ...days]),
+    ].sort(),
+  }
+}
+
+/**
+ * The event as one repeating entry, if it repeats as entries here do: on
+ * weekdays, every week and without an end. Null otherwise.
+ */
+function weeklyEntry(
+  event: Event,
+  changed: number[],
+  zones: Zones,
+): Entry | null {
+  const rules = rulesOf(event)
+  if (rules.length !== 1 || event.component.hasProperty('rdate')) return null
+  const { rule, until } = rules[0]
+  const plain =
+    (rule.freq === 'WEEKLY' || rule.freq === 'DAILY') &&
+    rule.interval === 1 &&
+    rule.count === null &&
+    !until &&
+    [rule.byMonth, rule.byMonthDay, rule.byYearDay, rule.bySetPos].every(
+      (x) => x.length === 0,
+    )
+  if (!plain || (!event.allDay && !fitsADay(event))) return null
+  const week = addDays(startOfDay(event.start), 7)
+  const first = ruleMoments(event, rules, zones, event.start, week).filter(
+    (d) => d < week,
+  )
+  if (first.length === 0) return null
+  const days = [...new Set(first.map(weekdayOf))].sort() as Weekday[]
+  const skipped = leftOut(event, changed, zones).days
+  const [start] = first
+  const end = new Date(
+    start.getTime() + event.end.getTime() - event.start.getTime(),
+  )
+  return entryFrom(event, idFor(event.uid), start, end, {
+    days,
+    ...(skipped.length > 0 ? { skipped } : {}),
+  })
+}
+
+/** Repeating blocks here are a day long at most. */
+const fitsADay = (event: Event) =>
+  event.end.getTime() - event.start.getTime() <= 86_400_000
+
+/** How far back and ahead of today single times of an event are brought in. */
+export const YEARS_BACK = 1
+export const YEARS_AHEAD = 2
+
+/** The single times of a repeating event around today, without those left out. */
+function occurrences(
+  event: Event,
+  changed: number[],
+  zones: Zones,
+  now: Date,
+): Date[] {
+  const inYears = (n: number) =>
+    new Date(now.getFullYear() + n, now.getMonth(), now.getDate())
+  const [from, to] = [inYears(-YEARS_BACK), inYears(YEARS_AHEAD)]
+  const out = leftOut(event, changed, zones)
+  const all = [
+    event.start,
+    ...ruleMoments(event, rulesOf(event), zones, from, to),
+    ...timesOf(event.component, 'rdate', zones).map((x) => x.date),
+  ].filter((d) => d >= from && d <= to && !out.has(d))
+  return [...new Map(all.map((d) => [d.getTime(), d])).values()]
+}
+
 /**
  * Reads an .ics file from another calendar. Returns what it holds, or a
  * message saying why it can't be read.
@@ -309,7 +504,7 @@ export function readIcs(text: string, now = new Date()): IcsFile | string {
   const { events, zones: zoneTexts } = componentsIn(text)
   const zones: Zones = new Map()
   for (const zoneText of zoneTexts) {
-    const zone = component(zoneText)
+    const zone = parseComponent(zoneText)
     const name = zone && textOf(zone, 'tzid')
     if (name) zones.set(name, new ICAL.Timezone(zone))
   }
@@ -317,46 +512,82 @@ export function readIcs(text: string, now = new Date()): IcsFile | string {
   const reminders = new Map<string, Reminder>()
   const blocks = new Map<string, TimeBlock>()
   let allDay = 0
-  let repeating = 0
+  let oneByOne = 0
   let unread = 0
+  const keep = (made: Entry | null) => {
+    if (made?.kind === 'reminder') reminders.set(made.entry.id, made.entry)
+    else if (made) blocks.set(made.entry.id, made.entry)
+    return made !== null
+  }
+
+  /** Repeating events, and by their id the times changed or taken out. */
+  const series: Event[] = []
+  const changed = new Map<string, number[]>()
   for (const eventText of events) {
     try {
-      const event = component(eventText)
-      const span = event && spanOf(event, zones)
-      if (!event || !span) {
+      const component = parseComponent(eventText)
+      const span = component && spanOf(component, zones)
+      if (!component || !span) {
         unread++
         continue
       }
-      if (textOf(event, 'status').toUpperCase() === 'CANCELLED') continue
-      if (event.hasProperty('rrule') || event.hasProperty('recurrence-id')) {
-        repeating++
-        continue
-      }
-      // Some calendars give no id; the start and title stand in for it.
-      const uid = textOf(event, 'uid') || eventText
-      const made = entryFrom(
-        event,
-        idFor(uid),
-        span.start,
-        span.end,
-        span.allDay,
-      )
-      if (!made) {
+      // Some calendars give no id; the whole event stands in for it.
+      const uid = textOf(component, 'uid') || eventText
+      const event = { component, uid, ...span }
+      const cancelled =
+        textOf(component, 'status').toUpperCase() === 'CANCELLED'
+
+      const original = timesOf(component, 'recurrence-id', zones)[0]
+      if (original) {
+        const at = original.date.getTime()
+        changed.set(uid, [...(changed.get(uid) ?? []), at])
+        if (cancelled) continue
+        const { start, end } = span
+        if (!keep(entryFrom(event, occurrenceId(uid, at), start, end))) unread++
+      } else if (cancelled) continue
+      else if (
+        component.hasProperty('rrule') ||
+        component.hasProperty('rdate')
+      ) {
+        series.push(event)
+      } else if (!keep(entryFrom(event, idFor(uid), span.start, span.end))) {
         unread++
-        continue
-      }
-      if (span.allDay) allDay++
-      if (made.kind === 'reminder') reminders.set(made.entry.id, made.entry)
-      else blocks.set(made.entry.id, made.entry)
+      } else if (span.allDay) allDay++
     } catch {
-      // A value the library can't take, such as a date of 20269999.
+      // A value the library can't take, or a time that doesn't exist.
+      unread++
+    }
+  }
+
+  for (const event of series) {
+    try {
+      const without = changed.get(event.uid) ?? []
+      const weekly = weeklyEntry(event, without, zones)
+      if (weekly) {
+        if (!keep(weekly)) unread++
+        else if (event.allDay) allDay++
+        continue
+      }
+      let any = false
+      for (const start of occurrences(event, without, zones, now)) {
+        const at = start.getTime()
+        const end = new Date(at + event.end.getTime() - event.start.getTime())
+        any =
+          keep(entryFrom(event, occurrenceId(event.uid, at), start, end)) || any
+      }
+      if (!any) continue
+      oneByOne++
+      if (event.allDay) allDay++
+    } catch {
       unread++
     }
   }
   if (reminders.size + blocks.size === 0) {
-    return repeating > 0
-      ? "This file only has repeating events, which can't be brought in yet."
-      : 'There are no events in this file.'
+    return unread > 0
+      ? 'None of the events in this file could be read.'
+      : series.length > 0
+        ? 'The events in this file were over more than a year ago.'
+        : 'There are no events in this file.'
   }
   return {
     backup: {
@@ -371,7 +602,7 @@ export function readIcs(text: string, now = new Date()): IcsFile | string {
       blocks: [...blocks.values()],
     },
     allDay,
-    repeating,
+    oneByOne,
     unread,
   }
 }
