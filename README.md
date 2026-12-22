@@ -93,7 +93,7 @@ banner at the top of the page either way. With sync turned on, the sync server
 also sends them as web push messages, so they arrive even when every tab is
 closed. Without sync they only work while the app is open, and alerts missed
 while it was closed show when you open it again, unless they are more than a
-day old. **Snooze 10 min** in the banner adds a one-off reminder with the same
+day old, each once, and more than three of them share a single notification. **Snooze 10 min** in the banner adds a one-off reminder with the same
 title ten minutes later, so it comes back as a notification too.
 
 Checklists is a tab of its own for things to tick off each day, like a habit
@@ -386,6 +386,7 @@ quiet-calendar/
 │   │   ├── schedule.ts         # which alerts are due in a time window
 │   │   ├── useReminderNotifications.ts  # checks every 10 s, shows alerts
 │   │   ├── NotificationToggle.tsx       # asks for notification permission
+│   │   ├── missed.ts           # many missed alerts as one notification
 │   │   ├── DueBanner.tsx       # in-page list of alerts that went off
 │   │   ├── useNativeNotifications.ts    # schedules alerts on Android
 │   │   ├── nativePlan.ts       # which alerts Android holds, when to nudge

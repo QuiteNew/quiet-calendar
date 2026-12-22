@@ -3,6 +3,7 @@ import { DAY_MS } from '../calendar/dates'
 import type { Reminder, TimeBlock } from '../calendar/types'
 import { desktop } from '../desktop'
 import { readLocally, saveLocally } from '../localSave'
+import { notifications, withoutRepeats } from './missed'
 import { alertsBetween, type Alert, type Lists } from './schedule'
 
 const CHECK_EVERY_MS = 10_000
@@ -64,11 +65,9 @@ export function useReminderNotifications(
         latest.current.lists,
       ).filter((a) => !shown.current.has(a.key))
       if (fresh.length === 0) return
-      for (const a of fresh) {
-        shown.current.add(a.key)
-        showNotification(a)
-      }
-      setDue((d) => [...d, ...fresh])
+      for (const a of fresh) shown.current.add(a.key)
+      for (const a of notifications(fresh, now)) showNotification(a)
+      setDue((d) => [...d, ...withoutRepeats(fresh)])
     }
 
     check()
@@ -85,5 +84,7 @@ export function useReminderNotifications(
     [],
   )
 
-  return { due, dismiss }
+  const dismissAll = useCallback(() => setDue([]), [])
+
+  return { due, dismiss, dismissAll }
 }

@@ -4,6 +4,7 @@ import type {
   Reminder,
   TimeBlock,
 } from '../src/calendar/types.ts'
+import { notifications } from '../src/notifications/missed.ts'
 import { isEntry } from '../src/calendar/shape.ts'
 import {
   alertsBetween,
@@ -52,7 +53,8 @@ export async function pushDueAlerts(
     else if (kind === 'checks') lists.checks.push(data as DayChecks)
   }
 
-  for (const alert of alertsBetween(reminders, blocks, from, now, lists)) {
+  const due = alertsBetween(reminders, blocks, from, now, lists)
+  for (const alert of notifications(due, now)) {
     for (const subscription of subscriptions) {
       try {
         const alive = await deliver(subscription, alert)

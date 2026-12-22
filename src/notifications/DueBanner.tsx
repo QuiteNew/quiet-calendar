@@ -5,6 +5,7 @@ import type { Alert } from './schedule'
 interface Props {
   due: Alert[]
   onDismiss: (key: string) => void
+  onDismissAll: () => void
   /** Brings the alert back in `minutes`. */
   onSnooze: (alert: Alert, minutes: number) => void
 }
@@ -12,11 +13,22 @@ interface Props {
 /** How long Snooze puts an alert off. */
 const SNOOZE_MINUTES = 10
 
+/** From this many on, one button clears them all. */
+const MANY = 4
+
 /** Lists alerts that went off, so they're seen even without notifications. */
-export function DueBanner({ due, onDismiss, onSnooze }: Props) {
+export function DueBanner({ due, onDismiss, onDismissAll, onSnooze }: Props) {
   if (due.length === 0) return null
   return (
     <ul className="due-banner" role="status">
+      {due.length >= MANY && (
+        <li>
+          <strong>{due.length} alerts</strong>
+          <span className="due-actions">
+            <button onClick={onDismissAll}>Dismiss all</button>
+          </span>
+        </li>
+      )}
       {due.map((a) => (
         <li key={a.key}>
           <span>

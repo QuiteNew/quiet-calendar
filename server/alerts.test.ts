@@ -85,3 +85,27 @@ test('a damaged entry kept from before does not stop the others', async () => {
     ['Tea'],
   )
 })
+
+test('a server back after a day pushes the missed alerts as one', async () => {
+  const { store, sent, deliver } = setUp()
+  await pushDueAlerts(store, at - minute, deliver)
+  store.apply(
+    ['Gym', 'Bank', 'Post'].map((title, i) => ({
+      id: title,
+      kind: 'reminder' as const,
+      data: {
+        id: title,
+        title,
+        at: new Date(at + (i + 1) * 60 * minute).toISOString(),
+        followUp: { everyMinutes: 5, times: 3 },
+      },
+      updatedAt: 1,
+      deleted: false,
+    })),
+  )
+  await pushDueAlerts(store, at + 10 * 60 * minute, deliver)
+  assert.deepEqual(
+    sent.map((a) => [a.title, a.body]),
+    [['You missed 4 alerts', 'Tea, Gym, Bank, Post']],
+  )
+})

@@ -367,6 +367,7 @@ function App() {
         <DueBanner
           due={notifications.due}
           onDismiss={notifications.dismiss}
+          onDismissAll={notifications.dismissAll}
           onSnooze={(alert, minutes) => {
             // A one-off reminder, so it also comes back as a notification on
             // the phone and through the server, not only in this page.
