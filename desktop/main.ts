@@ -2,6 +2,8 @@ import { join } from 'node:path'
 import {
   BrowserWindow,
   Menu,
+  Notification,
+  Tray,
   app,
   ipcMain,
   net,
@@ -10,6 +12,7 @@ import {
   session,
   shell,
 } from 'electron'
+import { readChoices, saveChoices } from './choices.ts'
 import { APP_ORIGIN, pageServer, syncAddress } from './page.ts'
 import { SMALLEST, readPlace, savePlace } from './windowPlace.ts'
 
@@ -18,8 +21,16 @@ const SYNC_TIMEOUT_MS = 20_000
 /** What the page may ask the system for. */
 const ALLOWED = ['notifications', 'persistent-storage']
 
+/** Given when the app starts with the computer: only the tray icon shows. */
+const HIDDEN = '--hidden'
+
 const root = join(import.meta.dirname, '..')
+const icon = join(import.meta.dirname, 'icon.ico')
 let window: BrowserWindow | null = null
+/** Kept here, as an icon nothing refers to disappears from the tray. */
+let tray: Tray | null = null
+/** Set once the app is really on its way out, rather than to the tray. */
+let quitting = false
 
 app.setName('Quiet Calendar')
 // Windows shows notifications only for an app it can name.
@@ -42,7 +53,9 @@ function openOutside(url: string) {
   if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
 }
 
-function createWindow() {
+const choicesFile = () => join(app.getPath('userData'), 'choices.json')
+
+function createWindow({ hidden = false } = {}) {
   const placeFile = join(app.getPath('userData'), 'window.json')
   const { maximized, ...place } = readPlace(
     placeFile,
@@ -53,22 +66,39 @@ function createWindow() {
     minWidth: SMALLEST.width,
     minHeight: SMALLEST.height,
     title: 'Quiet Calendar',
-    icon: join(root, 'dist/icons/icon-512.png'),
+    icon,
     show: false,
-    webPreferences: { preload: join(import.meta.dirname, 'preload.cjs') },
+    webPreferences: {
+      preload: join(import.meta.dirname, 'preload.cjs'),
+      // The page looks for due reminders, also while its window is closed.
+      backgroundThrottling: false,
+    },
   })
   window = created
   // The menu only holds the usual keys, such as Ctrl and + for larger text.
   created.setMenuBarVisibility(false)
-  created.once('ready-to-show', () => {
-    if (maximized) created.maximize()
-    created.show()
+  // Maximizing also shows the window, so that waits for the first time it is
+  // opened.
+  if (maximized) created.once('show', () => created.maximize())
+  if (!hidden) created.once('ready-to-show', () => created.show())
+  // Windows is shutting down or signing out: don't hold it up.
+  created.on('query-session-end', () => {
+    quitting = true
   })
-  created.on('close', () => {
+  created.on('close', (event) => {
     savePlace(placeFile, {
       ...created.getNormalBounds(),
-      maximized: created.isMaximized(),
+      // Never opened yet, it is still as it was left.
+      maximized: created.isMaximized() || (maximized && !opened),
     })
+    if (quitting || !readChoices(choicesFile()).keepRunning) return
+    event.preventDefault()
+    created.hide()
+    sayItKeepsRunning()
+  })
+  let opened = false
+  created.once('show', () => {
+    opened = true
   })
   created.on('closed', () => {
     window = null
@@ -85,6 +115,42 @@ function createWindow() {
   void created.loadURL(`${APP_ORIGIN}/`)
 }
 
+/** Said once, or closing the window would look like the end of the app. */
+function sayItKeepsRunning() {
+  const choices = readChoices(choicesFile())
+  if (choices.toldAboutTray) return
+  saveChoices(choicesFile(), { ...choices, toldAboutTray: true })
+  const note = new Notification({
+    title: 'Quiet Calendar is still running',
+    body: 'Reminders keep arriving. Quit it from its icon by the clock, or change this in Settings.',
+  })
+  note.on('click', showWindow)
+  note.show()
+}
+
+function createTray() {
+  tray = new Tray(icon)
+  tray.setToolTip('Quiet Calendar')
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'Open Quiet Calendar', click: showWindow },
+      { type: 'separator' },
+      { label: 'Quit', click: () => app.quit() },
+    ]),
+  )
+  tray.on('click', showWindow)
+}
+
+/** What Settings shows. Run from the sources, there is no app to start. */
+function currentChoices() {
+  return {
+    keepRunning: readChoices(choicesFile()).keepRunning,
+    startAtLogin: app.isPackaged
+      ? app.getLoginItemSettings({ args: [HIDDEN] }).openAtLogin
+      : null,
+  }
+}
+
 /** Brings the window to the front. */
 function showWindow() {
   if (!window) return createWindow()
@@ -93,11 +159,33 @@ function showWindow() {
   window.focus()
 }
 
-ipcMain.handle('sync', async (event, serverUrl, token, body) => {
-  const address = syncAddress(serverUrl)
-  if (!isOwnPage(event.senderFrame?.url) || !address) {
-    throw new Error('Not a sync request.')
+/** Answers a call from the app's own page, and from no other. */
+function answer(name: string, reply: (...given: unknown[]) => unknown) {
+  ipcMain.handle(name, (event, ...given) => {
+    if (!isOwnPage(event.senderFrame?.url)) throw new Error('Not allowed.')
+    return reply(...given)
+  })
+}
+
+answer('show', showWindow)
+answer('choices', currentChoices)
+answer('choose', (change) => {
+  const { keepRunning, startAtLogin } = Object(change) as Record<
+    string,
+    unknown
+  >
+  if (typeof keepRunning === 'boolean') {
+    saveChoices(choicesFile(), { ...readChoices(choicesFile()), keepRunning })
   }
+  if (typeof startAtLogin === 'boolean' && app.isPackaged) {
+    app.setLoginItemSettings({ openAtLogin: startAtLogin, args: [HIDDEN] })
+  }
+  return currentChoices()
+})
+
+answer('sync', async (serverUrl, token, body) => {
+  const address = syncAddress(serverUrl)
+  if (!address) throw new Error('Not a server address.')
   const res = await net.fetch(address, {
     method: 'POST',
     headers: {
@@ -115,8 +203,13 @@ ipcMain.handle('sync', async (event, serverUrl, token, body) => {
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  app.on('second-instance', showWindow)
+  app.on('second-instance', (_event, args) => {
+    if (!args.includes(HIDDEN)) showWindow()
+  })
   app.on('activate', showWindow)
+  app.on('before-quit', () => {
+    quitting = true
+  })
   app.on('window-all-closed', () => app.quit())
   void app.whenReady().then(() => {
     Menu.setApplicationMenu(
@@ -143,6 +236,7 @@ if (!app.requestSingleInstanceLock()) {
     session.defaultSession.setPermissionCheckHandler((_page, what) =>
       ALLOWED.includes(what),
     )
-    createWindow()
+    createTray()
+    createWindow({ hidden: process.argv.includes(HIDDEN) })
   })
 }

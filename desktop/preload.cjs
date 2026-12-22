@@ -5,4 +5,7 @@ const { contextBridge, ipcRenderer } = require('electron')
 contextBridge.exposeInMainWorld('desktop', {
   sync: (serverUrl, token, body) =>
     ipcRenderer.invoke('sync', serverUrl, token, body),
+  show: () => ipcRenderer.invoke('show'),
+  choices: () => ipcRenderer.invoke('choices'),
+  choose: (change) => ipcRenderer.invoke('choose', change),
 })

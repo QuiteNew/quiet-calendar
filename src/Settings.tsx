@@ -1,5 +1,7 @@
 import { useState, type ComponentProps } from 'react'
 import { BackupSettings } from './calendar/BackupSettings'
+import { desktop } from './desktop'
+import { DesktopSettings } from './DesktopSettings'
 import { NotificationToggle } from './notifications/NotificationToggle'
 import { PalettePicker, ThemePicker } from './PalettePicker'
 import { StorageSettings } from './StorageSettings'
@@ -64,6 +66,13 @@ export function Settings({ notifications, sync, backup, onWeekStart }: Props) {
         </p>
         <NotificationToggle {...notifications} />
       </section>
+
+      {desktop && (
+        <section className="card" aria-labelledby="settings-desktop">
+          <h2 id="settings-desktop">Desktop app</h2>
+          <DesktopSettings app={desktop} />
+        </section>
+      )}
 
       <section className="card" aria-labelledby="settings-colour">
         <h2 id="settings-colour">Colour</h2>

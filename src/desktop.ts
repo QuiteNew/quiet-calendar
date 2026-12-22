@@ -1,3 +1,10 @@
+export interface DesktopChoices {
+  /** Closing the window leaves the app running in the tray. */
+  keepRunning: boolean
+  /** Starts with the computer; null where it can't, as when run from sources. */
+  startAtLogin: boolean | null
+}
+
 /** What the desktop app's preload script gives the page. */
 export interface Desktop {
   /**
@@ -10,6 +17,11 @@ export interface Desktop {
     token: string,
     body: string,
   ): Promise<{ status: number; body: string }>
+  /** Opens the window or brings it to the front. */
+  show(): Promise<void>
+  choices(): Promise<DesktopChoices>
+  /** Changes some of the choices and gives them all as they are now. */
+  choose(change: Partial<DesktopChoices>): Promise<DesktopChoices>
 }
 
 /** Set in the desktop app only. */

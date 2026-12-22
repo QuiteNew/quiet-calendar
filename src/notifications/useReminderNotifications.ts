@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DAY_MS } from '../calendar/dates'
 import type { Reminder, TimeBlock } from '../calendar/types'
+import { desktop } from '../desktop'
 import { readLocally, saveLocally } from '../localSave'
 import { alertsBetween, type Alert, type Lists } from './schedule'
 
@@ -13,7 +14,12 @@ const LAST_CHECK_KEY = 'quiet-calendar:last-check'
 function showNotification(alert: Alert) {
   if (typeof Notification === 'undefined') return
   if (Notification.permission !== 'granted') return
-  new Notification(alert.title, { body: alert.body, tag: alert.key })
+  const shown = new Notification(alert.title, {
+    body: alert.body,
+    tag: alert.key,
+  })
+  // The desktop app's window may be closed to the tray.
+  shown.onclick = () => (desktop ? void desktop.show() : window.focus())
 }
 
 /**

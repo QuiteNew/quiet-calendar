@@ -261,6 +261,11 @@ server at home can use a plain http address. The window opens where it was
 left, opening the app a second time shows the window already open, and links
 open in the browser.
 
+Closing the window leaves the app running by the clock, so reminders keep
+arriving; its icon there opens the window again or quits the app. Settings has
+a card to turn that off, and to start the app when you sign in to the computer,
+which then shows only the icon.
+
 ```sh
 npm run desktop       # builds the web app and opens it in its window
 ```
@@ -320,6 +325,7 @@ quiet-calendar/
 ├── src/                        # the web app
 │   ├── main.tsx                # React entry point
 │   ├── App.tsx                 # sidebar or tab bar, views, form, banner
+│   ├── DesktopSettings.tsx     # the desktop app's own card in Settings
 │   ├── Settings.tsx            # colour, notifications, sync and backup cards
 │   ├── PalettePicker.tsx       # light or dark, and the colour swatches
 │   ├── palette.ts              # the palettes, saved and applied
@@ -388,7 +394,9 @@ quiet-calendar/
 │       └── PhoneServerPlugin.java   # start and stop it from the app
 ├── capacitor.config.ts         # Android app settings
 ├── desktop/                    # the desktop app (Electron)
-│   ├── main.ts                 # the window, links, permissions, sync calls
+│   ├── main.ts                 # window, tray, links, permissions, sync calls
+│   ├── choices.ts              # whether it keeps running when closed
+│   ├── icon.ico                # the app's icon, drawn from the favicon
 │   ├── page.ts                 # hands the window the built web app
 │   ├── preload.cjs             # what the page may ask the app for
 │   └── windowPlace.ts          # where the window was left
