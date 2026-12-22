@@ -247,8 +247,11 @@ public class HttpServer {
             return Response.error(400, e.getMessage());
         }
         try {
+            // Before the changes are saved, which moves the database on.
+            String server = store.identify(request.since);
             store.apply(request.changes);
-            return Response.json(200, store.changesSince(request.since));
+            return Response.json(
+                    200, store.changesSince(request.since).put("server", server));
         } catch (Exception e) {
             return Response.error(500, "Something went wrong on the server.");
         }

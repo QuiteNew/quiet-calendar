@@ -6,6 +6,7 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import java.util.List;
+import java.util.UUID;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -36,7 +37,7 @@ public class SyncStore extends SQLiteOpenHelper {
     }
 
     public SyncStore(Context context) {
-        super(context, "sync-server.db", null, 1);
+        super(context, "sync-server.db", null, 2);
     }
 
     @Override
@@ -50,10 +51,34 @@ public class SyncStore extends SQLiteOpenHelper {
                         + "deleted INTEGER NOT NULL DEFAULT 0,"
                         + "seq INTEGER NOT NULL)");
         db.execSQL("CREATE INDEX entries_seq ON entries (seq)");
+        createSettings(db);
     }
 
     @Override
-    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {}
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion < 2) createSettings(db);
+    }
+
+    private static void createSettings(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+    }
+
+    /**
+     * Which database this is, with the same rules as in server/store.ts: a new
+     * one, or one that a device has come further than, gets a new id, so
+     * devices can tell that changes were lost and send everything again.
+     */
+    public synchronized String identify(long since) {
+        SQLiteDatabase db = getWritableDatabase();
+        try (Cursor c = db.rawQuery("SELECT value FROM settings WHERE key = 'server-id'", null)) {
+            if (c.moveToFirst() && since <= currentSeq(db)) return c.getString(0);
+        }
+        ContentValues row = new ContentValues();
+        row.put("key", "server-id");
+        row.put("value", UUID.randomUUID().toString());
+        db.insertWithOnConflict("settings", null, row, SQLiteDatabase.CONFLICT_REPLACE);
+        return row.getAsString("value");
+    }
 
     private static long currentSeq(SQLiteDatabase db) {
         try (Cursor c = db.rawQuery("SELECT COALESCE(MAX(seq), 0) FROM entries", null)) {
@@ -119,6 +144,7 @@ public class SyncStore extends SQLiteOpenHelper {
                 }
             }
         }
-        return page.toJson(Math.max(after, currentSeq(db)));
+        // Lower than `after` when this database lost changes it once had.
+        return page.toJson(currentSeq(db));
     }
 }

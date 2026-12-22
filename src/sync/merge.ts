@@ -206,6 +206,25 @@ export interface SyncReply {
   changes: Change[]
   /** True when another part is waiting. Servers before parts never say so. */
   more: boolean
+  /** Which server this is; a new one gives a new id. Older servers don't say. */
+  server?: string
+}
+
+/**
+ * Whether the server lost what it had since this device last synced. A new
+ * install at the same address has another id; one put back from an older
+ * copy hasn't come as far as this device already had. Its numbers no longer
+ * match, so asking for changes after the last one seen here would miss some,
+ * and it lacks some of what this device sent before.
+ */
+export function startedOver(
+  known: { seq: number; serverId?: string },
+  reply: SyncReply,
+): boolean {
+  if (known.serverId && reply.server && reply.server !== known.serverId) {
+    return true
+  }
+  return reply.seq < known.seq
 }
 
 /**
@@ -217,7 +236,7 @@ export interface SyncReply {
  */
 export function parseSyncReply(body: unknown): SyncReply | null {
   if (typeof body !== 'object' || body === null) return null
-  const { seq, changes, more } = body as Record<string, unknown>
+  const { seq, changes, more, server } = body as Record<string, unknown>
   if (!Number.isInteger(seq) || (seq as number) < 0) return null
   if (!Array.isArray(changes)) return null
   const sound = changes.every((c) => {
@@ -237,6 +256,7 @@ export function parseSyncReply(body: unknown): SyncReply | null {
     seq: seq as number,
     changes: changes as Change[],
     more: more === true,
+    ...(typeof server === 'string' && server ? { server } : {}),
   }
 }
 

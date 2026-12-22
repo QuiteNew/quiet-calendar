@@ -7,6 +7,7 @@ import {
   nextBatch,
   outgoingChanges,
   parseSyncReply,
+  startedOver,
   type Change,
 } from './merge.ts'
 
@@ -300,4 +301,21 @@ test('a sync that changes nothing keeps the calendar as it was', () => {
   assert.equal(after.reminders, here.reminders)
   assert.equal(after.checklists, here.checklists)
   assert.equal(after.unsynced, here.unsynced)
+})
+
+test('a server that lost what it had is noticed', () => {
+  const reply = (seq: number, server?: string) =>
+    parseSyncReply({ seq, changes: [], server })!
+  const known = { seq: 40, serverId: 'one' }
+  assert.equal(startedOver(known, reply(40, 'one')), false)
+  assert.equal(startedOver(known, reply(55, 'one')), false)
+  // A new install, even once it has more changes than the old one had.
+  assert.equal(startedOver(known, reply(3, 'two')), true)
+  assert.equal(startedOver(known, reply(90, 'two')), true)
+  // The same one, put back from an older copy.
+  assert.equal(startedOver(known, reply(12, 'one')), true)
+  // The first sync, and servers that don't say which they are.
+  assert.equal(startedOver({ seq: 0 }, reply(0, 'one')), false)
+  assert.equal(startedOver({ seq: 40 }, reply(41, 'one')), false)
+  assert.equal(startedOver(known, reply(41)), false)
 })

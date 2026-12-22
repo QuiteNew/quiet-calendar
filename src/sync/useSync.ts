@@ -14,6 +14,7 @@ import {
   markEverythingUnsynced,
   nextBatch,
   outgoingChanges,
+  startedOver,
   type Change,
 } from './merge'
 
@@ -103,12 +104,25 @@ export function useSync(
       )
       // The token may have been removed while the request was out.
       if (latest.current.settings.token !== settings.token) return
+      const serverId = reply.server ?? settings.serverId
+      // Everything goes out to it again, and all it has comes in.
+      if (startedOver(settings, reply)) {
+        updateAll(markEverythingUnsynced)
+        changeSettings({
+          ...latest.current.settings,
+          seq: 0,
+          serverId,
+        })
+        again.current = true
+        return
+      }
       updateAll((d) => applyIncoming(d, sent, reply.changes))
       const at = Date.now()
       changeSettings({
         ...latest.current.settings,
         seq: reply.seq,
         lastSyncedAt: at,
+        serverId,
       })
       // A large calendar goes and comes in parts, one after another. A server
       // that says there's more has to have moved on, or this would ask it for

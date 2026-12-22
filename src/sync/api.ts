@@ -17,6 +17,8 @@ export interface SyncSettings {
   seq: number
   /** When the last sync finished, in ms. */
   lastSyncedAt?: number
+  /** Which server `seq` counts on, as it said itself. */
+  serverId?: string
 }
 
 export function loadSyncSettings(): SyncSettings {
@@ -30,6 +32,8 @@ export function loadSyncSettings(): SyncSettings {
         typeof parsed.lastSyncedAt === 'number'
           ? parsed.lastSyncedAt
           : undefined,
+      serverId:
+        typeof parsed.serverId === 'string' ? parsed.serverId : undefined,
     }
   } catch {
     return { token: '', serverUrl: '', seq: 0 }

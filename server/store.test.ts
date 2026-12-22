@@ -181,3 +181,22 @@ test('an entry larger than a part comes on its own', () => {
     [['a'], ['big'], ['b']],
   )
 })
+
+test('a database that lost changes says how far it really is', () => {
+  const store = openStore(':memory:')
+  store.apply([reminder('a', 'Tea', 1)])
+  assert.deepEqual(store.changesSince(40), { seq: 1, changes: [], more: false })
+})
+
+test('a database keeps its id until a device shows it lost changes', () => {
+  const store = openStore(':memory:')
+  const id = store.identify(0)
+  store.apply([reminder('a', 'Tea', 1), reminder('b', 'Gym', 1)])
+  assert.equal(store.identify(0), id)
+  assert.equal(store.identify(2), id)
+  // A device that has seen 40 changes: this is an older copy put back.
+  const renewed = store.identify(40)
+  assert.notEqual(renewed, id)
+  assert.equal(store.identify(2), renewed)
+  assert.notEqual(openStore(':memory:').identify(0), renewed)
+})

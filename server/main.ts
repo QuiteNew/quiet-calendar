@@ -98,8 +98,10 @@ const routes: Record<
   '/api/sync': authorizedPost((body, res) => {
     const request = parseSyncRequest(body)
     if (typeof request === 'string') return send(res, 400, { error: request })
+    // Before the changes are saved, which moves the database on.
+    const server = store.identify(request.since)
     store.apply(request.changes)
-    send(res, 200, store.changesSince(request.since))
+    send(res, 200, { ...store.changesSince(request.since), server })
   }),
 
   // The public key browsers need to subscribe to push from this server.

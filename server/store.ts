@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import type { PushSubscriptionData } from './push.ts'
 
@@ -15,6 +16,13 @@ export interface Change {
 }
 
 export interface Store {
+  /**
+   * Which database this is, sent with every sync, so devices can tell when
+   * the server started over and send everything again. A device asking from
+   * beyond the last change here shows that changes were lost, such as by
+   * putting back an older copy, and the database gets a new id from then on.
+   */
+  identify(since: number): string
   /** Saves changes. A change older than what is already stored is ignored. */
   apply(changes: Change[]): void
   /**
@@ -115,7 +123,18 @@ export function openStore(path: string): Store {
 
   const currentSeq = () => (latestSeq.get() as { seq: number }).seq
 
+  const readSetting = (key: string) =>
+    (getSetting.get(key) as { value: string } | undefined)?.value
+
   return {
+    identify(after) {
+      const known = readSetting('server-id')
+      if (known && after <= currentSeq()) return known
+      const id = randomUUID()
+      setSetting.run('server-id', id)
+      return id
+    },
+
     apply(changes) {
       db.exec('BEGIN')
       try {
@@ -150,7 +169,9 @@ export function openStore(path: string): Store {
     changesSince(after) {
       const changes: Change[] = []
       let chars = 0
-      let seq = Math.max(after, currentSeq())
+      // Lower than `after` when this database lost changes it once had, such
+      // as one put back from an older copy, which tells the device so.
+      let seq = currentSeq()
       let more = false
       for (const row of since.iterate(after)) {
         const r = row as unknown as Row
@@ -177,10 +198,7 @@ export function openStore(path: string): Store {
       return rows.map((r) => ({ kind: r.kind, data: JSON.parse(r.data!) }))
     },
 
-    getSetting(key) {
-      const row = getSetting.get(key) as { value: string } | undefined
-      return row?.value
-    },
+    getSetting: readSetting,
 
     setSetting(key, value) {
       setSetting.run(key, value)
