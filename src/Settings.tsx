@@ -5,6 +5,7 @@ import { DesktopSettings } from './DesktopSettings'
 import { NotificationToggle } from './notifications/NotificationToggle'
 import { PalettePicker, ThemePicker } from './PalettePicker'
 import { StorageSettings } from './StorageSettings'
+import { TimeZoneSettings } from './TimeZoneSettings'
 import { SyncSettings } from './sync/SyncSettings'
 import { PHONE_QUERY, useMediaQuery } from './useMediaQuery'
 import { chooseWeekStart, savedWeekStart, type WeekStart } from './weekStart'
@@ -13,6 +14,7 @@ interface Props {
   notifications: ComponentProps<typeof NotificationToggle>
   sync: ComponentProps<typeof SyncSettings>
   backup: Omit<ComponentProps<typeof BackupSettings>, 'onSettingsApplied'>
+  timeZone: ComponentProps<typeof TimeZoneSettings>
   /** Called after the day weeks start on changed, to redraw the calendar. */
   onWeekStart: () => void
 }
@@ -51,7 +53,13 @@ function WeekStartPicker({ onChange }: { onChange: () => void }) {
 }
 
 /** Everything that isn't the calendar itself, one glass card per topic. */
-export function Settings({ notifications, sync, backup, onWeekStart }: Props) {
+export function Settings({
+  notifications,
+  sync,
+  backup,
+  timeZone,
+  onWeekStart,
+}: Props) {
   const phone = useMediaQuery(PHONE_QUERY)
   // Settings brought in from a backup: the pickers start over to show them.
   const [applied, setApplied] = useState(0)
@@ -95,6 +103,11 @@ export function Settings({ notifications, sync, backup, onWeekStart }: Props) {
         <WeekStartPicker key={applied} onChange={onWeekStart} />
       </section>
 
+      <section className="card" aria-labelledby="settings-time-zone">
+        <h2 id="settings-time-zone">Time zone</h2>
+        <TimeZoneSettings key={applied} {...timeZone} />
+      </section>
+
       <section className="card" aria-labelledby="settings-sync">
         <h2 id="settings-sync">Sync</h2>
         <SyncSettings key={applied} {...sync} />
@@ -107,6 +120,7 @@ export function Settings({ notifications, sync, backup, onWeekStart }: Props) {
           onSettingsApplied={() => {
             setApplied((n) => n + 1)
             onWeekStart()
+            timeZone.onChange()
           }}
         />
       </section>

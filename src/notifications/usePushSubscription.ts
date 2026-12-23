@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { Clock } from '../calendar/timeZones'
 import { desktop } from '../desktop'
 import { isNativeApp } from './useNativeNotifications'
 
@@ -21,7 +22,7 @@ const toBase64Url = (buffer: ArrayBuffer | null) =>
         .replace(/=+$/, '')
     : ''
 
-async function subscribe(serverUrl: string, token: string) {
+async function subscribe(serverUrl: string, token: string, clock: Clock) {
   await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`)
   // Subscribing needs the worker to be active, not just registered.
   const registration = await navigator.serviceWorker.ready
@@ -49,7 +50,8 @@ async function subscribe(serverUrl: string, token: string) {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify(subscription),
+    // The server works out what is due by this device's clock.
+    body: JSON.stringify({ ...subscription.toJSON(), clock }),
   })
   if (!saved.ok) throw new Error(`The server answered with ${saved.status}.`)
 }
@@ -67,7 +69,11 @@ async function unsubscribe() {
  * When sync is turned off, the subscription is dropped. Call `refresh` after
  * notification permission is given.
  */
-export function usePushSubscription(serverUrl: string, token: string) {
+export function usePushSubscription(
+  serverUrl: string,
+  token: string,
+  clock: Clock,
+) {
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -77,10 +83,10 @@ export function usePushSubscription(serverUrl: string, token: string) {
       return
     }
     if (Notification.permission !== 'granted') return
-    subscribe(serverUrl, token).catch((error) =>
+    subscribe(serverUrl, token, clock).catch((error) =>
       console.warn('Push notifications are not available:', error),
     )
-  }, [serverUrl, token, attempt])
+  }, [serverUrl, token, clock, attempt])
 
   const refresh = useCallback(() => setAttempt((n) => n + 1), [])
   return { refresh }

@@ -88,6 +88,15 @@ deleted, or duplicated into a new entry with the same details. A bar at the
 bottom offers to undo a delete or a move for a few seconds. Times follow the
 device's own 12 or 24 hour setting.
 
+When the device's time zone changes, on a trip or because it was set to
+another, reminders and time blocks keep their time on the clock: 8:00 stays
+8:00. **Time zone** in Settings has a switch to let them move with the time
+difference instead. The app goes by the time zone the device is set to and
+never asks for its location. Each entry notes the zone its time was set in, so
+nothing is rewritten on a trip and devices in different places can still sync.
+On Android, where alarms are set ahead of time, a notification asks you to open
+the app once after the zone changed, so it can set them again.
+
 Notifications appear as system notifications once you allow them, and as a
 banner at the top of the page either way. With sync turned on, the sync server
 also sends them as web push messages, so they arrive even when every tab is
@@ -203,9 +212,10 @@ calendar, copy the database file.
 ### Push notifications
 
 The server pushes every alert to each browser that has sync and notifications
-turned on, and works out what is due on its own, so it needs to know your time
-zone for repeating reminders. It uses the computer's time zone unless `TZ` is
-set, such as `TZ=Europe/Berlin`. Push works in browsers on secure pages, so the
+turned on, and works out what is due on its own, by the time zone each browser's
+device is set to, which the app tells it when it is opened. For a browser that
+hasn't said yet it uses the computer's own, or `TZ` when that is set, such as
+`TZ=Europe/Berlin`. Push works in browsers on secure pages, so the
 server must be opened through https or as `localhost`. The messages travel
 through the push service of the browser's maker, such as Google's for Chrome or
 Mozilla's for Firefox, which is how web push works in every browser. They are
@@ -353,6 +363,8 @@ quiet-calendar/
 │   ├── PalettePicker.tsx       # light or dark, and the colour swatches
 │   ├── palette.ts              # the palettes, saved and applied
 │   ├── theme.ts                # light, dark or the system's, saved and applied
+│   ├── timeZone.ts             # whether times follow the time zone, and which
+│   ├── TimeZoneSettings.tsx    # the switch for it in Settings
 │   ├── weekStart.ts            # whether weeks start on Monday or Sunday
 │   ├── Icon.tsx                # line icons
 │   ├── Sheet.tsx               # the glass sheet for adding and editing
@@ -371,6 +383,7 @@ quiet-calendar/
 │   │   ├── storage.ts          # load and save to localStorage
 │   │   ├── useCalendarData.ts  # React state, tracks unsynced changes
 │   │   ├── dates.ts            # date helpers (week start, formatting)
+│   │   ├── timeZones.ts        # entries at the time this device's clock has
 │   │   ├── recurrence.ts       # when repeating reminders go off
 │   │   ├── quickAdd.ts         # reads "dentist tue 4pm" into an entry
 │   │   ├── day.ts              # one day's entries in time order

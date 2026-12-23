@@ -2,10 +2,14 @@ import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { useEffect } from 'react'
 import type { Reminder, TimeBlock } from '../calendar/types'
+import { readLocally, saveLocally } from '../localSave'
 import { nativeScheduler, type Calendar } from './nativeScheduler'
 import type { Lists } from './schedule'
 
 export const isNativeApp = Capacitor.isNativePlatform()
+
+/** The alerts handed to Android, to know later which have rung. */
+const PLAN_KEY = 'quiet-calendar:native-plan'
 
 /** Wait this long after a change before rescheduling, to group quick edits. */
 const AFTER_CHANGE_MS = 1_000
@@ -17,7 +21,10 @@ let latest: Calendar = {
   lists: { checklists: [], checks: [] },
 }
 /** One scheduler for the whole app, so its runs never overlap. */
-const reschedule = nativeScheduler(LocalNotifications, () => latest)
+const reschedule = nativeScheduler(LocalNotifications, () => latest, {
+  read: () => readLocally(PLAN_KEY),
+  write: (text) => void saveLocally(PLAN_KEY, text),
+})
 
 /**
  * In the Android app, hands the next month of alerts to Android as scheduled

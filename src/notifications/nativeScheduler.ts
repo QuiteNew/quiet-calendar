@@ -1,6 +1,7 @@
 import type { Reminder, TimeBlock } from '../calendar/types.ts'
 import { planNativeSchedule } from './nativePlan.ts'
 import type { Lists } from './schedule.ts'
+import { clockKey } from './zoneChange.ts'
 
 /** The parts of Capacitor's LocalNotifications the scheduler uses. */
 export interface NotificationApi {
@@ -23,6 +24,30 @@ export interface Calendar {
   lists: Lists
 }
 
+/** Where the plan last handed to Android is kept, also over a restart. */
+export interface Memory {
+  read(): string | null
+  write(text: string): void
+}
+
+/** How long an alert that rang is remembered; see zoneChange.ts. */
+const REMEMBER_MS = 2 * 86_400_000
+
+/** The alerts of the last plan that have rung since, by clock key. */
+function rungSince(memory: Memory, now: number): Record<string, number> {
+  try {
+    const plan = Object.entries(Object(JSON.parse(memory.read() ?? '{}')))
+    return Object.fromEntries(
+      plan.filter(
+        (x): x is [string, number] =>
+          typeof x[1] === 'number' && x[1] <= now && x[1] > now - REMEMBER_MS,
+      ),
+    )
+  } catch {
+    return {}
+  }
+}
+
 /** Turns an alert's key into the whole number id Android needs (FNV-1a). */
 export function notificationId(key: string): number {
   let hash = 0x811c9dc5
@@ -38,6 +63,7 @@ async function reschedule(
   api: NotificationApi,
   calendar: Calendar,
   now: number,
+  memory: Memory,
 ) {
   const { display } = await api.checkPermissions()
   if (display !== 'granted') return
@@ -50,7 +76,14 @@ async function reschedule(
   }
 
   const { reminders, blocks, lists } = calendar
-  const { alerts, nudgeAt } = planNativeSchedule(reminders, blocks, now, lists)
+  const plan = planNativeSchedule(reminders, blocks, now, lists)
+  const { nudgeAt } = plan
+  // After a trip west the clock shows the same hours again. What rang in them
+  // the first time isn't scheduled for the second.
+  const rung = rungSince(memory, now)
+  const alerts = plan.alerts.filter((a) => !(clockKey(a.key) in rung))
+  const planned = Object.fromEntries(alerts.map((a) => [clockKey(a.key), a.at]))
+  memory.write(JSON.stringify({ ...planned, ...rung }))
   const notifications: Scheduled[] = alerts.map((a) => ({
     id: notificationId(a.key),
     title: a.title,
@@ -79,6 +112,7 @@ async function reschedule(
 export function nativeScheduler(
   api: NotificationApi,
   latest: () => Calendar,
+  memory: Memory,
   now: () => number = Date.now,
 ): () => Promise<void> {
   let running: Promise<void> | null = null
@@ -88,7 +122,7 @@ export function nativeScheduler(
     do {
       again = false
       try {
-        await reschedule(api, latest(), now())
+        await reschedule(api, latest(), now(), memory)
       } catch (error) {
         console.error(error)
       }

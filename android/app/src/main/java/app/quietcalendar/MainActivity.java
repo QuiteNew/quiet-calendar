@@ -34,4 +34,10 @@ public class MainActivity extends BridgeActivity {
                     LOCAL_NETWORK_REQUEST);
         }
     }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        TimeZoneReceiver.done(this);
+    }
 }

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { EntryForm, type Editing } from './calendar/EntryForm'
 import { ListView } from './calendar/ListView'
 import { TodayView } from './calendar/TodayView'
 import { WeekView } from './calendar/WeekView'
 import {
+  DAY_MS,
   addDays,
   dayKey,
   formatTime,
@@ -24,11 +25,13 @@ import { onSettingsFromElsewhere } from './settingsElsewhere'
 import { useNativeNotifications } from './notifications/useNativeNotifications'
 import { usePushSubscription } from './notifications/usePushSubscription'
 import { useReminderNotifications } from './notifications/useReminderNotifications'
+import { blocksHere, remindersHere } from './calendar/timeZones'
 import { Icon, type IconName } from './Icon'
 import { Settings } from './Settings'
 import { usePhoneServer } from './sync/usePhoneServer'
 import { syncSummary, useSync } from './sync/useSync'
 import { Sheet } from './Sheet'
+import { useClock } from './timeZone'
 import { UndoBar } from './UndoBar'
 import { useOpenedFile } from './useOpenedFile'
 import { useShortcuts } from './useShortcuts'
@@ -81,6 +84,23 @@ function App() {
     ? checklistSheet.editing.id
     : `new-${checklistSheet?.copy?.id}`
   const calendar = useCalendarData()
+  const { clock, refresh: refreshClock } = useClock(() => {
+    // Days start at other moments now: from the middle of what was shown.
+    const later = (d: Date, days: number) => new Date(+d + days * DAY_MS)
+    setWeekStart((w) => startOfWeek(later(w, 3.5)))
+    setMonth((m) => firstOfMonth(later(m, 15)))
+    setCheckDay((d) => startOfDay(later(d, 0.5)))
+  })
+  // The entries as this device's clock has them; everything that shows or
+  // announces them goes by these. Sync and backups keep them as saved.
+  const reminders = useMemo(
+    () => remindersHere(calendar.reminders, clock),
+    [calendar.reminders, clock],
+  )
+  const blocks = useMemo(
+    () => blocksHere(calendar.blocks, clock),
+    [calendar.blocks, clock],
+  )
   const [editing, setEditing] = useState<Editing | null>(null)
   // The day a repeating entry was opened on, so that day can be skipped.
   const [editingOn, setEditingOn] = useState<Date>()
@@ -140,17 +160,18 @@ function App() {
     checks: calendar.checks,
   }
   const nativeNotifications = useNativeNotifications(
-    calendar.reminders,
-    calendar.blocks,
+    reminders,
+    blocks,
     checklistLists,
   )
   const sync = useSync(calendar.data, calendar.updateAll)
-  const push = usePushSubscription(sync.serverUrl, sync.token)
+  const push = usePushSubscription(sync.serverUrl, sync.token, clock)
   const phoneServer = usePhoneServer(sync.serverUrl, sync.token)
   const notifications = useReminderNotifications(
-    calendar.reminders,
-    calendar.blocks,
+    reminders,
+    blocks,
     checklistLists,
+    clock,
   )
 
   const weekEnd = addDays(weekStart, 6)
@@ -405,6 +426,7 @@ function App() {
             }}
             backup={{
               data: calendar.data,
+              here: { reminders, blocks },
               updateAll: calendar.updateAll,
               onServerUrl: sync.offerServerUrl,
               given: openedFile,
@@ -412,6 +434,7 @@ function App() {
             }}
             // From the middle of the week shown, so it stays the same week:
             // its first day alone can belong to the week before.
+            timeZone={{ clock, onChange: refreshClock }}
             onWeekStart={() => setWeekStart((w) => startOfWeek(addDays(w, 3)))}
           />
         ) : null}
@@ -488,7 +511,7 @@ function App() {
               editing={checklistSheet.editing}
               copyOf={checklistSheet.copy}
               day={dayKey(checkDay)}
-              blocks={calendar.blocks}
+              blocks={blocks}
               onSave={(fields) => {
                 const editing = checklistSheet.editing
                 if (editing) calendar.updateChecklist(editing.id, fields)
@@ -525,8 +548,8 @@ function App() {
 
         {view === 'today' && (
           <TodayView
-            reminders={calendar.reminders}
-            blocks={calendar.blocks}
+            reminders={reminders}
+            blocks={blocks}
             onEditReminder={editReminder}
             onEditBlock={editBlock}
             checklists={calendar.checklists}
@@ -542,8 +565,8 @@ function App() {
           <MonthView
             key={todayPresses}
             month={month}
-            reminders={calendar.reminders}
-            blocks={calendar.blocks}
+            reminders={reminders}
+            blocks={blocks}
             onEditReminder={editReminder}
             onEditBlock={editBlock}
             onStep={step}
@@ -553,8 +576,8 @@ function App() {
           <WeekView
             weekStart={weekStart}
             todayPresses={todayPresses}
-            reminders={calendar.reminders}
-            blocks={calendar.blocks}
+            reminders={reminders}
+            blocks={blocks}
             onEditReminder={editReminder}
             onEditBlock={editBlock}
             onStep={step}
@@ -587,7 +610,7 @@ function App() {
             today={dayKey(new Date())}
             checklists={calendar.checklists}
             checks={calendar.checks}
-            blocks={calendar.blocks}
+            blocks={blocks}
             onAdd={(list, title) =>
               calendar.addChecklistItem(list, title, dayKey(checkDay))
             }
@@ -630,8 +653,8 @@ function App() {
 
         {view === 'list' && (
           <ListView
-            reminders={calendar.reminders}
-            blocks={calendar.blocks}
+            reminders={reminders}
+            blocks={blocks}
             onEditReminder={editReminder}
             onEditBlock={editBlock}
             searchPresses={searchPresses}

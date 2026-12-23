@@ -1,5 +1,6 @@
 import type { PushSubscriptionData } from './push.ts'
 import { isEntry } from '../src/calendar/shape.ts'
+import { zoneFormat, type Clock } from '../src/calendar/timeZones.ts'
 import type { SyncKind } from '../src/calendar/types.ts'
 import type { Change } from './store.ts'
 
@@ -95,5 +96,23 @@ export function parsePushSubscription(
       return '"keys" must hold "p256dh" and "auth" in base64url.'
     }
   }
-  return { endpoint, p256dh: p256dh as string, auth: auth as string }
+  const clock = readClock((body as Record<string, unknown>).clock)
+  return {
+    endpoint,
+    p256dh: p256dh as string,
+    auth: auth as string,
+    ...(clock ? { clock } : {}),
+  }
+}
+
+/** The device's clock, or undefined from apps that don't send it. */
+export function readClock(v: unknown): Clock | undefined {
+  if (typeof v !== 'object' || v === null) return undefined
+  const { zone, keep, home } = v as Record<string, unknown>
+  const isZone = (x: unknown): x is string =>
+    typeof x === 'string' && x.length <= 64 && zoneFormat(x) !== null
+  if (!isZone(zone) || !isZone(home) || typeof keep !== 'boolean') {
+    return undefined
+  }
+  return { zone, keep, home }
 }

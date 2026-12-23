@@ -2,11 +2,12 @@ import type { SettingsBackup } from './calendar/backup'
 import { PALETTES, choosePalette, savedPalette } from './palette'
 import { cleanServerUrl, loadSyncSettings } from './sync/api'
 import { THEMES, chooseTheme, savedTheme } from './theme'
+import { chooseOnTravel, savedOnTravel } from './timeZone'
 import { chooseWeekStart, savedWeekStart } from './weekStart'
 
 /**
  * The settings as a backup keeps them: colours, light or dark, the first day
- * of the week, and the sync server's address but never its token.
+ * of the week, what times do in another time zone, and the sync server's address but never its token.
  */
 export function currentSettings(): SettingsBackup {
   const { serverUrl } = loadSyncSettings()
@@ -14,6 +15,7 @@ export function currentSettings(): SettingsBackup {
     palette: savedPalette(),
     theme: savedTheme(),
     weekStart: savedWeekStart(),
+    onTravel: savedOnTravel(),
     serverUrl: serverUrl || undefined,
   }
 }
@@ -45,6 +47,14 @@ export function applySettings(
   ) {
     chooseWeekStart(weekStart)
     changed.push('first day of the week')
+  }
+  const { onTravel } = settings
+  if (
+    (onTravel === 'keep' || onTravel === 'move') &&
+    onTravel !== savedOnTravel()
+  ) {
+    chooseOnTravel(onTravel)
+    changed.push('times when the time zone changes')
   }
   const url =
     settings.serverUrl === undefined ? null : cleanServerUrl(settings.serverUrl)

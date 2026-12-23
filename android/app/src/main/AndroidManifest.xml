@@ -35,6 +35,15 @@
                 android:value="Runs a sync server on the local network for the user's own devices." />
         </service>
 
+        <!-- Asks to open the app when the phone's time zone changed. -->
+        <receiver
+            android:name=".TimeZoneReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

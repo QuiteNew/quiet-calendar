@@ -18,6 +18,7 @@ import {
   saveData,
 } from './storage'
 import { stampAfter } from './stamp'
+import { deviceZone, zoneAfter } from './timeZones'
 import type {
   CalendarData,
   Checklist,
@@ -146,7 +147,10 @@ export function useCalendarData() {
       const id = newId()
       setData((d) => ({
         ...d,
-        reminders: [...d.reminders, { ...r, id, updatedAt: stampFor(d, id) }],
+        reminders: [
+          ...d.reminders,
+          { ...r, id, zone: deviceZone(), updatedAt: stampFor(d, id) },
+        ],
         unsynced: markUnsynced(d, id),
       }))
     },
@@ -154,7 +158,10 @@ export function useCalendarData() {
       const id = newId()
       setData((d) => ({
         ...d,
-        blocks: [...d.blocks, { ...b, id, updatedAt: stampFor(d, id) }],
+        blocks: [
+          ...d.blocks,
+          { ...b, id, zone: deviceZone(), updatedAt: stampFor(d, id) },
+        ],
         unsynced: markUnsynced(d, id),
       }))
     },
@@ -162,7 +169,14 @@ export function useCalendarData() {
       setData((d) => ({
         ...d,
         reminders: d.reminders.map((x) =>
-          x.id === id ? { ...r, id, updatedAt: stampFor(d, id) } : x,
+          x.id === id
+            ? {
+                ...r,
+                id,
+                zone: zoneAfter({ time: x.at, zone: x.zone }, r.at),
+                updatedAt: stampFor(d, id),
+              }
+            : x,
         ),
         unsynced: markUnsynced(d, id),
       })),
@@ -170,7 +184,14 @@ export function useCalendarData() {
       setData((d) => ({
         ...d,
         blocks: d.blocks.map((x) =>
-          x.id === id ? { ...b, id, updatedAt: stampFor(d, id) } : x,
+          x.id === id
+            ? {
+                ...b,
+                id,
+                zone: zoneAfter({ time: x.start, zone: x.zone }, b.start),
+                updatedAt: stampFor(d, id),
+              }
+            : x,
         ),
         unsynced: markUnsynced(d, id),
       })),

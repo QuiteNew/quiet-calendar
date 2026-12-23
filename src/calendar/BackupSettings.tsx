@@ -79,6 +79,7 @@ function icsNotes({ allDay, oneByOne, unread }: IcsFile): string[] {
 /** Export the calendar to a file and import it back. */
 export function BackupSettings({
   data,
+  here,
   updateAll,
   onServerUrl,
   onSettingsApplied,
@@ -86,6 +87,8 @@ export function BackupSettings({
   onGivenTaken,
 }: {
   data: CalendarData
+  /** The entries at the times they have on this device's clock. */
+  here: Pick<CalendarData, 'reminders' | 'blocks'>
   updateAll: (change: (d: CalendarData) => CalendarData) => void
   /** Offers a server address from a backup; true if it was kept. */
   onServerUrl: (url: string) => boolean
@@ -129,7 +132,7 @@ export function BackupSettings({
         )
       } else {
         await saveFile(
-          makeIcs(data),
+          makeIcs({ ...data, ...here }),
           backupFileName(new Date(), 'ics'),
           'text/calendar',
         )

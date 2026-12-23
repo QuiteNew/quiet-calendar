@@ -66,6 +66,7 @@ export function isReminder(v: unknown): v is Reminder {
     optional(v.days, isWeekdays) &&
     optional(v.skipped, isDayList) &&
     optional(v.followUp, isFollowUp) &&
+    optional(v.zone, isText) &&
     optional(v.updatedAt, isChangeTime)
   )
 }
@@ -84,6 +85,7 @@ export function isBlock(v: unknown): v is TimeBlock {
       v.alertMinutesBefore,
       (m) => typeof m === 'number' && Number.isFinite(m) && m >= 0,
     ) ||
+    !optional(v.zone, isText) ||
     !optional(v.updatedAt, isChangeTime)
   ) {
     return false

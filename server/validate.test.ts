@@ -113,3 +113,28 @@ test('rejects a push subscription that is not https or lacks keys', () => {
     'string',
   )
 })
+
+test("a browser's clock is kept only when it makes sense", () => {
+  const clock = { zone: 'Asia/Tokyo', keep: true, home: 'Europe/Berlin' }
+  const read = (clock: unknown) => {
+    const parsed = parsePushSubscription({
+      endpoint: 'https://push.example.com/a',
+      keys: { p256dh: 'k', auth: 'a' },
+      clock,
+    })
+    assert.equal(typeof parsed, 'object')
+    return (parsed as { clock?: unknown }).clock
+  }
+  assert.deepEqual(read({ ...clock, more: 1 }), clock)
+  for (const wrong of [
+    undefined,
+    null,
+    'Asia/Tokyo',
+    { ...clock, zone: 'Mars/Base' },
+    { ...clock, home: '' },
+    { ...clock, keep: 'yes' },
+    { zone: 'Asia/Tokyo' },
+  ]) {
+    assert.equal(read(wrong), undefined, JSON.stringify(wrong))
+  }
+})

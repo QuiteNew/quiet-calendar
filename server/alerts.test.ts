@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { deviceZone } from '../src/calendar/timeZones.ts'
 import type { Alert } from '../src/notifications/schedule.ts'
 import { pushDueAlerts } from './alerts.ts'
 import type { PushSubscriptionData } from './push.ts'
@@ -108,4 +109,72 @@ test('a server back after a day pushes the missed alerts as one', async () => {
     sent.map((a) => [a.title, a.body]),
     [['You missed 4 alerts', 'Tea, Gym, Bank, Post']],
   )
+})
+
+test('each browser gets its alerts by the clock of its device', async () => {
+  const store = openStore(':memory:')
+  const zone = deviceZone()
+  const hour = 60 * minute
+  store.apply(
+    [
+      ['Tea', '10:30', undefined],
+      ['Lunch', '12:30', undefined],
+      ['Pill', '08:00', [0, 1, 2, 3, 4, 5, 6]],
+    ].map(([title, time, days]) => ({
+      id: String(title),
+      kind: 'reminder' as const,
+      data: {
+        id: title,
+        title,
+        at: `2026-12-23T${time}:00+01:00`,
+        zone: 'Europe/Berlin',
+        ...(days ? { days } : {}),
+      },
+      updatedAt: 1,
+      deleted: false,
+    })),
+  )
+  const browser = (name: string, zone: string, keep = true) =>
+    store.addSubscription({
+      endpoint: `https://push.example.com/${name}`,
+      p256dh: 'k',
+      auth: 'a',
+      clock: { zone, keep, home: 'Europe/Berlin' },
+    })
+  const got: string[] = []
+  const lookAt = async (time: string) => {
+    got.length = 0
+    await pushDueAlerts(store, Date.parse(time), async (s, alert) => {
+      got.push(`${s.endpoint.split('/').at(-1)}: ${alert.title}`)
+      return true
+    })
+    return [...got].sort()
+  }
+  browser('home', 'Europe/Berlin')
+  browser('tokyo', 'Asia/Tokyo')
+  browser('moving', 'Asia/Tokyo', false)
+  await lookAt('2026-12-22T23:59:00+09:00')
+  // 8:00 in Tokyo is midnight in Berlin.
+  assert.deepEqual(await lookAt('2026-12-23T08:00:05+09:00'), ['tokyo: Pill'])
+  assert.deepEqual(await lookAt('2026-12-23T08:00:05+01:00'), [
+    'home: Pill',
+    'moving: Pill',
+    'tokyo: Lunch',
+    'tokyo: Tea',
+  ])
+  assert.deepEqual(await lookAt('2026-12-23T11:00:00+01:00'), [
+    'home: Tea',
+    'moving: Tea',
+  ])
+  // The one from home lands in New York at 5:00: tea was had already.
+  browser('home', 'America/New_York')
+  assert.deepEqual(await lookAt('2026-12-23T11:00:00-05:00'), ['moving: Lunch'])
+  assert.deepEqual(await lookAt('2026-12-23T12:31:00-05:00'), ['home: Lunch'])
+  // And at once in Tokyo, where it is the next morning.
+  browser('home', 'Asia/Tokyo')
+  const next = await lookAt(
+    new Date(Date.parse('2026-12-23T12:31:00-05:00') + 6 * hour).toISOString(),
+  )
+  assert.deepEqual(next, ['home: Pill', 'tokyo: Pill'])
+  assert.equal(deviceZone(), zone)
 })

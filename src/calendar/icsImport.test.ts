@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { importBackup } from './backup.ts'
 import { decodeIcs, makeIcs } from './ics.ts'
+import { deviceZone } from './timeZones.ts'
 import { idFor, readIcs, type IcsFile } from './icsImport.ts'
 
 const NOW = new Date('2026-12-22T14:00:00Z')
@@ -64,6 +65,7 @@ test('an event becomes a time block with its place, note and alert', () => {
     end: '2026-12-24T10:30:00.000Z',
     alertMinutesBefore: 10,
     updatedAt: Date.parse('2026-12-10T08:00:00Z'),
+    zone: deviceZone(),
   })
 })
 
@@ -423,7 +425,8 @@ test('a calendar exported from here comes back as it was, not twice', () => {
   const none = { ...here, reminders: [], blocks: [] }
   const back = importBackup(none, backup, 50).data
   const plain = (x: unknown) => JSON.parse(JSON.stringify(x))
-  const stamped = (list: object[]) => list.map((x) => ({ ...x, updatedAt: 50 }))
+  const stamped = (list: object[]) =>
+    list.map((x) => ({ ...x, updatedAt: 50, zone: deviceZone() }))
   assert.deepEqual(plain(back.reminders), stamped(here.reminders))
   assert.deepEqual(plain(back.blocks), stamped(here.blocks))
 })

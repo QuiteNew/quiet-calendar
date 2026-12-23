@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import { PAGE_CHARS, openStore, type Change, type Store } from './store.ts'
 
@@ -199,4 +203,35 @@ test('a database keeps its id until a device shows it lost changes', () => {
   assert.notEqual(renewed, id)
   assert.equal(store.identify(2), renewed)
   assert.notEqual(openStore(':memory:').identify(0), renewed)
+})
+
+test('a database from before browsers sent their clock still opens', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'qc-store-'))
+  const path = join(folder, 'old.db')
+  try {
+    const old = new DatabaseSync(path)
+    old.exec(`
+      CREATE TABLE push_subscriptions (
+        endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL
+      );
+      INSERT INTO push_subscriptions VALUES ('https://a.example/1', 'k', 'a');
+    `)
+    old.close()
+    const before = { endpoint: 'https://a.example/1', p256dh: 'k', auth: 'a' }
+    const clock = { zone: 'Asia/Tokyo', keep: true, home: 'Asia/Tokyo' }
+    // Opened twice, as the columns are only added once.
+    for (const round of [1, 2]) {
+      const store = openStore(path)
+      if (round === 1) {
+        assert.deepEqual(store.subscriptions(), [before])
+        store.setPushState(before.endpoint, '{}')
+        store.addSubscription({ ...before, clock })
+      }
+      assert.deepEqual(store.subscriptions(), [{ ...before, clock }])
+      assert.equal(store.pushState(before.endpoint), '{}')
+      store.close()
+    }
+  } finally {
+    rmSync(folder, { recursive: true })
+  }
 })

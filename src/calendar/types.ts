@@ -17,6 +17,12 @@ export interface Reminder {
   skipped?: string[]
   /** Send the notification again `times` more times, `everyMinutes` apart. */
   followUp?: { everyMinutes: number; times: number }
+  /**
+   * The time zone its time was set in, such as Europe/Berlin, so the same
+   * time on the clock can be found in another. Entries from before this was
+   * noted have none.
+   */
+  zone?: string
   /** When this was last changed, in ms. The newer change wins when syncing. */
   updatedAt?: number
 }
@@ -40,6 +46,12 @@ export interface TimeBlock {
   skipped?: string[]
   /** Notify this many minutes before the block starts (0 = at the start). */
   alertMinutesBefore?: number
+  /**
+   * The time zone its time was set in, such as Europe/Berlin, so the same
+   * time on the clock can be found in another. Entries from before this was
+   * noted have none.
+   */
+  zone?: string
   /** When this was last changed, in ms. The newer change wins when syncing. */
   updatedAt?: number
 }

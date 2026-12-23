@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { deviceZone, remindersHere } from '../calendar/timeZones.ts'
 import type { Reminder } from '../calendar/types.ts'
 import {
   nativeScheduler,
@@ -20,6 +21,11 @@ const calendar = (reminders: Reminder[]): Calendar => ({
   blocks: [],
   lists: { checklists: [], checks: [] },
 })
+
+/** Keeps the last plan, as localStorage does. */
+function memory(saved: string | null = null) {
+  return { read: () => saved, write: (text: string) => void (saved = text) }
+}
 
 /** Android's store of scheduled notifications, answering after a delay. */
 function fakeAndroid(seed: number) {
@@ -57,6 +63,7 @@ test('quick changes leave Android with the plan for the latest data', async () =
     const run = nativeScheduler(
       android.api,
       () => current,
+      memory(),
       () => now,
     )
     const runs = [run()]
@@ -91,6 +98,7 @@ test('a failed run does not stop the next one', async () => {
   const run = nativeScheduler(
     api,
     () => calendar([reminder('tea', 1)]),
+    memory(),
     () => now,
   )
   const error = console.error
@@ -105,5 +113,43 @@ test('notification ids are whole numbers Android accepts', () => {
   for (const key of ['', 'tea@1#0', 'block:x@5', 'x'.repeat(500)]) {
     const id = notificationId(key)
     assert.ok(Number.isInteger(id) && id >= 0 && id <= 0x7fffffff, key)
+  }
+})
+
+test('what rang before a trip west does not ring at that hour again', async () => {
+  const before = deviceZone()
+  try {
+    const list = ['09:30', '12:30'].map((time) => ({
+      id: time,
+      title: time,
+      at: `2026-12-23T${time}:00+01:00`,
+      zone: 'Europe/Berlin',
+    }))
+    const android = fakeAndroid(3)
+    let clock = Date.parse('2026-12-23T09:00:00+01:00')
+    // The app may be closed on the way, so only what is saved carries over.
+    const saved = memory()
+    const openIn = async (zone: string) => {
+      process.env.TZ = zone
+      const here = { zone, keep: true, home: 'Europe/Berlin' }
+      const run = nativeScheduler(
+        android.api,
+        () => calendar(remindersHere(list, here)),
+        saved,
+        () => clock,
+      )
+      await run()
+    }
+    await openIn('Europe/Berlin')
+    assert.deepEqual(android.titles(), ['09:30', '12:30'])
+    // 11:00 in Berlin, which is 5:00 in New York: 9:30 has rung.
+    clock += 2 * 3_600_000
+    await openIn('America/New_York')
+    assert.deepEqual(android.titles(), ['12:30'])
+    await openIn('America/New_York')
+    assert.deepEqual(android.titles(), ['12:30'])
+  } finally {
+    // Taking TZ away wouldn't bring the zone back.
+    process.env.TZ = before
   }
 })

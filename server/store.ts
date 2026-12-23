@@ -37,6 +37,9 @@ export interface Store {
   setSetting(key: string, value: string): void
   /** Browsers that want push notifications. */
   subscriptions(): PushSubscriptionData[]
+  /** What was pushed to a browser lately, as text of alerts.ts's own. */
+  pushState(endpoint: string): string | null
+  setPushState(endpoint: string, state: string): void
   /** Saves a subscription, replacing one with the same endpoint. */
   addSubscription(subscription: PushSubscriptionData): void
   removeSubscription(endpoint: string): void
@@ -88,6 +91,13 @@ export function openStore(path: string): Store {
     );
   `)
 
+  // Added to databases from before browsers said which clock they go by.
+  const columns = db.prepare('PRAGMA table_info(push_subscriptions)').all()
+  for (const name of ['clock', 'state']) {
+    if (columns.some((c) => c.name === name)) continue
+    db.exec(`ALTER TABLE push_subscriptions ADD COLUMN ${name} TEXT`)
+  }
+
   const latestSeq = db.prepare(
     'SELECT COALESCE(MAX(seq), 0) AS seq FROM entries',
   )
@@ -112,10 +122,16 @@ export function openStore(path: string): Store {
     'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
   )
   const allSubscriptions = db.prepare(
-    'SELECT endpoint, p256dh, auth FROM push_subscriptions',
+    'SELECT endpoint, p256dh, auth, clock FROM push_subscriptions',
   )
   const addSubscription = db.prepare(
-    'INSERT INTO push_subscriptions (endpoint, p256dh, auth) VALUES (?, ?, ?) ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth',
+    'INSERT INTO push_subscriptions (endpoint, p256dh, auth, clock) VALUES (?, ?, ?, ?) ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, clock = excluded.clock',
+  )
+  const pushState = db.prepare(
+    'SELECT state FROM push_subscriptions WHERE endpoint = ?',
+  )
+  const setPushState = db.prepare(
+    'UPDATE push_subscriptions SET state = ? WHERE endpoint = ?',
   )
   const removeSubscription = db.prepare(
     'DELETE FROM push_subscriptions WHERE endpoint = ?',
@@ -205,16 +221,31 @@ export function openStore(path: string): Store {
     },
 
     subscriptions() {
-      const rows = allSubscriptions.all() as unknown as PushSubscriptionData[]
-      return rows.map(({ endpoint, p256dh, auth }) => ({
+      const rows = allSubscriptions.all() as unknown as (Omit<
+        PushSubscriptionData,
+        'clock'
+      > & { clock: string | null })[]
+      return rows.map(({ endpoint, p256dh, auth, clock }) => ({
         endpoint,
         p256dh,
         auth,
+        ...(clock ? { clock: JSON.parse(clock) } : {}),
       }))
     },
 
-    addSubscription({ endpoint, p256dh, auth }) {
-      addSubscription.run(endpoint, p256dh, auth)
+    pushState(endpoint) {
+      const row = pushState.get(endpoint) as
+        { state: string | null } | undefined
+      return row?.state ?? null
+    },
+
+    setPushState(endpoint, state) {
+      setPushState.run(state, endpoint)
+    },
+
+    addSubscription({ endpoint, p256dh, auth, clock }) {
+      const saved = clock ? JSON.stringify(clock) : null
+      addSubscription.run(endpoint, p256dh, auth, saved)
     },
 
     removeSubscription(endpoint) {

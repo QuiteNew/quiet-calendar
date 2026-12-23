@@ -8,6 +8,7 @@ import {
   createCipheriv,
   type webcrypto,
 } from 'node:crypto'
+import type { Clock } from '../src/calendar/timeZones.ts'
 
 /**
  * Web Push, written against RFC 8291 (encryption) and RFC 8292 (VAPID) with
@@ -23,6 +24,8 @@ export interface PushSubscriptionData {
   p256dh: string
   /** The browser's auth secret, base64url. */
   auth: string
+  /** The clock of the device, which its alerts go by. */
+  clock?: Clock
 }
 
 export interface VapidKeys {

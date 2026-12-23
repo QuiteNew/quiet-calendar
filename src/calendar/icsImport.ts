@@ -4,6 +4,7 @@ import { ALL_DAY_HOUR, OWN_UID, looksLikeIcs } from './ics.ts'
 import { isBlock, isReminder } from './shape.ts'
 import { DAY_MS, addDays, dayKey, startOfDay, weekdayOf } from './dates.ts'
 import { dayNumber, daysOfRule, type RepeatRule } from './repeatRule.ts'
+import { deviceZone, momentIn, zoneFormat } from './timeZones.ts'
 import type { Reminder, TimeBlock, Weekday } from './types.ts'
 
 /** Notes longer than this are cut; some events carry whole web pages. */
@@ -59,51 +60,6 @@ function parseComponent(text: string): ICAL.Component | null {
   } catch {
     return null
   }
-}
-
-/** One formatter per time zone, or null for names the device doesn't know. */
-const zoneFormats = new Map<string, Intl.DateTimeFormat | null>()
-function zoneFormat(name: string): Intl.DateTimeFormat | null {
-  let format = zoneFormats.get(name)
-  if (format === undefined) {
-    try {
-      format = new Intl.DateTimeFormat('en-US', {
-        timeZone: name,
-        hourCycle: 'h23',
-        year: 'numeric',
-        month: 'numeric',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: 'numeric',
-        second: 'numeric',
-      })
-    } catch {
-      format = null
-    }
-    zoneFormats.set(name, format)
-  }
-  return format
-}
-
-/** The moment clocks in `format`'s time zone show the time `wall`, in ms. */
-function momentIn(format: Intl.DateTimeFormat, wall: number): number {
-  const offsetAt = (moment: number) => {
-    const parts: Record<string, number> = {}
-    for (const p of format.formatToParts(moment))
-      parts[p.type] = Number(p.value)
-    const shown = Date.UTC(
-      parts.year,
-      parts.month - 1,
-      parts.day,
-      parts.hour,
-      parts.minute,
-      parts.second,
-    )
-    return shown - moment
-  }
-  // The offset just before a change of the clocks may not be the one after.
-  const first = wall - offsetAt(wall)
-  return wall - offsetAt(first)
 }
 
 type Zones = Map<string, ICAL.Timezone>
@@ -276,6 +232,8 @@ function entryFrom(
     id,
     title: textOf(event, 'summary').replace(/\s+/g, ' ') || 'Untitled',
     description: noteOf(event, uid),
+    // Its time was worked out for this device, whatever zone it came in.
+    zone: deviceZone(),
     updatedAt: changedAt(event),
     ...repeat,
   }
