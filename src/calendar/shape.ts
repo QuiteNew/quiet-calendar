@@ -97,6 +97,8 @@ export function isBlock(v: unknown): v is TimeBlock {
 
 /** The highest goal a habit can have for a day. */
 export const MAX_HABIT_GOAL = 1000
+/** And one in stars, which all have to be seen. */
+export const MAX_STARS = 10
 
 const isTrack = (v: unknown) =>
   isObject(v) &&

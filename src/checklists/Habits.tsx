@@ -8,7 +8,8 @@ import {
   isRestDay,
   itemsOn,
 } from './checklist'
-import { HabitGauge } from './HabitGauge'
+import { MAX_STARS } from '../calendar/shape'
+import { HabitGauge, HabitRing, HabitStars } from './HabitGauge'
 
 interface Props {
   checklists: Checklist[]
@@ -107,7 +108,7 @@ function HabitTile({
     </span>
   )
 
-  if (track.as === 'ball' || track.as === 'glass') {
+  if (track.as === 'ball' || track.as === 'glass' || track.as === 'ring') {
     return (
       <li className="habit" data-done={done || undefined}>
         {/* Pressing the picture adds one too; the button beside it is the one
@@ -117,11 +118,34 @@ function HabitTile({
           aria-hidden
           onClick={() => !ahead && amount < track.goal && step(1)}
         >
-          <HabitGauge as={track.as} share={share} />
+          {track.as === 'ring' ? (
+            <HabitRing share={share} amount={amount} />
+          ) : (
+            <HabitGauge as={track.as} share={share} />
+          )}
         </span>
         {text}
         {steps}
         {edit}
+      </li>
+    )
+  }
+  if (track.as === 'stars' && track.goal <= MAX_STARS) {
+    return (
+      <li className="habit habit-wide" data-done={done || undefined}>
+        {text}
+        {steps}
+        {edit}
+        {/* Pressing the last filled star takes it back. */}
+        <HabitStars
+          goal={track.goal}
+          amount={amount}
+          onPick={
+            ahead
+              ? undefined
+              : (star) => onAmount(habit, star === amount ? star - 1 : star)
+          }
+        />
       </li>
     )
   }
@@ -194,7 +218,8 @@ export function Habits({
       {habits.length === 0 ? (
         <p className="card-note">
           Things to keep up every day, such as water, reading or sleep. Each can
-          be a tick, a bar, or a ball or glass that fills up as you go.
+          be a tick, a bar, a row of stars, or a ring, ball or glass that fills
+          up as you go.
         </p>
       ) : (
         <ul className="habits">

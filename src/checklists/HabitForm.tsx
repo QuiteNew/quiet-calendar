@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
-import { MAX_HABIT_GOAL } from '../calendar/shape'
+import { MAX_HABIT_GOAL, MAX_STARS } from '../calendar/shape'
 import type { ChecklistItem, HabitTrack } from '../calendar/types'
-import { HabitGauge } from './HabitGauge'
+import { HabitGauge, HabitRing, HabitStars } from './HabitGauge'
 
 type Way = 'check' | HabitTrack['as']
 
@@ -10,8 +10,10 @@ type Way = 'check' | HabitTrack['as']
 const WAYS: { way: Way; name: string }[] = [
   { way: 'check', name: 'Checkbox' },
   { way: 'bar', name: 'Bar' },
+  { way: 'ring', name: 'Ring' },
   { way: 'ball', name: 'Ball' },
   { way: 'glass', name: 'Glass' },
+  { way: 'stars', name: 'Stars' },
 ]
 
 /** A small picture of a way to track, partly done. */
@@ -30,6 +32,8 @@ function Picture({ way }: { way: Way }) {
       </span>
     )
   }
+  if (way === 'ring') return <HabitRing share={0.6} />
+  if (way === 'stars') return <HabitStars goal={3} amount={2} />
   return <HabitGauge as={way} share={0.6} />
 }
 
@@ -49,7 +53,12 @@ export function HabitForm({
   const [way, setWay] = useState<Way>(
     editing ? (editing.track?.as ?? 'check') : 'glass',
   )
-  const [goal, setGoal] = useState(String(editing?.track?.goal ?? 8))
+  // Until a goal is typed it is the usual one for the way picked.
+  const [typed, setGoal] = useState(
+    editing?.track && String(editing.track.goal),
+  )
+  const goal = typed ?? (way === 'stars' ? '5' : '8')
+  const most = way === 'stars' ? MAX_STARS : MAX_HABIT_GOAL
   const [unit, setUnit] = useState(editing?.track?.unit ?? '')
   const [error, setError] = useState('')
 
@@ -62,8 +71,8 @@ export function HabitForm({
       return onClose()
     }
     const amount = Number(goal)
-    if (!Number.isInteger(amount) || amount < 1 || amount > MAX_HABIT_GOAL) {
-      return setError(`Set a goal from 1 to ${MAX_HABIT_GOAL}.`)
+    if (!Number.isInteger(amount) || amount < 1 || amount > most) {
+      return setError(`Set a goal from 1 to ${most}.`)
     }
     onSave({
       title: name,
@@ -116,7 +125,7 @@ export function HabitForm({
             <input
               type="number"
               min="1"
-              max={MAX_HABIT_GOAL}
+              max={most}
               inputMode="numeric"
               aria-label="How many"
               value={goal}

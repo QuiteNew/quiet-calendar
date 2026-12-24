@@ -58,8 +58,8 @@ export interface TimeBlock {
 
 /** How a habit is tracked when it isn't simply ticked. */
 export interface HabitTrack {
-  /** What fills up: a bar, a ball or a glass. */
-  as: 'bar' | 'ball' | 'glass'
+  /** What fills up. */
+  as: 'bar' | 'ring' | 'ball' | 'glass' | 'stars'
   /** How many make it done for the day. */
   goal: number
   /** What is counted, such as glasses or pages. */

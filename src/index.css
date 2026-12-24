@@ -2008,6 +2008,52 @@ input::placeholder {
   fill: color-mix(in srgb, var(--accent) 70%, white);
 }
 
+.ring-back,
+.ring-fill {
+  fill: none;
+  stroke: var(--accent-soft);
+  stroke-width: 7;
+}
+
+.ring-fill {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 500ms var(--ease);
+}
+
+.ring-amount {
+  fill: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.habit-stars {
+  display: flex;
+  flex-basis: 100%;
+  gap: 0.15rem;
+}
+
+.star {
+  flex: 0 1 2rem;
+  min-width: 0;
+  fill: var(--accent-soft);
+  stroke: color-mix(in srgb, var(--accent) 55%, transparent);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  transition: fill var(--fast) var(--ease);
+}
+
+.star.filled {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+.habit .star {
+  cursor: pointer;
+}
+
 .gauge-shine {
   fill: none;
   stroke: rgba(255, 255, 255, 0.5);
@@ -2093,7 +2139,7 @@ input::placeholder {
 /* The ways to track a habit, as pictures to pick from. */
 .ways {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
   gap: 0.5rem;
 }
 
@@ -2139,6 +2185,15 @@ input::placeholder {
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
+}
+
+.way-picture .habit-stars {
+  width: 100%;
+  gap: 0;
+}
+
+.way-picture .star {
+  flex: 1;
 }
 
 .way-check {

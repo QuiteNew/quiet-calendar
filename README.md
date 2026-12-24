@@ -120,8 +120,8 @@ item can be put back from the undo bar for a few seconds.
 
 Habits sit in a group of their own at the top of the tab, for things to keep up
 every day such as water, reading or sleep. Each is tracked the way that suits
-it: a checkbox, a bar to drag along, or a ball or a glass that fills up, with a
-goal for the day such as 8 glasses. It counts as done once the goal is reached.
+it: a checkbox, a bar to drag along, a row of stars, or a ring, a ball or a
+glass that fills up, with a goal for the day such as 8 glasses. It counts as done once the goal is reached.
 Habits have streaks, missed days, days off and a reminder like any checklist.
 
 New checklist in the header adds more lists: ones kept forever like Every day,
@@ -419,7 +419,7 @@ quiet-calendar/
 │   │   ├── checklist.ts        # items on a day, ticking, removing
 │   │   ├── ChecklistForm.tsx   # the sheet to make or change a checklist
 │   │   ├── Habits.tsx          # the habits group and its tiles
-│   │   ├── HabitGauge.tsx      # the ball and the glass that fill up
+│   │   ├── HabitGauge.tsx      # the ring, ball, glass and stars that fill up
 │   │   ├── HabitForm.tsx       # the sheet to make or change a habit
 │   │   ├── stats.ts            # streaks, the last 30 days, missed days
 │   │   ├── ChecklistStats.tsx  # the Statistics view
