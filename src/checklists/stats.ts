@@ -5,7 +5,14 @@ import type {
   DayChecks,
   TimeBlock,
 } from '../calendar/types.ts'
-import { doneOn, isActiveOn, isRestDay, itemsOn } from './checklist.ts'
+import {
+  amountOn,
+  doneOn,
+  isActiveOn,
+  isRestDay,
+  itemsOn,
+  notedOn,
+} from './checklist.ts'
 
 /** How a day went for one item: done, missed, still open today, or not on. */
 export type DayResult = 'done' | 'missed' | 'open' | null
@@ -13,7 +20,12 @@ export type DayResult = 'done' | 'missed' | 'open' | null
 export interface ItemStats {
   item: ChecklistItem
   /** The last `span` days, oldest first. */
-  days: { day: string; result: DayResult }[]
+  days: {
+    day: string
+    result: DayResult
+    /** How far a counted habit got on a day it wasn't done, up to 1. */
+    share?: number
+  }[]
   /** Days done and days it could have been, among those. Today counts once done. */
   done: number
   counted: number
@@ -21,6 +33,8 @@ export interface ItemStats {
   streak: number
   /** The longest run of days done, ever. */
   best: number
+  /** For a counted habit, how much was done a day, over the days counted. */
+  average?: number
 }
 
 /** What `day` holds for every item of a list alike. */
@@ -112,19 +126,32 @@ export function listStats(
 
   const lately = recent.map((day) => listDay(list, checks, blocks, day, today))
   return items.map((item, i) => {
-    const days = recent.map((day, j) => ({
-      day,
-      result: resultIn(lately[j], item, today),
-    }))
+    const goal = item.track?.goal
+    const days = recent.map((day, j) => {
+      const result = resultIn(lately[j], item, today)
+      const share =
+        goal && result && result !== 'done'
+          ? amountOn(checks, item, day) / goal
+          : undefined
+      return share ? { day, result, share } : { day, result }
+    })
+    const counted = days.filter(
+      (x) => x.result === 'done' || x.result === 'missed',
+    )
+    const total = goal
+      ? counted.reduce((n, x) => n + notedOn(checks, item, x.day), 0)
+      : 0
     return {
       item,
       days,
       done: days.filter((x) => x.result === 'done').length,
-      counted: days.filter((x) => x.result === 'done' || x.result === 'missed')
-        .length,
+      counted: counted.length,
       // A today still open leaves the run as it was yesterday.
       streak: runs[i].run,
       best: runs[i].best,
+      ...(goal && counted.length > 0
+        ? { average: total / counted.length }
+        : {}),
     }
   })
 }

@@ -238,3 +238,15 @@ test('a counted habit ticked as a whole, or on a day off, keeps in step', () => 
   assert.equal(amountOn(checks, harder, day), 20)
   assert.ok(doneOn(checks, HABITS, day).includes('pages'))
 })
+
+test('habits come first where lists are shown together', () => {
+  const lists = [
+    { ...emptyEveryDay(), id: 'a', title: 'A' },
+    emptyEveryDay(),
+    emptyList(HABITS)!,
+  ]
+  assert.deepEqual(
+    listsOn(lists, '2026-12-24').map((x) => x.id),
+    [HABITS, 'every-day', 'a'],
+  )
+})

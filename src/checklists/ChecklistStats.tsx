@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { weekOrder } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
-import { EVERY_DAY } from './checklist'
+import { inOrder } from './checklist'
 import {
   listStats,
   shareBefore,
@@ -48,6 +48,10 @@ const longDate = (day: string) => {
 // 1 January 2024 was a Monday, so weekday `d` is the (1 + d)th.
 const weekdayName = (d: number, weekday: 'short' | 'long') =>
   weekdayFormats[weekday].format(Date.UTC(2024, 0, 1 + d))
+
+/** 6, or 6.4: an average with one decimal where it has any. */
+const average = (n: number) =>
+  n.toLocaleString(undefined, { maximumFractionDigits: 1 })
 
 const percent = (s: WeekdayShare) => Math.round((s.done / s.counted) * 100)
 
@@ -138,6 +142,8 @@ function DailyStats({
               <span className="stats-numbers">
                 Streak {s.streak}, best {s.best}
                 {s.counted > 0 && `, ${s.done} of ${s.counted} days`}
+                {s.average !== undefined &&
+                  `, average ${average(s.average)} of ${s.item.track!.goal} ${s.item.track!.unit ?? ''}`}
               </span>
             </div>
             {/* The days of the period, oldest first, at most 30 to a row.
@@ -149,10 +155,18 @@ function DailyStats({
                 gridTemplateColumns: `repeat(${Math.min(span, 30)}, minmax(0, 0.75rem))`,
               }}
             >
-              {s.days.map(({ day, result }) => (
+              {s.days.map(({ day, result, share }) => (
                 <span
                   key={day}
                   className={`stats-day ${result ?? 'off'}`}
+                  // Filled as far as a counted habit got that day.
+                  style={
+                    share
+                      ? {
+                          background: `linear-gradient(to top, color-mix(in srgb, var(--accent) 55%, transparent) ${share * 100}%, transparent 0)`,
+                        }
+                      : undefined
+                  }
                   title={
                     result
                       ? `${longDate(day)}: ${LABELS[result]}`
@@ -202,10 +216,7 @@ function GoalStats({ list, today }: { list: Checklist; today: string }) {
  */
 export function ChecklistStats({ checklists, ...rest }: Props) {
   const [span, setSpan] = useState<Span>(30)
-  const lists = [
-    ...checklists.filter((x) => x.id === EVERY_DAY),
-    ...checklists.filter((x) => x.id !== EVERY_DAY),
-  ].filter((x) => x.items.length > 0)
+  const lists = inOrder(checklists).filter((x) => x.items.length > 0)
   if (lists.length === 0) {
     return (
       <p className="list-empty">

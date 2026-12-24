@@ -67,8 +67,8 @@ export function isActiveOn(
 }
 
 /**
- * The checklists to show on `day`: Every day first, even before anything is
- * added to it, then other lists kept forever, then those for time blocks
+ * The checklists to show on `day`: the habits, if there are any, then Every
+ * day, even before anything is added to it, then other lists kept forever, then those for time blocks
  * that day, then the periods and goals running, the one ending soonest first.
  */
 export function listsOn(
@@ -82,7 +82,7 @@ export function listsOn(
   const others = lists
     .filter((x) => x.id !== EVERY_DAY && isActiveOn(x, day, blocks))
     .sort((a, b) => rank(a).localeCompare(rank(b)))
-  return [everyDay, ...others]
+  return inOrder([everyDay, ...others])
 }
 
 /**
@@ -175,6 +175,26 @@ export function amountOn(
   const record = recordFor(checks, HABITS, day)
   if (record?.done.includes(habit.id)) return goal
   return Math.min(goal, record?.amounts?.[habit.id] ?? 0)
+}
+
+/**
+ * How much of a counted habit was noted down for `day`, whatever its goal is
+ * now: 8 glasses done when 8 was the goal are still 8 when it is 10.
+ */
+export function notedOn(
+  checks: DayChecks[],
+  habit: ChecklistItem,
+  day: string,
+): number {
+  const record = recordFor(checks, HABITS, day)
+  return record?.amounts?.[habit.id] ?? amountOn(checks, habit, day)
+}
+
+/** The lists as they are shown and exported: habits, then Every day first. */
+export function inOrder(lists: Checklist[]): Checklist[] {
+  const place = (x: Checklist) =>
+    x.id === HABITS ? 0 : x.id === EVERY_DAY ? 1 : 2
+  return [...lists].sort((a, b) => place(a) - place(b))
 }
 
 /** The checks with `amount` of a counted habit done on `day`. */

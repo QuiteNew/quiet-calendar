@@ -139,3 +139,81 @@ test('text XML cannot hold is left out of the workbook', () => {
     assert.ok(!xml.includes(c), `U+${c.charCodeAt(0).toString(16)}`)
   }
 })
+
+test('counted habits export how much was done and their average', () => {
+  const water = {
+    id: 'w',
+    title: 'Water',
+    since: '2026-12-20',
+    track: { as: 'glass' as const, goal: 10, unit: 'glasses' },
+  }
+  const habits = {
+    id: 'habits',
+    title: 'Habits',
+    kind: 'forever' as const,
+    items: [water, { id: 'v', title: 'Vitamins', since: '2026-12-20' }],
+  }
+  const day = (d: number, amount: number, done: string[], rest?: boolean) => ({
+    id: `habits@2026-12-${d}`,
+    checklist: 'habits',
+    day: `2026-12-${d}`,
+    done,
+    ...(amount > 0 ? { amounts: { w: amount } } : {}),
+    ...(rest ? { rest } : {}),
+  })
+  const checks = [
+    // Done on the 20th, when the goal was still 8.
+    day(20, 8, ['w', 'v']),
+    day(21, 5, ['v']),
+    day(23, 3, [], true),
+    day(24, 4, []),
+  ]
+  const every = { ...habits, id: 'every-day', title: 'Every day' }
+  const [summary, sheet, next] = checklistSheets(
+    [{ ...every, items: [habits.items[1]] }, habits],
+    checks,
+    [],
+    '2026-12-24',
+  )
+  assert.deepEqual([sheet.name, next.name], ['Habits', 'Every day'])
+  assert.deepEqual(sheet.rows, [
+    [
+      { text: 'Date', bold: true },
+      { text: 'Water (glasses, goal 10)', bold: true },
+      { text: 'Vitamins', bold: true },
+    ],
+    [
+      { day: '2026-12-20' },
+      { number: 8, fill: 'green' },
+      { number: 1, fill: 'green' },
+    ],
+    [
+      { day: '2026-12-21' },
+      { number: 5, fill: 'red' },
+      { number: 1, fill: 'green' },
+    ],
+    [
+      { day: '2026-12-22' },
+      { number: 0, fill: 'red' },
+      { number: 0, fill: 'red' },
+    ],
+    // A day off, and today: what was done, neither reached nor missed.
+    [{ day: '2026-12-23' }, { number: 3 }, null],
+    [{ day: '2026-12-24' }, { number: 4 }, null],
+  ])
+  assert.deepEqual(summary.rows[0].slice(-2), [
+    { text: 'Average a day', bold: true },
+    { text: 'Goal', bold: true },
+  ])
+  // 8, 5 and 0 over the three days that count.
+  assert.deepEqual(summary.rows[1].slice(2), [
+    { number: 1 },
+    { number: 3 },
+    { number: 1 / 3, percent: true },
+    { number: 0 },
+    { number: 1 },
+    { number: 4.3 },
+    { text: '10 glasses' },
+  ])
+  assert.equal(summary.rows[2].length, 7)
+})

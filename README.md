@@ -165,7 +165,8 @@ with each item's days done in the last 30, its share done and its streaks, then
 a sheet for every checklist. For lists ticked each day the days run down the
 left and the items across the top, with 1 on green for done and 0 on red for
 not done, and an empty cell on a day the item wasn't on the list yet, or today
-for what isn't done yet. A goal's sheet lists its steps and the day each was
+for what isn't done yet. A counted habit has how much was done each day instead,
+on green once it reached its goal, and its average a day in the summary. A goal's sheet lists its steps and the day each was
 done.
 
 Entries are saved in the browser. When sync is turned on, every change is also

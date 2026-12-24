@@ -464,7 +464,7 @@ export function ChecklistsView({
           <p>
             A summary of the last 30 days first, then a sheet for each checklist
             with the days down the side and 1 on green for done or 0 on red for
-            not done.
+            not done. Counted habits have how much was done each day.
           </p>
           {error && (
             <p className="form-error" role="alert">

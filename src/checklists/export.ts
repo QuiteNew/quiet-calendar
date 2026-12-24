@@ -1,11 +1,29 @@
 import { addDays, dayKey, fromDayKey } from '../calendar/dates.ts'
-import type { Checklist, DayChecks, TimeBlock } from '../calendar/types.ts'
-import { EVERY_DAY, blockOn, isDone, isRestDay, itemsOn } from './checklist.ts'
+import type {
+  Checklist,
+  ChecklistItem,
+  DayChecks,
+  TimeBlock,
+} from '../calendar/types.ts'
+import {
+  blockOn,
+  inOrder,
+  isDone,
+  isRestDay,
+  itemsOn,
+  notedOn,
+} from './checklist.ts'
 import { listStats } from './stats.ts'
 import type { Cell, Sheet } from './xlsx.ts'
 
 const done = (yes: boolean): Cell =>
   yes ? { number: 1, fill: 'green' } : { number: 0, fill: 'red' }
+
+/** The name of an item over its column: "Water (glasses, goal 8)". */
+function columnTitle({ title, track }: ChecklistItem): string {
+  if (!track) return title
+  return `${title} (${track.unit ? `${track.unit}, ` : ''}goal ${track.goal})`
+}
 
 /** Every day from `first` to `last`, both included. */
 function daysBetween(first: string, last: string): string[] {
@@ -20,7 +38,8 @@ function daysBetween(first: string, last: string): string[] {
  * A ticked-every-day list as a sheet: the days down the left, oldest first,
  * the items across the top, and 1 on green for done or 0 on red for not done.
  * A cell stays empty on a day its item wasn't on the list, and today for
- * what isn't done yet.
+ * what isn't done yet. A counted habit has how much was done instead of the
+ * 1 or 0, on green once it reached its goal.
  */
 function dailySheet(
   list: Checklist,
@@ -44,28 +63,29 @@ function dailySheet(
     name: list.title,
     widths: [
       12,
-      ...items.map((x) => Math.min(30, Math.max(8, x.title.length + 2))),
+      ...items.map((x) => Math.min(30, Math.max(8, columnTitle(x).length + 2))),
     ],
     rows: [
       [
         { text: 'Date', bold: true },
-        ...items.map((x) => ({ text: x.title, bold: true })),
+        ...items.map((x) => ({ text: columnTitle(x), bold: true })),
       ],
       ...days.map((day) => {
         const on = itemsOn(list, day)
         return [
           { day },
-          ...items.map((item) =>
-            !on.includes(item)
-              ? null
-              : isDone(list, checks, item, day)
-                ? done(true)
-                : // Today isn't over, so not yet done isn't missed, and
-                  // nothing is missed on a day off.
-                  day === today || isRestDay(checks, list.id, day)
-                  ? null
-                  : done(false),
-          ),
+          ...items.map((item): Cell => {
+            if (!on.includes(item)) return null
+            const yes = isDone(list, checks, item, day)
+            // Today isn't over, so not yet done isn't missed, and nothing is
+            // missed on a day off.
+            const pending =
+              !yes && (day === today || isRestDay(checks, list.id, day))
+            if (!item.track) return pending ? null : done(yes)
+            const number = notedOn(checks, item, day)
+            if (pending) return number > 0 ? { number } : null
+            return { number, fill: yes ? 'green' : 'red' }
+          }),
         ]
       }),
     ],
@@ -100,7 +120,8 @@ export const SUMMARY_DAYS = 30
 /**
  * A first sheet with a row for each item of the lists ticked each day: how
  * many of the last 30 days it was done, of the days it could have been, the
- * share, and its current and best streaks.
+ * share, and its current and best streaks. With counted habits among them,
+ * also how much was done a day and the goal.
  */
 function summarySheet(
   lists: Checklist[],
@@ -117,9 +138,11 @@ function summarySheet(
     'Streak',
     'Best streak',
   ]
+  const counts = lists.some((list) => list.items.some((x) => x.track))
+  if (counts) head.push('Average a day', 'Goal')
   return {
     name: 'Summary',
-    widths: [18, 26, 18, 14, 12, 9, 12],
+    widths: [18, 26, 18, 14, 12, 9, 12, 14, 16],
     rows: [
       head.map((text) => ({ text, bold: true })),
       ...lists
@@ -136,6 +159,16 @@ function summarySheet(
                 : null,
               { number: s.streak },
               { number: s.best },
+              ...(s.item.track
+                ? [
+                    s.average === undefined
+                      ? null
+                      : { number: Math.round(s.average * 10) / 10 },
+                    {
+                      text: `${s.item.track.goal} ${s.item.track.unit ?? ''}`.trim(),
+                    },
+                  ]
+                : []),
             ],
           ),
         ),
@@ -145,8 +178,8 @@ function summarySheet(
 
 /**
  * The checklists as sheets for an Excel workbook: a summary first when any
- * list is ticked each day, then a sheet per list, Every day first, up to and
- * including `today`. Lists with nothing on them are left out.
+ * list is ticked each day, then a sheet per list, habits and Every day first,
+ * up to and including `today`. Lists with nothing on them are left out.
  */
 export function checklistSheets(
   checklists: Checklist[],
@@ -154,11 +187,7 @@ export function checklistSheets(
   blocks: TimeBlock[],
   today: string,
 ): Sheet[] {
-  const ordered = [
-    ...checklists.filter((x) => x.id === EVERY_DAY),
-    ...checklists.filter((x) => x.id !== EVERY_DAY),
-  ]
-  const lists = ordered.filter((list) => list.items.length > 0)
+  const lists = inOrder(checklists).filter((list) => list.items.length > 0)
   const sheets = lists.map((list) =>
     list.kind === 'goal'
       ? goalSheet(list)
