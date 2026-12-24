@@ -93,7 +93,17 @@
   --glass: rgba(255, 255, 255, 0.55);
   --glass-strong: rgba(255, 255, 255, 0.78);
   --glass-border: rgba(255, 255, 255, 0.8);
-  --glass-highlight: rgba(255, 255, 255, 0.9);
+  /*
+   * Light falling on the glass from above: brighter at the top and gone a
+   * little way down, rather than a line along the edge.
+   */
+  --sheen: linear-gradient(rgba(255, 255, 255, 0.5), transparent 5rem);
+  --sheen-small: linear-gradient(rgba(255, 255, 255, 0.55), transparent);
+  /* The same on a filled button, faint enough to keep its text readable. */
+  --accent-fill: linear-gradient(
+    color-mix(in srgb, var(--accent) 94%, white),
+    var(--accent) 70%
+  );
   /* The chosen item in a group, like the current view or day. */
   --selected: rgba(255, 255, 255, 0.95);
   --shadow: color-mix(in srgb, var(--tint-2) 14%, transparent);
@@ -149,7 +159,8 @@
   --glass: rgba(255, 255, 255, 0.07);
   --glass-strong: color-mix(in srgb, var(--night-2) 82%, transparent);
   --glass-border: rgba(255, 255, 255, 0.14);
-  --glass-highlight: rgba(255, 255, 255, 0.22);
+  --sheen: linear-gradient(rgba(255, 255, 255, 0.06), transparent 5rem);
+  --sheen-small: linear-gradient(rgba(255, 255, 255, 0.07), transparent);
   --selected: rgba(255, 255, 255, 0.2);
   --shadow: rgba(0, 0, 0, 0.45);
   --danger: #ff8a80;
@@ -500,13 +511,11 @@ kbd {
 .week,
 .sheet,
 .due-banner li {
-  background: var(--glass);
+  background: var(--sheen), var(--glass);
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
   border: 1px solid var(--glass-border);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    0 12px 32px var(--shadow);
+  box-shadow: 0 12px 32px var(--shadow);
 }
 
 /* Controls */
@@ -519,10 +528,10 @@ button {
   padding: 0.45rem 0.95rem;
   border: 1px solid var(--glass-border);
   border-radius: 999px;
-  background: var(--glass);
+  background: var(--sheen-small), var(--glass);
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  box-shadow: 0 1px 3px var(--shadow);
   cursor: pointer;
   transition:
     transform var(--fast) var(--spring),
@@ -531,7 +540,7 @@ button {
 }
 
 button:hover {
-  background: var(--glass-strong);
+  background: var(--sheen-small), var(--glass-strong);
 }
 
 button:active {
@@ -548,15 +557,16 @@ button.danger {
 button[type='submit'],
 button.primary {
   color: var(--on-accent);
-  background: var(--accent);
+  /* Under the border too, or its see-through edge shows as a ring. */
+  background: var(--accent-fill) border-box;
   border-color: transparent;
   font-weight: 600;
 }
 
 button[type='submit']:hover,
 button.primary:hover {
-  background: var(--accent);
-  box-shadow: 0 6px 18px var(--accent-soft);
+  background: var(--accent-fill) border-box;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 input,
@@ -1126,8 +1136,11 @@ input::placeholder {
   margin-left: auto;
 }
 
+/* Cancel and the button beside it are the same size. */
+.form-actions .push-right,
 .form-actions button[type='submit'] {
-  min-width: 5.5rem;
+  justify-content: center;
+  min-width: 5.25rem;
 }
 
 .form-error {
@@ -1150,7 +1163,6 @@ input::placeholder {
   border-radius: var(--radius);
   box-shadow:
     inset 3px 0 0 var(--danger),
-    inset 0 1px 0 var(--glass-highlight),
     0 12px 32px var(--shadow);
 }
 
@@ -1192,7 +1204,6 @@ input::placeholder {
   border-radius: var(--radius);
   box-shadow:
     inset 3px 0 0 var(--accent),
-    inset 0 1px 0 var(--glass-highlight),
     0 12px 32px var(--shadow);
   animation: rise var(--slow) var(--spring);
 }
