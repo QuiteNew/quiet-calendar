@@ -39,8 +39,13 @@ let quitting = false
 // Names the folder its data is in too, so one run from the sources keeps to
 // its own and never writes to the installed app's calendar.
 app.setName(app.isPackaged ? 'Quiet Calendar' : 'Quiet Calendar (sources)')
-// Windows shows notifications only for an app it can name.
-app.setAppUserModelId('app.quietcalendar')
+// Windows shows notifications only for an app it can name, and takes the icon
+// in the taskbar from whichever shortcut has that name. Run from the sources,
+// Electron makes such a shortcut to itself, with its own icon, so that one
+// goes by another name than the installed app.
+app.setAppUserModelId(
+  app.isPackaged ? 'app.quietcalendar' : 'app.quietcalendar.sources',
+)
 
 // A secure address of the app's own, so the page gets everything a website
 // on https would: storage of its own, notifications and the rest.
