@@ -19,6 +19,21 @@ export const emptyEveryDay = (): Checklist => ({
   items: [],
 })
 
+/** The habits, a list of its own that is also always there. */
+export const HABITS = 'habits'
+
+/** The habits as they start, before anything is added. */
+export const emptyHabits = (): Checklist => ({
+  id: HABITS,
+  title: 'Habits',
+  kind: 'forever',
+  items: [],
+})
+
+/** The list with this id as it starts, if it is one that is always there. */
+export const emptyList = (id: string): Checklist | null =>
+  id === EVERY_DAY ? emptyEveryDay() : id === HABITS ? emptyHabits() : null
+
 /** When the time block of `list` starts on `day`, if it does. */
 export function blockOn(
   list: Checklist,
@@ -146,6 +161,46 @@ export function doneOn(
   return recordFor(checks, list, day)?.done ?? []
 }
 
+/**
+ * How much of a counted habit was done on `day`, up to its goal. One marked
+ * done is all of it, also if it was ticked afterwards or its goal was lower
+ * that day.
+ */
+export function amountOn(
+  checks: DayChecks[],
+  habit: ChecklistItem,
+  day: string,
+): number {
+  const goal = habit.track?.goal ?? 1
+  const record = recordFor(checks, HABITS, day)
+  if (record?.done.includes(habit.id)) return goal
+  return Math.min(goal, record?.amounts?.[habit.id] ?? 0)
+}
+
+/** The checks with `amount` of a counted habit done on `day`. */
+export function setAmount(
+  checks: DayChecks[],
+  habit: ChecklistItem,
+  day: string,
+  amount: number,
+  now = Date.now(),
+): DayChecks[] {
+  const goal = habit.track?.goal ?? 1
+  const capped = Math.min(goal, Math.max(0, amount))
+  const record = recordFor(checks, HABITS, day)
+  const amounts = { ...record?.amounts }
+  if (capped > 0) amounts[habit.id] = capped
+  else delete amounts[habit.id]
+  const others = (record?.done ?? []).filter((x) => x !== habit.id)
+  return update(
+    checks,
+    HABITS,
+    day,
+    { amounts, done: capped >= goal ? [...others, habit.id] : others },
+    now,
+  )
+}
+
 /** The checks with exactly the items `done` ticked on `list` on `day`. */
 export function setDone(
   checks: DayChecks[],
@@ -198,6 +253,7 @@ function update(
     updatedAt: stampAfter([old?.updatedAt], now),
   }
   if (!record.rest) delete record.rest
+  if (Object.keys(record.amounts ?? {}).length === 0) delete record.amounts
   return [...checks.filter((c) => c.id !== id), record]
 }
 
@@ -210,6 +266,9 @@ export function toggleCheck(
   now = Date.now(),
 ): DayChecks[] {
   const done = doneOn(checks, list, day)
+  // Ticked or unticked as a whole, so how far it had got no longer holds.
+  const amounts = { ...recordFor(checks, list, day)?.amounts }
+  delete amounts[item]
   return update(
     checks,
     list,
@@ -218,6 +277,7 @@ export function toggleCheck(
       done: done.includes(item)
         ? done.filter((x) => x !== item)
         : [...done, item],
+      amounts,
     },
     now,
   )

@@ -180,3 +180,41 @@ test('a reminder saved with follow-ups too far apart keeps going off', () => {
   assert.ok(followUp)
   assert.deepEqual(saved.reminders, [rest])
 })
+
+test('habits and how far they got are checked like the rest', () => {
+  const item = (track: unknown) =>
+    isChecklist({
+      id: 'habits',
+      title: 'Habits',
+      kind: 'forever',
+      items: [{ id: 'w', title: 'Water', since: '2026-12-01', track }],
+    })
+  assert.ok(item(undefined))
+  assert.ok(item({ as: 'glass', goal: 8, unit: 'glasses' }))
+  // One a newer version may bring still shows, as a bar.
+  assert.ok(item({ as: 'mountain', goal: 1 }))
+  for (const wrong of [
+    null,
+    'glass',
+    {},
+    { as: 'bar' },
+    { as: 'bar', goal: 0 },
+    { as: 'bar', goal: 2.5 },
+    { as: 'bar', goal: 1e6 },
+    { as: 'bar', goal: 5, unit: 5 },
+  ]) {
+    assert.ok(!item(wrong), JSON.stringify(wrong))
+  }
+  const day = (amounts: unknown) =>
+    isChecks({
+      id: 'habits@2026-12-24',
+      checklist: 'habits',
+      day: '2026-12-24',
+      done: [],
+      amounts,
+    })
+  assert.ok(day(undefined) && day({}) && day({ w: 5, x: 0.5 }))
+  for (const wrong of [null, ['a'], { w: '5' }, { w: -1 }, { w: Infinity }]) {
+    assert.ok(!day(wrong), String(JSON.stringify(wrong)))
+  }
+})

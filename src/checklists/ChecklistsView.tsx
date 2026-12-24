@@ -2,13 +2,26 @@ import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
 import { dayKey, formatTime, fromDayKey, inWeekOrder } from '../calendar/dates'
 import { isRepeating } from '../calendar/recurrence'
-import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
+import type {
+  Checklist,
+  ChecklistItem,
+  DayChecks,
+  TimeBlock,
+} from '../calendar/types'
 import { saveFile, wasCancelled } from '../saveFile'
 import { useSlideDirection, useSwipe } from '../useSwipe'
-import { blockOn, isDone, isRestDay, itemsOn, listsOn } from './checklist'
+import {
+  HABITS,
+  blockOn,
+  isDone,
+  isRestDay,
+  itemsOn,
+  listsOn,
+} from './checklist'
 import { ChecklistMissed } from './ChecklistMissed'
 import { ChecklistMonth } from './ChecklistMonth'
 import { ChecklistStats } from './ChecklistStats'
+import { Habits } from './Habits'
 import { checklistFileName, checklistSheets } from './export'
 import { missedCount } from './stats'
 import { makeXlsx } from './xlsx'
@@ -37,6 +50,10 @@ interface Props {
   onPickDay: (day: string) => void
   /** Ticks an item on a given day, from the Missed view. */
   onTick: (list: string, day: string, item: string) => void
+  /** Opens the sheet for a habit, or for a new one. */
+  onHabit: (habit?: ChecklistItem) => void
+  /** Sets how much of a counted habit was done on the day shown. */
+  onHabitAmount: (habit: ChecklistItem, amount: number) => void
   /** One day's lists, what was missed lately, or how they have gone. */
   mode: ChecklistMode
   onMode: (mode: ChecklistMode) => void
@@ -166,7 +183,14 @@ function ChecklistCard({
   onEdit,
 }: Omit<
   Props,
-  'checklists' | 'mode' | 'onMode' | 'onTick' | 'onStep' | 'onPickDay'
+  | 'checklists'
+  | 'mode'
+  | 'onMode'
+  | 'onTick'
+  | 'onStep'
+  | 'onPickDay'
+  | 'onHabit'
+  | 'onHabitAmount'
 > & {
   list: Checklist
 }) {
@@ -309,6 +333,8 @@ export function ChecklistsView({
   onTick,
   onStep,
   onPickDay,
+  onHabit,
+  onHabitAmount,
   ...rest
 }: Props) {
   // In Day, a swipe to the side moves a day, and the lists slide in from
@@ -407,9 +433,23 @@ export function ChecklistsView({
         <ChecklistMissed checklists={checklists} onTick={onTick} {...rest} />
       ) : (
         <>
-          {listsOn(checklists, rest.day, rest.blocks).map((list) => (
-            <ChecklistCard key={list.id} list={list} {...rest} />
-          ))}
+          <Habits
+            checklists={checklists}
+            checks={rest.checks}
+            day={rest.day}
+            ahead={rest.day > rest.today}
+            onNew={() => onHabit()}
+            onEdit={onHabit}
+            onEditGroup={rest.onEdit}
+            onToggle={(habit) => rest.onToggle(HABITS, habit)}
+            onAmount={onHabitAmount}
+            onRestDay={(off) => rest.onRestDay(HABITS, off)}
+          />
+          {listsOn(checklists, rest.day, rest.blocks)
+            .filter((list) => list.id !== HABITS)
+            .map((list) => (
+              <ChecklistCard key={list.id} list={list} {...rest} />
+            ))}
           <NotOnThisDay
             checklists={checklists}
             day={rest.day}

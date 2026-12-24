@@ -14,10 +14,16 @@ import {
   startOfWeek,
 } from './calendar/dates'
 import { MonthView } from './calendar/MonthView'
-import type { Checklist, Reminder, TimeBlock } from './calendar/types'
+import type {
+  ChecklistItem,
+  Checklist,
+  Reminder,
+  TimeBlock,
+} from './calendar/types'
 import { useCalendarData } from './calendar/useCalendarData'
-import { blockProgress, doneOn, itemsOn } from './checklists/checklist'
+import { HABITS, blockProgress, doneOn, itemsOn } from './checklists/checklist'
 import { ChecklistForm } from './checklists/ChecklistForm'
+import { HabitForm } from './checklists/HabitForm'
 import { ChecklistsView, type ChecklistMode } from './checklists/ChecklistsView'
 import { DueBanner } from './notifications/DueBanner'
 import { SaveWarning } from './SaveWarning'
@@ -79,6 +85,10 @@ function App() {
   const [checklistSheet, setChecklistSheet] = useState<{
     editing?: Checklist
     copy?: Checklist
+  } | null>(null)
+  // A habit being made, or changed when one is given.
+  const [habitSheet, setHabitSheet] = useState<{
+    habit?: ChecklistItem
   } | null>(null)
   const checklistShows = checklistSheet?.editing
     ? checklistSheet.editing.id
@@ -191,6 +201,18 @@ function App() {
   const editBlock = (entry: TimeBlock, on?: Date) => {
     setEditing({ kind: 'block', entry })
     setEditingOn(on)
+  }
+
+  // Takes an item off a checklist, or a habit, from the day shown on.
+  const removeItem = (listId: string, itemId: string) => {
+    const list = calendar.checklists.find((x) => x.id === listId)
+    const at = list?.items.findIndex((x) => x.id === itemId) ?? -1
+    if (!list || at < 0) return
+    const item = list.items[at]
+    calendar.removeChecklistItem(listId, itemId, dayKey(checkDay))
+    offerRestore(`Removed “${item.title}”`, item.id, () =>
+      calendar.restoreChecklistItem(listId, item, at),
+    )
   }
 
   // Leaves out one day of a repeating reminder or block.
@@ -534,6 +556,30 @@ function App() {
           )}
         </Sheet>
 
+        <Sheet
+          open={habitSheet !== null}
+          onClose={() => setHabitSheet(null)}
+          label={habitSheet?.habit ? 'Edit habit' : 'New habit'}
+          shows={habitSheet?.habit?.id ?? 'new'}
+        >
+          {habitSheet && (
+            <HabitForm
+              editing={habitSheet.habit}
+              onSave={({ title, track }) => {
+                const day = dayKey(checkDay)
+                const { habit } = habitSheet
+                if (habit) calendar.updateHabit(habit.id, { title, track }, day)
+                else calendar.addChecklistItem(HABITS, title, day, track)
+              }}
+              onDelete={() => {
+                if (habitSheet.habit) removeItem(HABITS, habitSheet.habit.id)
+                setHabitSheet(null)
+              }}
+              onClose={() => setHabitSheet(null)}
+            />
+          )}
+        </Sheet>
+
         {undo && (
           <UndoBar
             key={undo.key}
@@ -614,16 +660,11 @@ function App() {
             onAdd={(list, title) =>
               calendar.addChecklistItem(list, title, dayKey(checkDay))
             }
-            onRemove={(listId, itemId) => {
-              const list = calendar.checklists.find((x) => x.id === listId)
-              const at = list?.items.findIndex((x) => x.id === itemId) ?? -1
-              if (!list || at < 0) return
-              const item = list.items[at]
-              calendar.removeChecklistItem(listId, itemId, dayKey(checkDay))
-              offerRestore(`Removed “${item.title}”`, item.id, () =>
-                calendar.restoreChecklistItem(listId, item, at),
-              )
-            }}
+            onRemove={removeItem}
+            onHabit={(habit) => setHabitSheet({ habit })}
+            onHabitAmount={(habit, amount) =>
+              calendar.setHabitAmount(habit, dayKey(checkDay), amount)
+            }
             onToggle={(list, item) =>
               calendar.toggleCheck(list, dayKey(checkDay), item)
             }

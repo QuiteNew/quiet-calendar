@@ -1,0 +1,159 @@
+import { useState, type FormEvent } from 'react'
+import { Icon } from '../Icon'
+import { MAX_HABIT_GOAL } from '../calendar/shape'
+import type { ChecklistItem, HabitTrack } from '../calendar/types'
+import { HabitGauge } from './HabitGauge'
+
+type Way = 'check' | HabitTrack['as']
+
+/** The ways to track a habit. */
+const WAYS: { way: Way; name: string }[] = [
+  { way: 'check', name: 'Checkbox' },
+  { way: 'bar', name: 'Bar' },
+  { way: 'ball', name: 'Ball' },
+  { way: 'glass', name: 'Glass' },
+]
+
+/** A small picture of a way to track, partly done. */
+function Picture({ way }: { way: Way }) {
+  if (way === 'check') {
+    return (
+      <span className="way-check" aria-hidden>
+        <Icon name="check" />
+      </span>
+    )
+  }
+  if (way === 'bar') {
+    return (
+      <span className="way-bar" aria-hidden>
+        <span />
+      </span>
+    )
+  }
+  return <HabitGauge as={way} share={0.6} />
+}
+
+/** Makes a habit or changes one: its name, how it is tracked, and its goal. */
+export function HabitForm({
+  editing,
+  onSave,
+  onDelete,
+  onClose,
+}: {
+  editing?: ChecklistItem
+  onSave: (habit: Pick<ChecklistItem, 'title' | 'track'>) => void
+  onDelete: () => void
+  onClose: () => void
+}) {
+  const [title, setTitle] = useState(editing?.title ?? '')
+  const [way, setWay] = useState<Way>(
+    editing ? (editing.track?.as ?? 'check') : 'glass',
+  )
+  const [goal, setGoal] = useState(String(editing?.track?.goal ?? 8))
+  const [unit, setUnit] = useState(editing?.track?.unit ?? '')
+  const [error, setError] = useState('')
+
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    const name = title.trim()
+    if (!name) return setError('Give it a name.')
+    if (way === 'check') {
+      onSave({ title: name, track: undefined })
+      return onClose()
+    }
+    const amount = Number(goal)
+    if (!Number.isInteger(amount) || amount < 1 || amount > MAX_HABIT_GOAL) {
+      return setError(`Set a goal from 1 to ${MAX_HABIT_GOAL}.`)
+    }
+    onSave({
+      title: name,
+      track: { as: way, goal: amount, unit: unit.trim() || undefined },
+    })
+    onClose()
+  }
+
+  return (
+    <form className="entry-form" onSubmit={handleSubmit}>
+      <header className="form-head">
+        <h2 className="sheet-title">{editing ? 'Edit habit' : 'New habit'}</h2>
+      </header>
+
+      <label className="field">
+        <span>Name</span>
+        <input
+          className="title-input"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          data-autofocus
+          placeholder="Water, Reading, Sleep"
+        />
+      </label>
+
+      <fieldset className="field">
+        <legend>Track it with</legend>
+        <div className="ways">
+          {WAYS.map((x) => (
+            <label key={x.way}>
+              <input
+                type="radio"
+                name="habit-way"
+                checked={way === x.way}
+                onChange={() => setWay(x.way)}
+              />
+              <span className="way-picture">
+                <Picture way={x.way} />
+              </span>
+              {x.name}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      {way !== 'check' && (
+        <fieldset className="field">
+          <legend>Goal for a day</legend>
+          <p className="sentence">
+            <input
+              type="number"
+              min="1"
+              max={MAX_HABIT_GOAL}
+              inputMode="numeric"
+              aria-label="How many"
+              value={goal}
+              onChange={(e) => setGoal(e.target.value)}
+            />
+            <input
+              className="habit-unit"
+              aria-label="Of what"
+              value={unit}
+              onChange={(e) => setUnit(e.target.value)}
+              placeholder="glasses, pages, hours"
+            />
+          </p>
+          <small className="field-hint">
+            It counts as done once the goal is reached.
+          </small>
+        </fieldset>
+      )}
+
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      <footer className="form-actions">
+        {editing && (
+          <button type="button" className="danger" onClick={onDelete}>
+            <Icon name="trash" />
+            <span className="button-label">Delete</span>
+          </button>
+        )}
+        <button type="button" className="push-right" onClick={onClose}>
+          Cancel
+        </button>
+        <button type="submit">{editing ? 'Save' : 'Add'}</button>
+      </footer>
+    </form>
+  )
+}

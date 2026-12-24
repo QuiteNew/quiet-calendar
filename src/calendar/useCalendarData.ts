@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import {
-  EVERY_DAY,
+  HABITS,
+  amountOn,
   checksId,
-  emptyEveryDay,
+  emptyList,
   firstDayFor,
-  toggleGoalItem,
   removeItem,
+  setAmount,
   setDone,
   setRestDay,
   toggleCheck,
+  toggleGoalItem,
 } from '../checklists/checklist'
 import {
   isSaved,
@@ -23,6 +25,7 @@ import type {
   CalendarData,
   Checklist,
   ChecklistItem,
+  HabitTrack,
   EntryKind,
   Reminder,
   TimeBlock,
@@ -204,17 +207,20 @@ export function useCalendarData() {
     checklists: data.checklists,
     checks: data.checks,
     /** Adds an item to a checklist from `day` on. */
-    addChecklistItem: (list: string, title: string, day: string) =>
+    addChecklistItem: (
+      list: string,
+      title: string,
+      day: string,
+      track?: HabitTrack,
+    ) =>
       setData((d) => {
-        const found =
-          d.checklists.find((x) => x.id === list) ??
-          (list === EVERY_DAY ? emptyEveryDay() : null)
+        const found = d.checklists.find((x) => x.id === list) ?? emptyList(list)
         if (!found) return d
         const changed = {
           ...found,
           items: [
             ...found.items,
-            { id: newId(), title, since: firstDayFor(found, day) },
+            { id: newId(), title, since: firstDayFor(found, day), track },
           ],
           updatedAt: stampFor(d, list),
         }
@@ -254,9 +260,7 @@ export function useCalendarData() {
      */
     updateChecklist: (id: string, fields: ChecklistFields) =>
       setData((d) => {
-        const list =
-          d.checklists.find((x) => x.id === id) ??
-          (id === EVERY_DAY ? emptyEveryDay() : null)
+        const list = d.checklists.find((x) => x.id === id) ?? emptyList(id)
         if (!list) return d
         const start = list.from
         const { items: edits, ...rest } = fields
@@ -335,6 +339,45 @@ export function useCalendarData() {
             : x,
         ),
         unsynced: markUnsynced(d, list),
+      })),
+    /**
+     * Renames a habit or changes how it is tracked. What was done of it on
+     * `day` is counted towards the goal it has now.
+     */
+    updateHabit: (
+      id: string,
+      fields: Pick<ChecklistItem, 'title' | 'track'>,
+      day: string,
+    ) =>
+      setData((d) => {
+        const list = d.checklists.find((x) => x.id === HABITS)
+        const old = list?.items.find((x) => x.id === id)
+        if (!list || !old) return d
+        const habit = { ...old, ...fields }
+        const changed = {
+          ...list,
+          items: list.items.map((x) => (x === old ? habit : x)),
+          updatedAt: stampFor(d, HABITS),
+        }
+        const next = {
+          ...d,
+          checklists: d.checklists.map((x) => (x === list ? changed : x)),
+          unsynced: markUnsynced(d, HABITS),
+        }
+        const amount = old.track ? amountOn(d.checks, old, day) : 0
+        if (amount === 0 || !habit.track) return next
+        return {
+          ...next,
+          checks: setAmount(d.checks, habit, day, amount),
+          unsynced: markUnsynced(next, checksId(HABITS, day)),
+        }
+      }),
+    /** Sets how much of a counted habit was done on `day`. */
+    setHabitAmount: (habit: ChecklistItem, day: string, amount: number) =>
+      setData((d) => ({
+        ...d,
+        checks: setAmount(d.checks, habit, day, amount),
+        unsynced: markUnsynced(d, checksId(HABITS, day)),
       })),
     /** Ticks exactly the items `done` on a daily checklist on `day`. */
     setChecks: (list: string, day: string, done: string[]) =>

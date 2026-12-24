@@ -56,6 +56,16 @@ export interface TimeBlock {
   updatedAt?: number
 }
 
+/** How a habit is tracked when it isn't simply ticked. */
+export interface HabitTrack {
+  /** What fills up: a bar, a ball or a glass. */
+  as: 'bar' | 'ball' | 'glass'
+  /** How many make it done for the day. */
+  goal: number
+  /** What is counted, such as glasses or pages. */
+  unit?: string
+}
+
 /** Something to tick off on a checklist. */
 export interface ChecklistItem {
   id: string
@@ -66,6 +76,8 @@ export interface ChecklistItem {
   until?: string
   /** On a goal checklist, the day it was done. */
   doneOn?: string
+  /** For a habit that is counted towards a goal rather than ticked. */
+  track?: HabitTrack
 }
 
 /**
@@ -103,6 +115,8 @@ export interface DayChecks {
   day: string
   /** Ids of the items done. */
   done: string[]
+  /** How far counted habits got, by their id. */
+  amounts?: Record<string, number>
   /** A day off: what isn't ticked that day doesn't count as missed. */
   rest?: boolean
   /** When this was last changed, in ms. The newer change wins when syncing. */

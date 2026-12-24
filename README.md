@@ -118,6 +118,12 @@ to come can be looked at but not ticked yet. Removing an item takes it off from
 the day shown on, while earlier days keep it and whether it was done. A removed
 item can be put back from the undo bar for a few seconds.
 
+Habits sit in a group of their own at the top of the tab, for things to keep up
+every day such as water, reading or sleep. Each is tracked the way that suits
+it: a checkbox, a bar to drag along, or a ball or a glass that fills up, with a
+goal for the day such as 8 glasses. It counts as done once the goal is reached.
+Habits have streaks, missed days, days off and a reminder like any checklist.
+
 New checklist in the header adds more lists: ones kept forever like Every day,
 or ones running between two dates, such as "Exam weeks" from Dec 14 to Dec 31.
 A list for a period only shows on its days, says which day of the period it is,
@@ -411,6 +417,9 @@ quiet-calendar/
 │   ├── checklists/
 │   │   ├── checklist.ts        # items on a day, ticking, removing
 │   │   ├── ChecklistForm.tsx   # the sheet to make or change a checklist
+│   │   ├── Habits.tsx          # the habits group and its tiles
+│   │   ├── HabitGauge.tsx      # the ball and the glass that fill up
+│   │   ├── HabitForm.tsx       # the sheet to make or change a habit
 │   │   ├── stats.ts            # streaks, the last 30 days, missed days
 │   │   ├── ChecklistStats.tsx  # the Statistics view
 │   │   ├── ChecklistMissed.tsx # what was missed in the last week

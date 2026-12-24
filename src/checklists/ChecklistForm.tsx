@@ -7,7 +7,7 @@ import { isDayKey } from '../calendar/shape'
 import { TimeField } from '../calendar/TimeField'
 import type { Checklist, TimeBlock } from '../calendar/types'
 import type { ChecklistFields } from '../calendar/useCalendarData'
-import { EVERY_DAY } from './checklist'
+import { EVERY_DAY, HABITS } from './checklist'
 
 interface Props {
   /** The checklist being edited, or none for a new one. */
@@ -131,8 +131,9 @@ export function ChecklistForm({
         ),
       },
     })
-  // Every day is always there, so it can be renamed but not ended or deleted.
-  const fixed = editing?.id === EVERY_DAY
+  // Every day and Habits are always there, so they can be renamed but not
+  // ended or deleted.
+  const fixed = editing?.id === EVERY_DAY || editing?.id === HABITS
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -307,7 +308,7 @@ export function ChecklistForm({
             <span className="button-label">Delete</span>
           </button>
         )}
-        {editing && onDuplicate && (
+        {editing && onDuplicate && editing.id !== HABITS && (
           <button type="button" onClick={onDuplicate}>
             <Icon name="copy" />
             <span className="button-label">Duplicate</span>

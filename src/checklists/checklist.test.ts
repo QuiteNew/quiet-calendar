@@ -1,21 +1,26 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import type { DayChecks } from '../calendar/types.ts'
 import {
-  doneOn,
-  firstDayFor,
+  HABITS,
+  amountOn,
   blockOn,
   blockProgress,
+  doneOn,
+  emptyEveryDay,
+  emptyList,
+  firstDayFor,
   isActiveOn,
   isDone,
-  toggleGoalItem,
-  listsOn,
-  emptyEveryDay,
+  isRestDay,
   itemsOn,
+  listsOn,
   removeItem,
+  setAmount,
   setDone,
   setRestDay,
-  isRestDay,
   toggleCheck,
+  toggleGoalItem,
 } from './checklist.ts'
 
 const list = {
@@ -180,4 +185,56 @@ test('each change is seen by the next lookup', () => {
   checks = setDone(checks, list.id, '2026-12-18', [], 4)
   assert.deepEqual(doneOn(checks, list.id, '2026-12-18'), [])
   assert.deepEqual(doneOn(checks, list.id, '2026-12-17'), [])
+})
+
+test('a counted habit is done once its goal is reached', () => {
+  const water = {
+    id: 'water',
+    title: 'Water',
+    since: '2026-12-01',
+    track: { as: 'glass' as const, goal: 8, unit: 'glasses' },
+  }
+  const list = { ...emptyList(HABITS)!, items: [water] }
+  const day = '2026-12-24'
+  const done = (checks: DayChecks[]) => isDone(list, checks, water, day)
+
+  let checks = setAmount([], water, day, 5, 1)
+  assert.deepEqual([amountOn(checks, water, day), done(checks)], [5, false])
+  assert.equal(amountOn(checks, water, '2026-12-23'), 0)
+  checks = setAmount(checks, water, day, 8, 2)
+  assert.deepEqual([amountOn(checks, water, day), done(checks)], [8, true])
+  // Past the goal and below nothing stop there.
+  assert.equal(amountOn(setAmount(checks, water, day, 12), water, day), 8)
+  checks = setAmount(checks, water, day, -3, 3)
+  assert.deepEqual([amountOn(checks, water, day), done(checks)], [0, false])
+  assert.equal(checks.length, 1)
+  assert.equal(checks[0].amounts, undefined)
+})
+
+test('a counted habit ticked as a whole, or on a day off, keeps in step', () => {
+  const pages = {
+    id: 'pages',
+    title: 'Reading',
+    since: '2026-12-01',
+    track: { as: 'bar' as const, goal: 10 },
+  }
+  const other = { ...pages, id: 'other' }
+  const day = '2026-12-24'
+  let checks = setAmount([], pages, day, 4, 1)
+  checks = setAmount(checks, other, day, 7, 2)
+  // Ticked in Missed: all of it was done.
+  checks = toggleCheck(checks, HABITS, day, 'pages', 3)
+  assert.equal(amountOn(checks, pages, day), 10)
+  // Unticked again: none of it, and not the 4 from before.
+  checks = toggleCheck(checks, HABITS, day, 'pages', 4)
+  assert.equal(amountOn(checks, pages, day), 0)
+  assert.equal(amountOn(checks, other, day), 7)
+  checks = setRestDay(checks, HABITS, day, true, 5)
+  assert.equal(amountOn(checks, other, day), 7)
+  assert.ok(isRestDay(checks, HABITS, day))
+  // Done on a day with a lower goal stays done when the goal goes up.
+  checks = setAmount(checks, pages, day, 10, 6)
+  const harder = { ...pages, track: { ...pages.track, goal: 20 } }
+  assert.equal(amountOn(checks, harder, day), 20)
+  assert.ok(doneOn(checks, HABITS, day).includes('pages'))
 })

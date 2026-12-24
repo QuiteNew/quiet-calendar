@@ -95,6 +95,19 @@ export function isBlock(v: unknown): v is TimeBlock {
   return length > 0 && (!repeats || length <= DAY_MS)
 }
 
+/** The highest goal a habit can have for a day. */
+export const MAX_HABIT_GOAL = 1000
+
+const isTrack = (v: unknown) =>
+  isObject(v) &&
+  isText(v.as) &&
+  isWhole(v.goal, 1, MAX_HABIT_GOAL) &&
+  optional(v.unit, isNote)
+
+const isAmounts = (v: unknown) =>
+  isObject(v) &&
+  Object.values(v).every((n) => typeof n === 'number' && n >= 0 && n < Infinity)
+
 function isItem(v: unknown): v is ChecklistItem {
   return (
     isObject(v) &&
@@ -102,7 +115,8 @@ function isItem(v: unknown): v is ChecklistItem {
     isText(v.title) &&
     isDayKey(v.since) &&
     optional(v.until, isDayKey) &&
-    optional(v.doneOn, isDayKey)
+    optional(v.doneOn, isDayKey) &&
+    optional(v.track, isTrack)
   )
 }
 
@@ -137,6 +151,7 @@ export function isChecks(v: unknown): v is DayChecks {
     v.id === `${v.checklist}@${v.day}` &&
     Array.isArray(v.done) &&
     v.done.every(isText) &&
+    optional(v.amounts, isAmounts) &&
     optional(v.rest, (r) => typeof r === 'boolean') &&
     optional(v.updatedAt, isChangeTime)
   )

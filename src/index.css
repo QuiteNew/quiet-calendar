@@ -1212,6 +1212,7 @@ input::placeholder {
 .segmented {
   display: inline-flex;
   padding: 3px;
+  border: none;
   border-radius: 999px;
   background: var(--line);
 }
@@ -1888,6 +1889,288 @@ input::placeholder {
 .check-remove:hover {
   color: var(--text);
   background: var(--hover);
+}
+
+/* Habits: a tile each, two to a row where there is room. */
+.habits {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+  gap: 0.6rem;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  list-style: none;
+}
+
+.habit {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 4.75rem;
+  box-sizing: border-box;
+  padding: 0.6rem 0.5rem 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--hover);
+  transition: border-color var(--slow) var(--ease);
+}
+
+.habit[data-done] {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.habit-wide {
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+}
+
+.habit-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.habit-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.habit-amount {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.habit[data-done] .habit-amount {
+  color: var(--accent);
+}
+
+.habit-steps {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.habit-steps .icon-button {
+  width: 2.1rem;
+  height: 2.1rem;
+}
+
+.habit-steps .icon-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.habit .check-remove {
+  flex-shrink: 0;
+  margin-left: -0.4rem;
+}
+
+.habit-check {
+  align-self: stretch;
+  padding: 0;
+}
+
+.habit-check .check-box {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
+.habit-check .check-box .icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.habit-picture {
+  flex-shrink: 0;
+  width: 3.2rem;
+  height: 3.2rem;
+  cursor: pointer;
+}
+
+/* A ball or a glass, and what is in it. */
+.habit-gauge {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gauge-back {
+  fill: var(--accent-soft);
+}
+
+.gauge-fill {
+  fill: var(--accent);
+  transition: transform 500ms var(--ease);
+}
+
+.gauge-surface {
+  fill: color-mix(in srgb, var(--accent) 70%, white);
+}
+
+.gauge-shine {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.5);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.gauge-edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent) 60%, transparent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* The bar is a slider: drag it, press on it, or use the arrow keys. */
+.habit-bar {
+  --gap: color-mix(in srgb, var(--base) 85%, transparent);
+  flex-basis: 100%;
+  height: 1.1rem;
+  margin: 0 0.3rem 0 0;
+  padding: 0;
+  overflow: hidden;
+  -webkit-appearance: none;
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  /* Thin gaps between the steps, over what is filled so far. */
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(100% / var(--parts) - 2px),
+      var(--gap) calc(100% / var(--parts) - 2px) calc(100% / var(--parts))
+    ),
+    linear-gradient(
+      90deg,
+      var(--accent) calc(100% * var(--share)),
+      var(--accent-soft) 0
+    );
+  /* A little wider, so there is no gap after the last step. */
+  background-size:
+    calc(100% + 2px) 100%,
+    auto;
+  cursor: pointer;
+}
+
+.habit-bar:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.habit-bar:focus {
+  box-shadow: none;
+}
+
+.habit-bar:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.habit-bar::-webkit-slider-thumb {
+  width: 1px;
+  height: 1.1rem;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.habit-bar::-moz-range-thumb {
+  width: 1px;
+  height: 1.1rem;
+  border: none;
+  background: none;
+}
+
+.habit-bar::-moz-range-track {
+  background: none;
+}
+
+.habits + .checklist-all,
+.card-note + .checklist-all {
+  margin-bottom: 0;
+}
+
+/* The ways to track a habit, as pictures to pick from. */
+.ways {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.ways label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.7rem 0.3rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color var(--fast) var(--ease),
+    background var(--fast) var(--ease);
+}
+
+.ways label:hover {
+  background: var(--hover);
+}
+
+.ways label:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ways label:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ways input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.way-picture {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.way-check {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 999px;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.way-bar {
+  width: 100%;
+  height: 0.7rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.way-bar span {
+  display: block;
+  width: 60%;
+  height: 100%;
+  background: var(--accent);
+}
+
+.sentence .habit-unit {
+  flex: 1;
+  width: auto;
+  min-width: 8rem;
+  text-align: left;
 }
 
 /* A checklist's line on Today: its name, how far it is, and an arrow. */
