@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatTime } from '../calendar/dates'
 import type { CalendarData } from '../calendar/types'
 import {
@@ -15,6 +15,7 @@ import {
   nextBatch,
   outgoingChanges,
   startedOver,
+  waitingMark,
   type Change,
 } from './merge'
 
@@ -171,11 +172,12 @@ export function useSync(
 
   // A sync shortly after local changes, which also sends any batch left over.
   const pending = data.unsynced.length
+  const waiting = useMemo(() => waitingMark(data), [data])
   useEffect(() => {
-    if (!settings.token || pending === 0) return
+    if (!settings.token || waiting === 0) return
     const timer = setTimeout(syncNow, AFTER_CHANGE_MS)
     return () => clearTimeout(timer)
-  }, [pending, settings.token, syncNow])
+  }, [waiting, settings.token, syncNow])
 
   // Runs the sync that was asked for while another one was busy.
   useEffect(() => {

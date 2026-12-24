@@ -8,6 +8,7 @@ import {
   outgoingChanges,
   parseSyncReply,
   startedOver,
+  waitingMark,
   type Change,
 } from './merge.ts'
 
@@ -318,4 +319,19 @@ test('a server that lost what it had is noticed', () => {
   assert.equal(startedOver({ seq: 0 }, reply(0, 'one')), false)
   assert.equal(startedOver({ seq: 40 }, reply(41, 'one')), false)
   assert.equal(startedOver(known, reply(41)), false)
+})
+
+test('another edit of an entry already waiting is noticed', () => {
+  const tea = (updatedAt: number) =>
+    data({
+      reminders: [
+        { id: 'tea', title: 'Tea', at: '2026-12-24T09:00:00Z', updatedAt },
+      ],
+      unsynced: ['tea'],
+    })
+  assert.equal(waitingMark(data()), 0)
+  assert.notEqual(waitingMark(tea(5)), 0)
+  assert.notEqual(waitingMark(tea(5)), waitingMark(tea(6)))
+  // An entry that can't be sent waits on without starting sync after sync.
+  assert.equal(waitingMark(tea(5)), waitingMark(tea(5)))
 })

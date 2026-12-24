@@ -83,6 +83,21 @@ export function outgoingChanges(d: CalendarData): Change[] {
   return changes
 }
 
+/**
+ * A number that changes when what waits to be sent does: an entry added to
+ * it, taken from it or edited again. How many wait isn't enough, as another
+ * edit of an entry already waiting leaves that the same.
+ */
+export function waitingMark(d: CalendarData): number {
+  let mark = d.unsynced.length
+  if (mark === 0) return 0
+  for (const { updatedAt } of outgoingChanges(d)) {
+    mark = (mark * 31 + updatedAt) % 1_000_000_007
+  }
+  // Never the 0 that stands for nothing waiting.
+  return mark + 1
+}
+
 /*
  * The servers take at most 1 MB and 1000 changes per request. Batches stay
  * well under both; going by count alone, a few hundred entries with long
