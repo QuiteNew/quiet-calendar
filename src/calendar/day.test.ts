@@ -45,10 +45,12 @@ test('blocks stay ahead until they end, reminders until they go off', () => {
 })
 
 test('durations read as minutes and hours', () => {
-  assert.equal(formatDuration(25), '25 min')
-  assert.equal(formatDuration(120), '2 h')
-  assert.equal(formatDuration(90), '1 h 30 min')
-  assert.equal(formatDuration(-5), '0 min')
+  assert.equal(formatDuration(25), '25 minutes')
+  assert.equal(formatDuration(120), '2 hours')
+  assert.equal(formatDuration(1), '1 minute')
+  assert.equal(formatDuration(61), '1 hour 1 minute')
+  assert.equal(formatDuration(90), '1 hour 30 minutes')
+  assert.equal(formatDuration(-5), '0 minutes')
 })
 
 test("a block's line shows its length, alert and note", () => {
@@ -64,10 +66,10 @@ test("a block's line shows its length, alert and note", () => {
     at: new Date(entry.start),
     end: new Date(entry.end),
   })
-  assert.equal(entryMeta(item(block)), '2 h 30 min')
+  assert.equal(entryMeta(item(block)), '2 hours 30 minutes')
   assert.equal(
     entryMeta(item({ ...block, alertMinutesBefore: 5, description: 'Laptop' })),
-    '2 h 30 min, alert 5 min before · Laptop',
+    '2 hours 30 minutes, alert 5 minutes before · Laptop',
   )
 })
 

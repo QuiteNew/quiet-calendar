@@ -1,4 +1,5 @@
 import { addDays, dayKey, formatTime, startOfDay } from '../calendar/dates.ts'
+import { formatDuration } from '../calendar/day.ts'
 import { blockTimes, firingsBetween } from '../calendar/recurrence.ts'
 import type {
   Checklist,
@@ -134,7 +135,7 @@ export function alertsBetween(
       const when =
         b.alertMinutesBefore === 0
           ? `Starting now · until ${formatTime(t.end)}`
-          : `Starts in ${b.alertMinutesBefore} min · ${formatTime(t.start)}`
+          : `Starts in ${formatDuration(b.alertMinutesBefore)} · ${formatTime(t.start)}`
       const note = b.description?.trim()
       alerts.push({
         key: `block:${b.id}@${at}`,

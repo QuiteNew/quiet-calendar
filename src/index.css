@@ -1347,9 +1347,11 @@ input::placeholder {
   white-space: nowrap;
 }
 
-.agenda-time small {
-  font-size: 0.8rem;
-  color: var(--muted);
+/* A short dashed line from a block's start to its end. */
+.agenda-dash {
+  width: 2.4rem;
+  margin: 0.4rem 0;
+  border-top: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 /* A bar for blocks, an icon for reminders. */

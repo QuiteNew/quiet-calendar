@@ -41,13 +41,17 @@ export function isAhead(item: DayItem, now: Date): boolean {
   return until.getTime() > now.getTime()
 }
 
-/** "25 min", "2 h" or "1 h 30 min". */
+/** "1 minute", "5 minutes": the number with its word. */
+const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
+
+/** "25 minutes", "1 hour" or "2 hours 1 minute". */
 export function formatDuration(minutes: number): string {
   const m = Math.max(0, Math.round(minutes))
   const h = Math.floor(m / 60)
   const rest = m % 60
-  if (h === 0) return `${rest} min`
-  return rest === 0 ? `${h} h` : `${h} h ${rest} min`
+  if (h === 0) return count(rest, 'minute')
+  const hours = count(h, 'hour')
+  return rest === 0 ? hours : `${hours} ${count(rest, 'minute')}`
 }
 
 /**
@@ -59,7 +63,10 @@ export function entryMeta(item: DayItem): string {
     const minutes = (item.end.getTime() - item.at.getTime()) / 60_000
     const alert = item.entry.alertMinutesBefore
     const length = formatDuration(minutes)
-    const line = alert == null ? length : `${length}, alert ${alert} min before`
+    const line =
+      alert == null
+        ? length
+        : `${length}, alert ${alert === 0 ? 'as it starts' : `${formatDuration(alert)} before`}`
     const note = item.entry.description?.trim()
     return note ? `${line} · ${note}` : line
   }

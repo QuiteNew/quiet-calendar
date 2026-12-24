@@ -98,6 +98,10 @@ function skippedLabel(day: string): string {
 /** Parses a whole number input; empty or invalid gives 0. */
 const toInt = (value: string) => Math.max(0, Math.floor(Number(value) || 0))
 
+/** The word after a number typed in a field: 1 minute, 5 minutes. */
+const minuteWord = (value: string) =>
+  toInt(value) === 1 ? 'minute' : 'minutes'
+
 /**
  * Adds reminders and time blocks, or edits one when `editing` is set. Give it
  * a `key` that changes with the edited entry so its fields start fresh.
@@ -219,7 +223,7 @@ export function EntryForm({
       const every = toInt(againEvery)
       const times = toInt(againTimes)
       if (every > MAX_FOLLOW_UP_MINUTES) {
-        return setError('Send again at most a day (1440 min) apart.')
+        return setError('Send again at most a day (1440 minutes) apart.')
       }
       if (every > 0 && (times < 1 || times > 10)) {
         return setError('Send again between 1 and 10 times.')
@@ -434,7 +438,7 @@ export function EntryForm({
               onChange={(e) => setAgainEvery(e.target.value)}
               placeholder="0"
             />
-            min,
+            {minuteWord(againEvery)},
             <input
               type="number"
               min="1"
@@ -445,7 +449,7 @@ export function EntryForm({
               onChange={(e) => setAgainTimes(e.target.value)}
               disabled={!toInt(againEvery)}
             />
-            more {againTimes === '1' ? 'time' : 'times'}
+            more {toInt(againTimes) === 1 ? 'time' : 'times'}
           </p>
         </fieldset>
       ) : (
@@ -461,7 +465,7 @@ export function EntryForm({
               onChange={(e) => setBlockAlert(e.target.value)}
               placeholder="–"
             />
-            min before it starts
+            {minuteWord(blockAlert)} before it starts
           </p>
           <small className="field-hint">Leave it empty for no alert.</small>
         </fieldset>

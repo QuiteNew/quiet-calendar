@@ -38,7 +38,7 @@ export function DueBanner({ due, onDismiss, onDismissAll, onSnooze }: Props) {
           </span>
           <span className="due-actions">
             <button onClick={() => onSnooze(a, SNOOZE_MINUTES)}>
-              Snooze {SNOOZE_MINUTES} min
+              Snooze {SNOOZE_MINUTES} minutes
             </button>
             <button onClick={() => onDismiss(a.key)}>Dismiss</button>
           </span>

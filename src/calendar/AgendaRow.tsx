@@ -25,8 +25,14 @@ export function AgendaRow({ item, done, meta, onOpen }: Props) {
         onClick={() => onOpen(item)}
       >
         <span className="agenda-time">
-          {formatTime(item.at)}
-          {item.kind === 'block' && <small>{formatTime(item.end)}</small>}
+          <span>{formatTime(item.at)}</span>
+          {item.kind === 'block' && (
+            <>
+              <span className="visually-hidden"> to </span>
+              <span className="agenda-dash" aria-hidden />
+              <span>{formatTime(item.end)}</span>
+            </>
+          )}
         </span>
         <span className="agenda-mark" data-kind={item.kind} aria-hidden>
           {item.kind === 'reminder' && (
