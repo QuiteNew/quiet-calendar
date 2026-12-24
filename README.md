@@ -125,9 +125,11 @@ glass that fills up, with a goal for the day such as 8 glasses. It counts as
 done once the goal is reached. A habit can be for certain weekdays only: on the
 others it isn't missed and doesn't break its streak, and changing its days later
 leaves the days gone by as they were. Each can have a colour of its own, which
-its statistics take too. The ones for today are on the Today page as well, to
-track without opening the tab. Habits have streaks, missed days, days off and a
-reminder like any checklist.
+its statistics take too. It can also remind at times of its own, such as water
+at 9:00, 12:00 and 15:00, on its days and until it is done, saying how far it
+has got. The ones for today are on the Today page as well, to track without
+opening the tab. Habits have streaks, missed days, days off and a reminder like
+any checklist.
 
 New checklist in the header adds more lists: ones kept forever like Every day,
 or ones running between two dates, such as "Exam weeks" from Dec 14 to Dec 31.

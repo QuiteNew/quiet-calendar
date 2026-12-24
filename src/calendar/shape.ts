@@ -101,6 +101,13 @@ export const MAX_HABIT_GOAL = 1000
 /** And one in stars, which all have to be seen. */
 export const MAX_STARS = 10
 
+/** The most times a day a habit can remind. */
+export const MAX_HABIT_REMINDERS = 8
+
+/** A time of day written as 21:00. */
+const isClockTime = (v: unknown) =>
+  typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v)
+
 const isTrack = (v: unknown) =>
   isObject(v) &&
   isText(v.as) &&
@@ -126,6 +133,13 @@ function isItem(v: unknown): v is ChecklistItem {
     optional(v.until, isDayKey) &&
     optional(v.doneOn, isDayKey) &&
     optional(v.track, isTrack) &&
+    optional(
+      v.reminders,
+      (x) =>
+        Array.isArray(x) &&
+        x.length <= MAX_HABIT_REMINDERS &&
+        x.every(isClockTime),
+    ) &&
     optional(v.colour, isText) &&
     optional(v.days, isWeekdays) &&
     optional(v.earlier, isEarlier)
@@ -145,10 +159,7 @@ export function isChecklist(v: unknown): v is Checklist {
       ? optional(v.from, isDayKey) && optional(v.to, isDayKey)
       : isDayKey(v.from) && isDayKey(v.to)) &&
     optional(v.block, isText) &&
-    optional(
-      v.remindAt,
-      (t) => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t),
-    ) &&
+    optional(v.remindAt, isClockTime) &&
     Array.isArray(v.items) &&
     v.items.every(isItem) &&
     optional(v.updatedAt, isChangeTime)

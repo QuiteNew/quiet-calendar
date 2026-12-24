@@ -1,7 +1,10 @@
 import type { ChecklistItem } from '../calendar/types.ts'
 
 /** What the habit form sets besides the name. */
-export type HabitFields = Pick<ChecklistItem, 'track' | 'days' | 'colour'>
+export type HabitFields = Pick<
+  ChecklistItem,
+  'track' | 'days' | 'colour' | 'reminders'
+>
 
 /** The colours a habit can have of its own. Their shades live in index.css. */
 export const HABIT_COLOURS = [

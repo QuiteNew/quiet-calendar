@@ -1,6 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
-import { MAX_HABIT_GOAL, MAX_STARS } from '../calendar/shape'
+import {
+  MAX_HABIT_GOAL,
+  MAX_HABIT_REMINDERS,
+  MAX_STARS,
+} from '../calendar/shape'
+import { TimeField } from '../calendar/TimeField'
+import { showTime } from '../calendar/timeText'
 import { WeekdayPicker } from '../calendar/WeekdayPicker'
 import { dayKey, daysLabel, fromDayKey } from '../calendar/dates'
 import type { ChecklistItem, HabitTrack } from '../calendar/types'
@@ -42,6 +48,14 @@ function Picture({ way }: { way: Way }) {
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6]
 
+/** The time a new reminder starts at: three hours after the last one. */
+function nextTime(times: string[]): string {
+  const last = [...times].sort().at(-1)
+  if (!last) return '09:00'
+  const hour = Math.min(23, Number(last.slice(0, 2)) + 3)
+  return `${String(hour).padStart(2, '0')}:00`
+}
+
 /** Makes a habit or changes one: name, tracking, goal, weekdays and colour. */
 export function HabitForm({
   editing,
@@ -72,6 +86,7 @@ export function HabitForm({
   const [days, setDays] = useState(before)
   const moved =
     editing && ALL_DAYS.some((d) => days.includes(d) !== before.includes(d))
+  const [times, setTimes] = useState(editing?.reminders ?? [])
   const [colour, setColour] = useState(editing?.colour)
   const hue = hueOf({ colour })
   const [error, setError] = useState('')
@@ -83,8 +98,10 @@ export function HabitForm({
     if (days.length === 0) return setError('Pick at least one day.')
     const on =
       days.length === 7 ? undefined : ALL_DAYS.filter((d) => days.includes(d))
+    const reminders = times.length > 0 ? [...new Set(times)].sort() : undefined
+    const rest = { days: on, reminders, colour }
     if (way === 'check') {
-      onSave({ title: name, track: undefined, days: on, colour })
+      onSave({ title: name, track: undefined, ...rest })
       return onClose()
     }
     const amount = Number(goal)
@@ -94,8 +111,7 @@ export function HabitForm({
     onSave({
       title: name,
       track: { as: way, goal: amount, unit: unit.trim() || undefined },
-      days: on,
-      colour,
+      ...rest,
     })
     onClose()
   }
@@ -209,6 +225,49 @@ export function HabitForm({
                     month: 'long',
                   })
             } on. Days before stay as they were.`}
+        </small>
+      </fieldset>
+
+      <fieldset className="field">
+        <legend>Remind me at</legend>
+        {times.length > 0 && (
+          <ul className="habit-times">
+            {times.map((time, i) => (
+              <li key={i}>
+                <TimeField
+                  label={`Reminder ${i + 1}`}
+                  value={time}
+                  onChange={(to) =>
+                    setTimes((all) => all.map((x, k) => (k === i ? to : x)))
+                  }
+                />
+                <button
+                  type="button"
+                  className="icon-button check-remove"
+                  aria-label={`Remove the reminder at ${showTime(time)}`}
+                  title="Remove"
+                  onClick={() =>
+                    setTimes((all) => all.filter((_, k) => k !== i))
+                  }
+                >
+                  <Icon name="close" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {times.length < MAX_HABIT_REMINDERS && (
+          <button
+            type="button"
+            className="add-time"
+            onClick={() => setTimes((all) => [...all, nextTime(all)])}
+          >
+            <Icon name="plus" />
+            {times.length > 0 ? 'Another time' : 'Add a time'}
+          </button>
+        )}
+        <small className="field-hint">
+          Optional. Only on its days, and only until it is done.
         </small>
       </fieldset>
 

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import type { DayChecks } from '../calendar/types.ts'
+import { withoutRepeats } from './missed.ts'
 import { alertsBetween } from './schedule.ts'
 
 test('a repeating block alerts before each of its days', () => {
@@ -191,4 +193,83 @@ test('habits remind only of those for that weekday', () => {
       [23, '2 things to tick today'],
     ],
   )
+})
+
+test('a habit reminds at its own times until it is done', () => {
+  const habits = {
+    id: 'habits',
+    title: 'Habits',
+    kind: 'forever' as const,
+    items: [
+      {
+        id: 'water',
+        title: 'Water',
+        since: '2026-12-22',
+        track: { as: 'glass' as const, goal: 8, unit: 'glasses' },
+        reminders: ['10:00', '16:00', '16:00'],
+      },
+      {
+        id: 'pills',
+        title: 'Vitamins',
+        since: '2026-12-01',
+        // Tuesday and Wednesday, the 22nd and 23rd.
+        days: [1, 2],
+        reminders: ['09:00'],
+      },
+      { id: 'read', title: 'Reading', since: '2026-12-01' },
+    ],
+  }
+  const day = (d: number, change: Partial<DayChecks>) => ({
+    id: `habits@2026-12-${d}`,
+    checklist: 'habits',
+    day: `2026-12-${d}`,
+    done: [],
+    ...change,
+  })
+  const said = (checks: DayChecks[], from: Date, to: Date) =>
+    alertsBetween([], [], from.getTime(), to.getTime(), {
+      checklists: [habits],
+      checks,
+    }).map((a) => {
+      const at = new Date(a.at)
+      return `${at.getDate()} ${at.getHours()}:00 ${a.title}: ${a.body}`
+    })
+  // Water wasn't there on the 21st, and Vitamins isn't for a Monday.
+  assert.deepEqual(
+    said([], new Date(2026, 11, 21), new Date(2026, 11, 23, 12)),
+    [
+      '22 9:00 Vitamins: Not done yet today',
+      '22 10:00 Water: 0 of 8 glasses so far',
+      '22 16:00 Water: 0 of 8 glasses so far',
+      '23 9:00 Vitamins: Not done yet today',
+      '23 10:00 Water: 0 of 8 glasses so far',
+    ],
+  )
+  const checks = [
+    day(22, { done: ['pills'], amounts: { water: 3 } }),
+    day(23, { done: ['water'] }),
+    day(24, { rest: true }),
+  ]
+  assert.deepEqual(
+    said(checks, new Date(2026, 11, 22), new Date(2026, 11, 25)),
+    [
+      '22 10:00 Water: 3 of 8 glasses so far',
+      '22 16:00 Water: 3 of 8 glasses so far',
+      '23 9:00 Vitamins: Not done yet today',
+    ],
+  )
+  // Exactly on time once, and not again from then on.
+  const ten = new Date(2026, 11, 22, 10)
+  assert.equal(said([], new Date(ten.getTime() - 1), ten).length, 1)
+  assert.equal(said([], ten, new Date(2026, 11, 22, 11)).length, 0)
+  // All times of one day are one reminder when they come at once.
+  const late = alertsBetween(
+    [],
+    [],
+    new Date(2026, 11, 22).getTime(),
+    new Date(2026, 11, 23).getTime(),
+    { checklists: [habits], checks: [] },
+  )
+  assert.equal(new Set(late.map((a) => a.key)).size, 3)
+  assert.equal(withoutRepeats(late).length, 2)
 })

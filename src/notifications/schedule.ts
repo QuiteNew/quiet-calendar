@@ -3,11 +3,13 @@ import { formatDuration } from '../calendar/day.ts'
 import { blockTimes, firingsBetween } from '../calendar/recurrence.ts'
 import type {
   Checklist,
+  ChecklistItem,
   DayChecks,
   Reminder,
   TimeBlock,
 } from '../calendar/types.ts'
 import {
+  amountOn,
   isActiveOn,
   isDone,
   isRestDay,
@@ -49,10 +51,19 @@ function goalReminder(list: Checklist, day: string): Omit<Alert, 'at'> | null {
   }
 }
 
+/** What a habit's reminder says: how far it has got, if it is counted. */
+function habitProgress(habit: ChecklistItem, checks: DayChecks[], day: string) {
+  if (!habit.track) return 'Not done yet today'
+  const { goal, unit } = habit.track
+  const amount = amountOn(checks, habit, day)
+  return `${amount} of ${goal}${unit ? ` ${unit}` : ''} so far`
+}
+
 /**
  * A checklist's reminder on each day in (from, to] that the list runs and
- * still has something left to tick, saying how much. A goal reminds the day
- * before its deadline and on the day itself, while steps are left.
+ * still has something left to tick, saying how much, and those of its habits
+ * at their own times until they are done. A goal reminds the day before its
+ * deadline and on the day itself, while steps are left.
  */
 function checklistAlerts(
   { checklists, checks }: Lists,
@@ -62,37 +73,59 @@ function checklistAlerts(
 ): Alert[] {
   const alerts: Alert[] = []
   for (const list of checklists) {
-    if (!list.remindAt) continue
-    const [h, m] = list.remindAt.split(':').map(Number)
+    const timed =
+      list.kind !== 'goal' && list.items.some((x) => x.reminders?.length)
+    if (!list.remindAt && !timed) continue
     for (
       let day = startOfDay(new Date(from));
       day.getTime() <= to;
       day = addDays(day, 1)
     ) {
-      const at = new Date(day)
-      at.setHours(h, m, 0, 0)
       const key = dayKey(day)
-      if (at.getTime() <= from || at.getTime() > to) continue
+      /** The moment of a time of that day, or null when it isn't in range. */
+      const momentOf = (time: string) => {
+        const [h, m] = time.split(':').map(Number)
+        const at = new Date(day).setHours(h, m, 0, 0)
+        return at > from && at <= to ? at : null
+      }
+      const listAt = list.remindAt ? momentOf(list.remindAt) : null
       if (list.kind === 'goal') {
-        const due = goalReminder(list, key)
-        if (due) alerts.push({ ...due, at: at.getTime() })
+        const due = listAt === null ? null : goalReminder(list, key)
+        if (due) alerts.push({ ...due, at: listAt! })
         continue
       }
       if (!isActiveOn(list, key, blocks)) continue
       if (isRestDay(checks, list.id, key)) continue
       const items = itemsOn(list, key, checks)
-      const left = items.filter((x) => !isDone(list, checks, x, key)).length
-      if (left === 0) continue
-      alerts.push({
-        key: `checklist:${list.id}@${key}`,
-        title: list.title,
-        body:
-          left === items.length
-            ? `${left === 1 ? '1 thing' : `${left} things`} to tick today`
-            : `${left} of ${items.length} still to tick today`,
-        at: at.getTime(),
-        entry: { title: list.title },
-      })
+      const left = items.filter((x) => !isDone(list, checks, x, key))
+      if (left.length === 0) continue
+      if (listAt !== null) {
+        alerts.push({
+          key: `checklist:${list.id}@${key}`,
+          title: list.title,
+          body:
+            left.length === items.length
+              ? `${left.length === 1 ? '1 thing' : `${left.length} things`} to tick today`
+              : `${left.length} of ${items.length} still to tick today`,
+          at: listAt,
+          entry: { title: list.title },
+        })
+      }
+      for (const habit of left) {
+        for (const time of new Set(habit.reminders)) {
+          const at = momentOf(time)
+          if (at === null) continue
+          alerts.push({
+            // Later times of the day are the same reminder sent again, so
+            // after a night asleep only one of them shows.
+            key: `habit:${habit.id}@${key}#${time.replace(':', '')}`,
+            title: habit.title,
+            body: habitProgress(habit, checks, key),
+            at,
+            entry: { title: habit.title },
+          })
+        }
+      }
     }
   }
   return alerts

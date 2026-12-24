@@ -1303,6 +1303,34 @@ input::placeholder {
   font-size: 0.85rem;
 }
 
+/* The times a habit reminds at, as many to a row as fit. */
+.habit-times {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.5rem 0.75rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.habit-times li {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.habit-times .time-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.add-time {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 /*
  * A habit's own colour: whatever is inside takes it in place of the app's.
  * Each reads on both the lightest and the darkest tile, whatever the palette.
