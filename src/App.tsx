@@ -607,6 +607,10 @@ function App() {
               setChecklistMode('day')
               setView('checklists')
             }}
+            onHabitToggle={(habit, day) =>
+              calendar.toggleCheck(HABITS, day, habit)
+            }
+            onHabitAmount={calendar.setHabitAmount}
           />
         )}
         {view === 'month' && (

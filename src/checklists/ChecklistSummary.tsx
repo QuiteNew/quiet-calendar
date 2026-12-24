@@ -1,6 +1,6 @@
 import { Icon } from '../Icon'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
-import { isDone, itemsOn, listsOn } from './checklist'
+import { HABITS, isDone, itemsOn, listsOn } from './checklist'
 
 interface Props {
   checklists: Checklist[]
@@ -15,7 +15,7 @@ interface Props {
 /**
  * Today's checklists in one row each, with how many items are done and
  * what is left, for the Today view. Lists with nothing on them today are
- * left out.
+ * left out, and so are the habits, which are there themselves.
  */
 export function ChecklistSummary({
   checklists,
@@ -25,6 +25,7 @@ export function ChecklistSummary({
   onOpen,
 }: Props) {
   const lists = listsOn(checklists, day, blocks)
+    .filter((list) => list.id !== HABITS)
     .map((list) => {
       const items = itemsOn(list, day, checks)
       const left = items.filter((x) => !isDone(list, checks, x, day))

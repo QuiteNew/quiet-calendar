@@ -1,9 +1,16 @@
 import { ChecklistSummary } from '../checklists/ChecklistSummary'
+import { HabitsToday } from '../checklists/HabitsToday'
 import { useNow } from '../useNow'
 import { AgendaRow } from './AgendaRow'
 import { addDays, dayKey, formatTime } from './dates'
 import { formatDuration, isAhead, itemsOn, type DayItem } from './day'
-import type { Checklist, DayChecks, Reminder, TimeBlock } from './types'
+import type {
+  Checklist,
+  ChecklistItem,
+  DayChecks,
+  Reminder,
+  TimeBlock,
+} from './types'
 
 interface Props {
   reminders: Reminder[]
@@ -16,6 +23,9 @@ interface Props {
   checks: DayChecks[]
   /** Opens the Checklists tab on today. */
   onOpenChecklists: () => void
+  /** Ticks a habit on `day`, or unticks it. */
+  onHabitToggle: (habit: string, day: string) => void
+  onHabitAmount: (habit: ChecklistItem, day: string, amount: number) => void
 }
 
 const minutesBetween = (from: Date, to: Date) =>
@@ -23,7 +33,7 @@ const minutesBetween = (from: Date, to: Date) =>
 
 /**
  * Today at a glance: what is on now or next, how today's checklists are
- * going, the rest of the day, and tomorrow. What has already happened is
+ * going, the rest of the day, the habits to keep up, and tomorrow. What has already happened is
  * folded away at the bottom.
  */
 export function TodayView({
@@ -34,6 +44,8 @@ export function TodayView({
   checklists,
   checks,
   onOpenChecklists,
+  onHabitToggle,
+  onHabitAmount,
 }: Props) {
   const now = useNow()
   const today = itemsOn(now, reminders, blocks)
@@ -113,6 +125,14 @@ export function TodayView({
           <ul className="agenda">{ahead.map(row)}</ul>
         </section>
       )}
+
+      <HabitsToday
+        checklists={checklists}
+        checks={checks}
+        day={dayKey(now)}
+        onToggle={(habit) => onHabitToggle(habit, dayKey(now))}
+        onAmount={(habit, amount) => onHabitAmount(habit, dayKey(now), amount)}
+      />
 
       {tomorrow.length > 0 && (
         <section>

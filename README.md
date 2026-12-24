@@ -125,7 +125,8 @@ glass that fills up, with a goal for the day such as 8 glasses. It counts as
 done once the goal is reached. A habit can be for certain weekdays only: on the
 others it isn't missed and doesn't break its streak, and changing its days later
 leaves the days gone by as they were. Each can have a colour of its own, which
-its statistics take too. Habits have streaks, missed days, days off and a
+its statistics take too. The ones for today are on the Today page as well, to
+track without opening the tab. Habits have streaks, missed days, days off and a
 reminder like any checklist.
 
 New checklist in the header adds more lists: ones kept forever like Every day,
@@ -425,7 +426,9 @@ quiet-calendar/
 │   ├── checklists/
 │   │   ├── checklist.ts        # items on a day, ticking, removing
 │   │   ├── ChecklistForm.tsx   # the sheet to make or change a checklist
-│   │   ├── Habits.tsx          # the habits group and its tiles
+│   │   ├── Habits.tsx          # the habits group
+│   │   ├── HabitsToday.tsx     # today's habits on the Today page
+│   │   ├── HabitTile.tsx       # one habit, tracked its own way
 │   │   ├── HabitGauge.tsx      # the ring, ball, glass and stars that fill up
 │   │   ├── HabitForm.tsx       # the sheet to make or change a habit
 │   │   ├── habitColours.ts     # the colours a habit can have

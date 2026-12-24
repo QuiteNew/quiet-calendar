@@ -2015,6 +2015,15 @@ input::placeholder {
   list-style: none;
 }
 
+.today-view .habits {
+  margin-bottom: 0;
+}
+
+/* On the Today view the tiles lie on the page itself, like its rows. */
+.today-view .habit {
+  background: var(--sheen-small), var(--glass);
+}
+
 .habit {
   display: flex;
   align-items: center;
