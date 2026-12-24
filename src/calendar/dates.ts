@@ -149,3 +149,18 @@ export function dayForKey(key: string, day: Date): Date | null {
   }
   return null
 }
+
+/** "Every day", "Weekdays", "Weekends", or the day names: "Mon and Wed". */
+export function daysLabel(days: number[]) {
+  const key = [...days].sort().join('')
+  if (key === '0123456') return 'Every day'
+  if (key === '01234') return 'Weekdays'
+  if (key === '56') return 'Weekends'
+  // 1 January 2024 was a Monday, so day `d` of the week is 1 + d.
+  const names = inWeekOrder(days).map((d) =>
+    new Date(2024, 0, 1 + d).toLocaleDateString(undefined, {
+      weekday: 'short',
+    }),
+  )
+  return new Intl.ListFormat(undefined).format(names)
+}

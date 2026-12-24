@@ -78,6 +78,13 @@ export interface ChecklistItem {
   doneOn?: string
   /** For a habit that is counted towards a goal rather than ticked. */
   track?: HabitTrack
+  /** For a habit, the weekdays it is for (Monday = 0). Every day if missing. */
+  days?: number[]
+  /**
+   * The weekdays it was for before they were changed, oldest first, each up to
+   * the day before `until`. Days gone by keep counting the way they did.
+   */
+  earlier?: { days?: number[]; until: string }[]
 }
 
 /**

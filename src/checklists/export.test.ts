@@ -217,3 +217,26 @@ test('counted habits export how much was done and their average', () => {
   ])
   assert.equal(summary.rows[2].length, 7)
 })
+
+test('a habit has empty cells on the weekdays it is not for', () => {
+  const habits = {
+    id: 'habits',
+    title: 'Habits',
+    kind: 'forever' as const,
+    // Monday the 21st and Wednesday the 23rd, but not the Tuesday between.
+    items: [{ id: 'gym', title: 'Gym', since: '2026-12-21', days: [0, 2] }],
+  }
+  const checks = [
+    {
+      id: 'habits@2026-12-21',
+      checklist: 'habits',
+      day: '2026-12-21',
+      done: ['gym'],
+    },
+  ]
+  const [, sheet] = checklistSheets([habits], checks, [], '2026-12-24')
+  assert.deepEqual(
+    sheet.rows.slice(1).map((row) => row[1]),
+    [{ number: 1, fill: 'green' }, null, { number: 0, fill: 'red' }, null],
+  )
+})

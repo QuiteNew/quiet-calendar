@@ -219,3 +219,34 @@ test('runs over twenty years come out right for every item of a list', () => {
     ],
   )
 })
+
+test('days a habit is not for neither break its streak nor count as missed', () => {
+  // Monday, Wednesday and Friday, all done from the 14th to the 23rd.
+  const habits = {
+    id: 'habits',
+    title: 'Habits',
+    kind: 'forever' as const,
+    items: [{ id: 'gym', title: 'Gym', since: '2026-12-14', days: [0, 2, 4] }],
+  }
+  const checks = [14, 16, 18, 21, 23].map((d) => ({
+    id: `habits@2026-12-${d}`,
+    checklist: 'habits',
+    day: `2026-12-${d}`,
+    done: ['gym'],
+  }))
+  const [gym] = listStats(habits, checks, [], '2026-12-24', 14)
+  assert.equal(gym.streak, 5)
+  assert.equal(gym.done, 5)
+  assert.equal(gym.counted, 5)
+  assert.equal(missedCount([habits], checks, [], '2026-12-24'), 0)
+  // Missing one of its own days does both.
+  const without = checks.filter((x) => x.day !== '2026-12-21')
+  assert.equal(listStats(habits, without, [], '2026-12-24', 14)[0].streak, 1)
+  assert.deepEqual(
+    missedDays([habits], without, [], '2026-12-24').map((x) => x.day),
+    ['2026-12-21'],
+  )
+  // Done on a Thursday as well, that day counts too.
+  const extra = toggleCheck(checks, 'habits', '2026-12-24', 'gym')
+  assert.equal(listStats(habits, extra, [], '2026-12-24', 14)[0].streak, 6)
+})

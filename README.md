@@ -121,8 +121,11 @@ item can be put back from the undo bar for a few seconds.
 Habits sit in a group of their own at the top of the tab, for things to keep up
 every day such as water, reading or sleep. Each is tracked the way that suits
 it: a checkbox, a bar to drag along, a row of stars, or a ring, a ball or a
-glass that fills up, with a goal for the day such as 8 glasses. It counts as done once the goal is reached.
-Habits have streaks, missed days, days off and a reminder like any checklist.
+glass that fills up, with a goal for the day such as 8 glasses. It counts as
+done once the goal is reached. A habit can be for certain weekdays only: on the
+others it isn't missed and doesn't break its streak, and changing its days later
+leaves the days gone by as they were. Habits have streaks, missed days, days off
+and a reminder like any checklist.
 
 New checklist in the header adds more lists: ones kept forever like Every day,
 or ones running between two dates, such as "Exam weeks" from Dec 14 to Dec 31.
@@ -164,8 +167,8 @@ Excel at the bottom of the tab saves one .xlsx file: a Summary sheet first,
 with each item's days done in the last 30, its share done and its streaks, then
 a sheet for every checklist. For lists ticked each day the days run down the
 left and the items across the top, with 1 on green for done and 0 on red for
-not done, and an empty cell on a day the item wasn't on the list yet, or today
-for what isn't done yet. A counted habit has how much was done each day instead,
+not done, and an empty cell on a day the item wasn't on the list yet or a habit
+isn't for that weekday, or today for what isn't done yet. A counted habit has how much was done each day instead,
 on green once it reached its goal, and its average a day in the summary. A goal's sheet lists its steps and the day each was
 done.
 
@@ -406,6 +409,7 @@ quiet-calendar/
 │   │   ├── BackupSettings.tsx  # export and import buttons
 │   │   ├── EntryForm.tsx       # form to add and edit entries
 │   │   ├── DateField.tsx       # a day, picked from a small calendar
+│   │   ├── WeekdayPicker.tsx   # the seven weekdays to switch on and off
 │   │   ├── TimeField.tsx       # a time, typed or picked from a list
 │   │   ├── timeText.ts         # reads and writes times as text
 │   │   ├── TodayView.tsx       # now, next, and the rest of the day

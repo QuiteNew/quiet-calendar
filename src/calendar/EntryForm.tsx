@@ -1,13 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
-import {
-  WEEKDAY_LABELS,
-  dayKey,
-  formatTime,
-  inWeekOrder,
-  toLocalInputValue,
-  weekOrder,
-} from './dates'
+import { dayKey, formatTime, inWeekOrder, toLocalInputValue } from './dates'
+import { WeekdayPicker } from './WeekdayPicker'
 import { DateField } from './DateField'
 import { TimeField } from './TimeField'
 import { parseQuickEntry, type QuickEntry } from './quickAdd'
@@ -402,18 +396,7 @@ export function EntryForm({
 
       <fieldset className="field">
         <legend>Repeat on</legend>
-        <div className="weekdays">
-          {weekOrder().map((i) => (
-            <label key={i}>
-              <input
-                type="checkbox"
-                checked={days.includes(i as Weekday)}
-                onChange={() => toggleDay(i as Weekday)}
-              />
-              <span>{WEEKDAY_LABELS[i]}</span>
-            </label>
-          ))}
-        </div>
+        <WeekdayPicker days={days} onToggle={(i) => toggleDay(i as Weekday)} />
         {days.length > 0 && skipped.some((d) => d >= today) && (
           <div className="skipped">
             <span>Skipped</span>

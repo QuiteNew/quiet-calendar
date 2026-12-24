@@ -26,7 +26,7 @@ export function ChecklistSummary({
 }: Props) {
   const lists = listsOn(checklists, day, blocks)
     .map((list) => {
-      const items = itemsOn(list, day)
+      const items = itemsOn(list, day, checks)
       const left = items.filter((x) => !isDone(list, checks, x, day))
       return {
         list,

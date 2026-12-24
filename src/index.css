@@ -1303,6 +1303,30 @@ input::placeholder {
   font-size: 0.85rem;
 }
 
+/* Habits for other weekdays than the one shown; pressing one edits it. */
+.habits-resting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.75rem 0 1rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.habits-resting button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.habits-resting small {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 .weekdays label:hover {
   background: var(--hover);
 }

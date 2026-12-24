@@ -164,3 +164,31 @@ test('a year of alerts is quick to work out with years of reminders', () => {
   assert.ok(performance.now() - begun < 150)
   assert.equal(alerts.length, 100 * 3)
 })
+
+test('habits remind only of those for that weekday', () => {
+  const habits = {
+    id: 'habits',
+    title: 'Habits',
+    kind: 'forever' as const,
+    remindAt: '21:00',
+    items: [
+      { id: 'gym', title: 'Gym', since: '2026-12-01', days: [0, 2] },
+      { id: 'run', title: 'Run', since: '2026-12-01', days: [2] },
+    ],
+  }
+  // From Monday the 21st up to and including Sunday the 27th.
+  const alerts = alertsBetween(
+    [],
+    [],
+    new Date(2026, 11, 21).getTime(),
+    new Date(2026, 11, 28).getTime(),
+    { checklists: [habits], checks: [] },
+  )
+  assert.deepEqual(
+    alerts.map((a) => [new Date(a.at).getDate(), a.body]),
+    [
+      [21, '1 thing to tick today'],
+      [23, '2 things to tick today'],
+    ],
+  )
+})

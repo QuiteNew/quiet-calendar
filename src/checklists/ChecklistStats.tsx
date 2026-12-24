@@ -170,7 +170,7 @@ function DailyStats({
                   title={
                     result
                       ? `${longDate(day)}: ${LABELS[result]}`
-                      : `${longDate(day)}: not on the list`
+                      : `${longDate(day)}: not counted`
                   }
                 />
               ))}

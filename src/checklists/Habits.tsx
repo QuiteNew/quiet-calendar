@@ -1,9 +1,11 @@
 import { Icon } from '../Icon'
+import { daysLabel } from '../calendar/dates'
 import type { Checklist, ChecklistItem, DayChecks } from '../calendar/types'
 import {
   HABITS,
   amountOn,
   emptyHabits,
+  habitsResting,
   isDone,
   isRestDay,
   itemsOn,
@@ -189,7 +191,8 @@ export function Habits({
   ...rest
 }: Props) {
   const list = checklists.find((x) => x.id === HABITS) ?? emptyHabits()
-  const habits = itemsOn(list, day)
+  const habits = itemsOn(list, day, checks)
+  const resting = habitsResting(list, day, checks)
   const done = habits.filter((x) => isDone(list, checks, x, day)).length
   const off = isRestDay(checks, HABITS, day)
   return (
@@ -215,7 +218,7 @@ export function Habits({
           </button>
         )}
       </header>
-      {habits.length === 0 ? (
+      {habits.length + resting.length === 0 ? (
         <p className="card-note">
           Things to keep up every day, such as water, reading or sleep. Each can
           be a tick, a bar, a row of stars, or a ring, ball or glass that fills
@@ -234,6 +237,22 @@ export function Habits({
             />
           ))}
         </ul>
+      )}
+      {resting.length > 0 && (
+        <div className="habits-resting">
+          <span>On other days</span>
+          {resting.map((habit) => (
+            <button
+              key={habit.id}
+              title="Edit"
+              onClick={() => rest.onEdit(habit)}
+            >
+              <span className="visually-hidden">Edit </span>
+              {habit.title}
+              <small>{daysLabel(habit.days ?? [])}</small>
+            </button>
+          ))}
+        </div>
       )}
       <div className="checklist-all">
         <button onClick={onNew}>New habit</button>

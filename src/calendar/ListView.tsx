@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { AgendaRow } from './AgendaRow'
-import { addDays, inWeekOrder, isSameDay, startOfDay } from './dates'
+import { addDays, daysLabel, isSameDay, startOfDay } from './dates'
 import { isAhead, type DayItem } from './day'
 import { isRepeating } from './recurrence'
 import type { Reminder, TimeBlock } from './types'
@@ -43,21 +43,6 @@ function byDay(items: DayItem[]) {
     else groups.push({ day, items: [item] })
   }
   return groups
-}
-
-/** "Every day", "Weekdays", "Weekends", or the day names: "Mon and Wed". */
-function daysLabel(days: number[]) {
-  const key = [...days].sort().join('')
-  if (key === '0123456') return 'Every day'
-  if (key === '01234') return 'Weekdays'
-  if (key === '56') return 'Weekends'
-  // 1 January 2024 was a Monday, so day `d` of the week is 1 + d.
-  const names = inWeekOrder(days).map((d) =>
-    new Date(2024, 0, 1 + d).toLocaleDateString(undefined, {
-      weekday: 'short',
-    }),
-  )
-  return new Intl.ListFormat(undefined).format(names)
 }
 
 /**

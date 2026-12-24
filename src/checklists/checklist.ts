@@ -1,4 +1,4 @@
-import { addDays, dayKey, fromDayKey } from '../calendar/dates.ts'
+import { addDays, dayKey, fromDayKey, weekdayOf } from '../calendar/dates.ts'
 import { blockTimes } from '../calendar/recurrence.ts'
 import { stampAfter } from '../calendar/stamp.ts'
 import type {
@@ -68,8 +68,9 @@ export function isActiveOn(
 
 /**
  * The checklists to show on `day`: the habits, if there are any, then Every
- * day, even before anything is added to it, then other lists kept forever, then those for time blocks
- * that day, then the periods and goals running, the one ending soonest first.
+ * day, even before anything is added to it, then other lists kept forever, then
+ * those for time blocks that day, then the periods and goals running, the one
+ * ending soonest first.
  */
 export function listsOn(
   lists: Checklist[],
@@ -122,11 +123,71 @@ export function toggleGoalItem(
   }
 }
 
-/** The items on `list` on `day`: added by then and not taken off before. */
-export function itemsOn(list: Checklist, day: string): ChecklistItem[] {
+/** Whether `item` had been added by `day` and not taken off before it. */
+const isListed = (item: ChecklistItem, day: string) =>
+  item.since <= day && (!item.until || day < item.until)
+
+/** Whether `day` is one of the weekdays `item` is for, as they were then. */
+export function isDue(item: ChecklistItem, day: string): boolean {
+  const before = item.earlier?.find((x) => day < x.until)
+  const days = before ? before.days : item.days
+  return !days?.length || days.includes(weekdayOf(fromDayKey(day)))
+}
+
+/**
+ * The items on `list` that count on `day`. A habit that isn't for that
+ * weekday only does if it was done all the same.
+ */
+export function itemsOn(
+  list: Checklist,
+  day: string,
+  checks: DayChecks[],
+): ChecklistItem[] {
   return list.items.filter(
-    (item) => item.since <= day && (!item.until || day < item.until),
+    (item) =>
+      isListed(item, day) &&
+      (isDue(item, day) || doneOn(checks, list.id, day).includes(item.id)),
   )
+}
+
+/** The habits kept up on `day` that are for other weekdays. */
+export function habitsResting(
+  list: Checklist,
+  day: string,
+  checks: DayChecks[],
+): ChecklistItem[] {
+  const on = itemsOn(list, day, checks)
+  return list.items.filter((x) => isListed(x, day) && !on.includes(x))
+}
+
+const sameDays = (a: number[] = [], b: number[] = []) =>
+  // None picked is every day, the same as all seven.
+  [0, 1, 2, 3, 4, 5, 6].every(
+    (d) => (!a.length || a.includes(d)) === (!b.length || b.includes(d)),
+  )
+
+/** The habit for the weekdays `days` from the day `from` on. */
+export function withDays(
+  habit: ChecklistItem,
+  days: number[] | undefined,
+  from: string,
+): ChecklistItem {
+  if (sameDays(habit.days, days)) return habit
+  const earlier: NonNullable<ChecklistItem['earlier']> = []
+  for (const x of [
+    ...(habit.earlier ?? []),
+    { days: habit.days, until: from },
+  ]) {
+    if ((earlier.at(-1)?.until ?? habit.since) >= from) break
+    earlier.push({ ...x, until: x.until < from ? x.until : from })
+  }
+  // Back to what it was until then: nothing to tell apart any more.
+  while (earlier.length > 0 && sameDays(earlier.at(-1)!.days, days)) {
+    earlier.pop()
+  }
+  const changed: ChecklistItem = { ...habit, days, earlier }
+  if (earlier.length === 0) delete changed.earlier
+  return changed
 }
 
 /** The id of the record for `list` on `day`. */
@@ -330,7 +391,7 @@ export function blockProgress(
   return lists
     .filter((list) => list.kind === 'block' && list.block === block)
     .map((list) => {
-      const items = itemsOn(list, day)
+      const items = itemsOn(list, day, checks)
       const done = items.filter((x) => isDone(list, checks, x, day)).length
       return { list, done, total: items.length }
     })

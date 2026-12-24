@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
 import { MAX_HABIT_GOAL, MAX_STARS } from '../calendar/shape'
+import { WeekdayPicker } from '../calendar/WeekdayPicker'
+import { dayKey, daysLabel, fromDayKey } from '../calendar/dates'
 import type { ChecklistItem, HabitTrack } from '../calendar/types'
 import { HabitGauge, HabitRing, HabitStars } from './HabitGauge'
 
@@ -37,15 +39,20 @@ function Picture({ way }: { way: Way }) {
   return <HabitGauge as={way} share={0.6} />
 }
 
-/** Makes a habit or changes one: its name, how it is tracked, and its goal. */
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6]
+
+/** Makes a habit or changes one: its name, tracking, goal and weekdays. */
 export function HabitForm({
   editing,
+  day,
   onSave,
   onDelete,
   onClose,
 }: {
   editing?: ChecklistItem
-  onSave: (habit: Pick<ChecklistItem, 'title' | 'track'>) => void
+  /** The day it is opened on, from which a change of weekdays counts. */
+  day: string
+  onSave: (habit: Pick<ChecklistItem, 'title' | 'track' | 'days'>) => void
   onDelete: () => void
   onClose: () => void
 }) {
@@ -60,14 +67,21 @@ export function HabitForm({
   const goal = typed ?? (way === 'stars' ? '5' : '8')
   const most = way === 'stars' ? MAX_STARS : MAX_HABIT_GOAL
   const [unit, setUnit] = useState(editing?.track?.unit ?? '')
+  const before = editing?.days?.length ? editing.days : ALL_DAYS
+  const [days, setDays] = useState(before)
+  const moved =
+    editing && ALL_DAYS.some((d) => days.includes(d) !== before.includes(d))
   const [error, setError] = useState('')
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
     const name = title.trim()
     if (!name) return setError('Give it a name.')
+    if (days.length === 0) return setError('Pick at least one day.')
+    const on =
+      days.length === 7 ? undefined : ALL_DAYS.filter((d) => days.includes(d))
     if (way === 'check') {
-      onSave({ title: name, track: undefined })
+      onSave({ title: name, track: undefined, days: on })
       return onClose()
     }
     const amount = Number(goal)
@@ -77,6 +91,7 @@ export function HabitForm({
     onSave({
       title: name,
       track: { as: way, goal: amount, unit: unit.trim() || undefined },
+      days: on,
     })
     onClose()
   }
@@ -144,6 +159,31 @@ export function HabitForm({
           </small>
         </fieldset>
       )}
+
+      <fieldset className="field">
+        <legend>On these days</legend>
+        <WeekdayPicker
+          days={days}
+          onToggle={(d) => {
+            setError('')
+            setDays((x) =>
+              x.includes(d) ? x.filter((y) => y !== d) : [...x, d],
+            )
+          }}
+        />
+        <small className="field-hint">
+          {days.length > 0 ? daysLabel(days) : 'No days yet'}
+          {moved &&
+            `, from ${
+              day === dayKey(new Date())
+                ? 'today'
+                : fromDayKey(day).toLocaleDateString(undefined, {
+                    day: 'numeric',
+                    month: 'long',
+                  })
+            } on. Days before stay as they were.`}
+        </small>
+      </fieldset>
 
       {error && (
         <p className="form-error" role="alert">

@@ -37,8 +37,8 @@ function daysBetween(first: string, last: string): string[] {
 /**
  * A ticked-every-day list as a sheet: the days down the left, oldest first,
  * the items across the top, and 1 on green for done or 0 on red for not done.
- * A cell stays empty on a day its item wasn't on the list, and today for
- * what isn't done yet. A counted habit has how much was done instead of the
+ * A cell stays empty on a day its item wasn't on the list or a habit wasn't
+ * for that weekday, and today for what isn't done yet. A counted habit has how much was done instead of the
  * 1 or 0, on green once it reached its goal.
  */
 function dailySheet(
@@ -57,7 +57,7 @@ function dailySheet(
     : []
   // Only items that were on the list on one of these days get a column.
   const items = list.items.filter((item) =>
-    days.some((day) => itemsOn(list, day).includes(item)),
+    days.some((day) => itemsOn(list, day, checks).includes(item)),
   )
   return {
     name: list.title,
@@ -71,7 +71,7 @@ function dailySheet(
         ...items.map((x) => ({ text: columnTitle(x), bold: true })),
       ],
       ...days.map((day) => {
-        const on = itemsOn(list, day)
+        const on = itemsOn(list, day, checks)
         return [
           { day },
           ...items.map((item): Cell => {

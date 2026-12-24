@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { dayKey } from '../calendar/dates.ts'
 import type { DayChecks } from '../calendar/types.ts'
 import {
   HABITS,
@@ -10,8 +11,10 @@ import {
   emptyEveryDay,
   emptyList,
   firstDayFor,
+  habitsResting,
   isActiveOn,
   isDone,
+  isDue,
   isRestDay,
   itemsOn,
   listsOn,
@@ -21,6 +24,7 @@ import {
   setRestDay,
   toggleCheck,
   toggleGoalItem,
+  withDays,
 } from './checklist.ts'
 
 const list = {
@@ -33,7 +37,7 @@ const list = {
 }
 
 test('a day lists the items added by then and not yet taken off', () => {
-  const titles = (day: string) => itemsOn(list, day).map((x) => x.id)
+  const titles = (day: string) => itemsOn(list, day, []).map((x) => x.id)
   assert.deepEqual(titles('2026-12-14'), ['read', 'old'])
   assert.deepEqual(titles('2026-12-15'), ['read'])
   assert.deepEqual(titles('2026-12-18'), ['read', 'walk'])
@@ -249,4 +253,100 @@ test('habits come first where lists are shown together', () => {
     listsOn(lists, '2026-12-24').map((x) => x.id),
     [HABITS, 'every-day', 'a'],
   )
+})
+
+const isSame = (a: number[] = [], b: number[]) => {
+  const all = (x: number[]) => [...(x.length ? x : [0, 1, 2, 3, 4, 5, 6])]
+  return all(a).sort().join() === all(b).sort().join()
+}
+
+// December 2026: the 21st is a Monday, the 24th a Thursday.
+const gym = {
+  id: 'gym',
+  title: 'Gym',
+  since: '2026-12-01',
+  days: [0, 2, 4],
+}
+const dueIn = (item: Parameters<typeof isDue>[0], from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => from + i).filter((d) =>
+    isDue(item, `2026-12-${String(d).padStart(2, '0')}`),
+  )
+
+test('a habit for some weekdays is only on the list on those', () => {
+  const list = { ...emptyList(HABITS)!, items: [gym] }
+  assert.deepEqual(dueIn(gym, 20, 27), [21, 23, 25])
+  const on = (day: string, checks: DayChecks[] = []) =>
+    itemsOn(list, day, checks).length
+  assert.equal(on('2026-12-23'), 1)
+  assert.equal(on('2026-12-24'), 0)
+  assert.equal(habitsResting(list, '2026-12-24', []).length, 1)
+  assert.equal(habitsResting(list, '2026-12-23', []).length, 0)
+  // Before it was added it is neither.
+  assert.equal(habitsResting(list, '2026-11-24', []).length, 0)
+  // Done on another day all the same, it counts.
+  const extra = toggleCheck([], HABITS, '2026-12-24', 'gym')
+  assert.equal(on('2026-12-24', extra), 1)
+  assert.equal(habitsResting(list, '2026-12-24', extra).length, 0)
+  // No days picked can't mean never.
+  assert.equal(dueIn({ ...gym, days: [] }, 21, 27).length, 7)
+})
+
+test('days gone by keep the weekdays a habit had then', () => {
+  const daily = withDays(gym, undefined, '2026-12-24')
+  assert.deepEqual(dueIn(daily, 14, 27), [14, 16, 18, 21, 23, 24, 25, 26, 27])
+  // Changed again the same day, only the last choice holds.
+  const weekend = withDays(daily, [5, 6], '2026-12-24')
+  assert.deepEqual(dueIn(weekend, 21, 27), [21, 23, 26, 27])
+  assert.equal(weekend.earlier!.length, 1)
+  // Put back the same day, it is as if nothing was changed.
+  assert.deepEqual(withDays(daily, [4, 2, 0], '2026-12-24'), {
+    ...gym,
+    days: [4, 2, 0],
+  })
+  // Changed again later, each stretch keeps its own.
+  const later = withDays(weekend, [1], '2026-12-27')
+  assert.deepEqual(dueIn(later, 21, 31), [21, 23, 26, 29])
+  // Changed from a day before both, everything after it is new.
+  const back = withDays(later, [3], '2026-12-22')
+  assert.deepEqual(dueIn(back, 14, 31), [14, 16, 18, 21, 24, 31])
+  // Nothing went before a habit new that day.
+  assert.equal(
+    withDays({ ...gym, since: '2026-12-24' }, [1], '2026-12-24').earlier,
+    undefined,
+  )
+  // Every day until then, and only some days after.
+  const fewer = withDays({ ...gym, days: undefined }, [0, 2, 4], '2026-12-24')
+  assert.deepEqual(dueIn(fewer, 21, 31), [21, 22, 23, 25, 28, 30])
+  // All seven is the same as every day.
+  const every = { ...gym, days: undefined }
+  assert.equal(withDays(every, [0, 1, 2, 3, 4, 5, 6], '2026-12-24'), every)
+})
+
+test('changing weekdays at random always keeps the days before', () => {
+  let seed = 7
+  const random = (n: number) => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * n)
+  }
+  const day = (n: number) => dayKey(new Date(2026, 9, 1 + n))
+  for (let run = 0; run < 300; run++) {
+    let habit = { ...gym, since: day(3) } as Parameters<typeof withDays>[0]
+    let expected = Array.from({ length: 60 }, (_, n) => isDue(habit, day(n)))
+    for (let change = 0; change < 6; change++) {
+      const from = 3 + random(57)
+      const days = [0, 1, 2, 3, 4, 5, 6].filter(() => random(2))
+      const same = isSame(habit.days, days)
+      habit = withDays(habit, days, day(from))
+      if (same) continue
+      expected = expected.map((was, n) =>
+        n < from ? was : isDue({ ...gym, days }, day(n)),
+      )
+      assert.deepEqual(
+        expected.map((_, n) => isDue(habit, day(n))).slice(3),
+        expected.slice(3),
+      )
+    }
+  }
 })

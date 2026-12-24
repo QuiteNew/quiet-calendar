@@ -218,3 +218,30 @@ test('habits and how far they got are checked like the rest', () => {
     assert.ok(!day(wrong), String(JSON.stringify(wrong)))
   }
 })
+
+test('the weekdays of a habit, now and before, are checked too', () => {
+  const item = (fields: object) =>
+    isChecklist({
+      id: 'habits',
+      title: 'Habits',
+      kind: 'forever',
+      items: [{ id: 'g', title: 'Gym', since: '2026-12-01', ...fields }],
+    })
+  assert.ok(item({ days: [0, 2, 4] }))
+  assert.ok(item({ days: [], earlier: [] }))
+  assert.ok(item({ earlier: [{ until: '2026-12-24' }] }))
+  assert.ok(item({ earlier: [{ days: [1], until: '2026-12-24' }] }))
+  for (const wrong of [
+    { days: null },
+    { days: [7] },
+    { days: ['Monday'] },
+    { days: 3 },
+    { earlier: {} },
+    { earlier: [null] },
+    { earlier: [{ days: [1] }] },
+    { earlier: [{ days: [9], until: '2026-12-24' }] },
+    { earlier: [{ until: '2026-02-30' }] },
+  ]) {
+    assert.ok(!item(wrong), JSON.stringify(wrong))
+  }
+})

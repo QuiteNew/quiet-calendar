@@ -58,7 +58,7 @@ function listDay(
   if (day > today || !isActiveOn(list, day, blocks)) return null
   return {
     day,
-    on: itemsOn(list, day),
+    on: itemsOn(list, day, checks),
     done: list.kind === 'goal' ? null : doneOn(checks, list.id, day),
     rest: isRestDay(checks, list.id, day),
   }

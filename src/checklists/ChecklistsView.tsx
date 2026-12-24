@@ -195,7 +195,7 @@ function ChecklistCard({
   list: Checklist
 }) {
   const [title, setTitle] = useState('')
-  const items = itemsOn(list, day)
+  const items = itemsOn(list, day, checks)
   const done = (item: (typeof items)[number]) => isDone(list, checks, item, day)
   const ahead = day > today
   const count = items.filter(done).length

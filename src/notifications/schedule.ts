@@ -80,7 +80,7 @@ function checklistAlerts(
       }
       if (!isActiveOn(list, key, blocks)) continue
       if (isRestDay(checks, list.id, key)) continue
-      const items = itemsOn(list, key)
+      const items = itemsOn(list, key, checks)
       const left = items.filter((x) => !isDone(list, checks, x, key)).length
       if (left === 0) continue
       alerts.push({

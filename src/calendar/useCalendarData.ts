@@ -11,6 +11,7 @@ import {
   setRestDay,
   toggleCheck,
   toggleGoalItem,
+  withDays,
 } from '../checklists/checklist'
 import {
   isSaved,
@@ -25,7 +26,6 @@ import type {
   CalendarData,
   Checklist,
   ChecklistItem,
-  HabitTrack,
   EntryKind,
   Reminder,
   TimeBlock,
@@ -211,7 +211,8 @@ export function useCalendarData() {
       list: string,
       title: string,
       day: string,
-      track?: HabitTrack,
+      /** For a habit, how it is tracked and on which days. */
+      habit?: Pick<ChecklistItem, 'track' | 'days'>,
     ) =>
       setData((d) => {
         const found = d.checklists.find((x) => x.id === list) ?? emptyList(list)
@@ -220,7 +221,7 @@ export function useCalendarData() {
           ...found,
           items: [
             ...found.items,
-            { id: newId(), title, since: firstDayFor(found, day), track },
+            { id: newId(), title, since: firstDayFor(found, day), ...habit },
           ],
           updatedAt: stampFor(d, list),
         }
@@ -346,14 +347,14 @@ export function useCalendarData() {
      */
     updateHabit: (
       id: string,
-      fields: Pick<ChecklistItem, 'title' | 'track'>,
+      { days, ...fields }: Pick<ChecklistItem, 'title' | 'track' | 'days'>,
       day: string,
     ) =>
       setData((d) => {
         const list = d.checklists.find((x) => x.id === HABITS)
         const old = list?.items.find((x) => x.id === id)
         if (!list || !old) return d
-        const habit = { ...old, ...fields }
+        const habit = withDays({ ...old, ...fields }, days, day)
         const changed = {
           ...list,
           items: list.items.map((x) => (x === old ? habit : x)),

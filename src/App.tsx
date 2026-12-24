@@ -565,11 +565,13 @@ function App() {
           {habitSheet && (
             <HabitForm
               editing={habitSheet.habit}
-              onSave={({ title, track }) => {
+              day={dayKey(checkDay)}
+              onSave={({ title, ...rest }) => {
                 const day = dayKey(checkDay)
                 const { habit } = habitSheet
-                if (habit) calendar.updateHabit(habit.id, { title, track }, day)
-                else calendar.addChecklistItem(HABITS, title, day, track)
+                if (habit)
+                  calendar.updateHabit(habit.id, { title, ...rest }, day)
+                else calendar.addChecklistItem(HABITS, title, day, rest)
               }}
               onDelete={() => {
                 if (habitSheet.habit) removeItem(HABITS, habitSheet.habit.id)
@@ -671,7 +673,7 @@ function App() {
             onTickAll={(list) => {
               const day = dayKey(checkDay)
               const before = doneOn(calendar.checks, list.id, day)
-              const all = itemsOn(list, day).map((x) => x.id)
+              const all = itemsOn(list, day, calendar.checks).map((x) => x.id)
               calendar.setChecks(list.id, day, all)
               offerRestore(`Ticked all of “${list.title}”`, list.id, () =>
                 calendar.setChecks(list.id, day, before),

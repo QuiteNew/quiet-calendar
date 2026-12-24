@@ -110,6 +110,12 @@ const isAmounts = (v: unknown) =>
   isObject(v) &&
   Object.values(v).every((n) => typeof n === 'number' && n >= 0 && n < Infinity)
 
+const isEarlier = (v: unknown) =>
+  Array.isArray(v) &&
+  v.every(
+    (x) => isObject(x) && optional(x.days, isWeekdays) && isDayKey(x.until),
+  )
+
 function isItem(v: unknown): v is ChecklistItem {
   return (
     isObject(v) &&
@@ -118,7 +124,9 @@ function isItem(v: unknown): v is ChecklistItem {
     isDayKey(v.since) &&
     optional(v.until, isDayKey) &&
     optional(v.doneOn, isDayKey) &&
-    optional(v.track, isTrack)
+    optional(v.track, isTrack) &&
+    optional(v.days, isWeekdays) &&
+    optional(v.earlier, isEarlier)
   )
 }
 
