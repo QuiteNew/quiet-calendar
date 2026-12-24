@@ -27,6 +27,10 @@ like 4pm, 18:30, noon or midnight, ranges like 9-11 or "9 to 5", lengths like
 or "weekend". A range with "every", like "gym every tue thu 7-8pm", makes a
 repeating time block.
 
+Days are picked from a small calendar and times from a list of quarter hours,
+or typed the way they come to mind: 930, 17.30 or 5:30 pm. Moving the start of
+a time block takes its end along.
+
 Reminders have a title, an optional description that is shown in the
 notification, and a time. They can repeat weekly on chosen days and can be sent
 again every few minutes, a set number of times. Time blocks reserve a stretch
@@ -372,6 +376,7 @@ quiet-calendar/
 │   ├── index.css               # all styles
 │   ├── useMediaQuery.ts        # phone or larger screen
 │   ├── useNow.ts               # the time, updated every minute
+│   ├── usePlaced.ts            # puts an open panel beside its field
 │   ├── useOpenedFile.ts        # files dropped on the app or opened with it
 │   ├── useSwipe.ts             # sideways swipes and which way a view moved
 │   ├── useShortcuts.ts         # keyboard shortcuts
@@ -393,6 +398,9 @@ quiet-calendar/
 │   │   ├── repeatRule.ts       # the days a repeat rule in one means
 │   │   ├── BackupSettings.tsx  # export and import buttons
 │   │   ├── EntryForm.tsx       # form to add and edit entries
+│   │   ├── DateField.tsx       # a day, picked from a small calendar
+│   │   ├── TimeField.tsx       # a time, typed or picked from a list
+│   │   ├── timeText.ts         # reads and writes times as text
 │   │   ├── TodayView.tsx       # now, next, and the rest of the day
 │   │   ├── AgendaRow.tsx       # one entry row, shared by Today and List
 │   │   ├── WeekView.tsx        # the week grid

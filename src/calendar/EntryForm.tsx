@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
 import {
   WEEKDAY_LABELS,
@@ -8,9 +8,11 @@ import {
   toLocalInputValue,
   weekOrder,
 } from './dates'
+import { DateField } from './DateField'
+import { TimeField } from './TimeField'
 import { parseQuickEntry, type QuickEntry } from './quickAdd'
 import { isRepeating } from './recurrence'
-import { FIRST_DAY, LAST_DAY, MAX_FOLLOW_UP_MINUTES, isDayKey } from './shape'
+import { MAX_FOLLOW_UP_MINUTES, isDayKey } from './shape'
 import type { Reminder, TimeBlock, Weekday } from './types'
 
 type Kind = 'reminder' | 'block'
@@ -93,6 +95,37 @@ function skippedLabel(day: string): string {
     day: 'numeric',
     month: 'short',
   })
+}
+
+/** A day and a time side by side, as one value such as 2026-12-24T17:30. */
+function DayAndTime({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+}) {
+  const id = useId()
+  const [day, time] = value.split('T')
+  return (
+    <div className="field" role="group" aria-labelledby={id}>
+      <span id={id}>{label}</span>
+      <div className="day-and-time">
+        <DateField
+          label={`${label}, day`}
+          value={day}
+          onChange={(d) => onChange(`${d}T${time}`)}
+        />
+        <TimeField
+          label={`${label}, time`}
+          value={time}
+          onChange={(t) => onChange(`${day}T${t}`)}
+        />
+      </div>
+    </div>
+  )
 }
 
 /** Parses a whole number input; empty or invalid gives 0. */
@@ -183,6 +216,13 @@ export function EntryForm({
     } else {
       setStart(toLocalInputValue(entry.at))
     }
+  }
+
+  // The end goes along with the start, so the block stays as long as it was.
+  function moveStart(next: string) {
+    const by = Date.parse(next) - Date.parse(start)
+    setStart(next)
+    setEnd((e) => toLocalInputValue(new Date(Date.parse(e) + by)))
   }
 
   function toggleDay(day: Weekday) {
@@ -348,29 +388,15 @@ export function EntryForm({
       </label>
 
       <div className="field-pair">
-        <label className="field">
-          <span>
-            {days.length > 0 ? 'First on' : kind === 'block' ? 'Starts' : 'At'}
-          </span>
-          <input
-            type="datetime-local"
-            min={`${FIRST_DAY}T00:00`}
-            max={`${LAST_DAY}T23:59`}
-            value={start}
-            onChange={(e) => setStart(e.target.value)}
-          />
-        </label>
+        <DayAndTime
+          label={
+            days.length > 0 ? 'First on' : kind === 'block' ? 'Starts' : 'At'
+          }
+          value={start}
+          onChange={moveStart}
+        />
         {kind === 'block' && (
-          <label className="field">
-            <span>Ends</span>
-            <input
-              type="datetime-local"
-              min={`${FIRST_DAY}T00:00`}
-              max={`${LAST_DAY}T23:59`}
-              value={end}
-              onChange={(e) => setEnd(e.target.value)}
-            />
-          </label>
+          <DayAndTime label="Ends" value={end} onChange={setEnd} />
         )}
       </div>
 

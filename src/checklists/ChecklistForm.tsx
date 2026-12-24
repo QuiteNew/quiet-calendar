@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
 import { WEEKDAY_LABELS, formatTime, inWeekOrder } from '../calendar/dates'
 import { isRepeating } from '../calendar/recurrence'
-import { FIRST_DAY, LAST_DAY, isDayKey } from '../calendar/shape'
+import { DateField } from '../calendar/DateField'
+import { isDayKey } from '../calendar/shape'
+import { TimeField } from '../calendar/TimeField'
 import type { Checklist, TimeBlock } from '../calendar/types'
 import type { ChecklistFields } from '../calendar/useCalendarData'
 import { EVERY_DAY } from './checklist'
@@ -220,43 +222,25 @@ export function ChecklistForm({
       )}
 
       {kind === 'goal' && (
-        <label className="field">
+        <div className="field">
           <span>Deadline</span>
-          <input
-            type="date"
-            min={FIRST_DAY}
-            max={LAST_DAY}
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-          />
+          <DateField label="Deadline" value={to} onChange={setTo} />
           <small className="field-hint">
             Each step is ticked once, any day up to the deadline.
           </small>
-        </label>
+        </div>
       )}
 
       {kind === 'period' && (
         <div className="field-pair">
-          <label className="field">
+          <div className="field">
             <span>First day</span>
-            <input
-              type="date"
-              min={FIRST_DAY}
-              max={LAST_DAY}
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-            />
-          </label>
-          <label className="field">
+            <DateField label="First day" value={from} onChange={setFrom} />
+          </div>
+          <div className="field">
             <span>Last day</span>
-            <input
-              type="date"
-              min={FIRST_DAY}
-              max={LAST_DAY}
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-            />
-          </label>
+            <DateField label="Last day" value={to} onChange={setTo} />
+          </div>
         </div>
       )}
 
@@ -295,19 +279,20 @@ export function ChecklistForm({
         </fieldset>
       )}
 
-      <label className="field">
+      <div className="field">
         <span>Remind me at</span>
-        <input
-          type="time"
+        <TimeField
+          label="Remind me at"
           value={remindAt}
-          onChange={(e) => setRemindAt(e.target.value)}
+          onChange={setRemindAt}
+          optional
         />
         <small className="field-hint">
           {kind === 'goal'
             ? 'Optional. The day before the deadline and on the day itself, while steps are left.'
             : 'Optional. Only on days the list runs, and only while something on it is still unticked.'}
         </small>
-      </label>
+      </div>
 
       {error && (
         <p className="form-error" role="alert">
