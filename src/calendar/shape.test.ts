@@ -219,7 +219,7 @@ test('habits and how far they got are checked like the rest', () => {
   }
 })
 
-test('the weekdays of a habit, now and before, are checked too', () => {
+test('the colour and weekdays of a habit are checked too', () => {
   const item = (fields: object) =>
     isChecklist({
       id: 'habits',
@@ -228,10 +228,14 @@ test('the weekdays of a habit, now and before, are checked too', () => {
       items: [{ id: 'g', title: 'Gym', since: '2026-12-01', ...fields }],
     })
   assert.ok(item({ days: [0, 2, 4] }))
+  // A colour a newer version may bring shows as the app's.
+  assert.ok(item({ colour: 'teal' }) && item({ colour: 'silver' }))
   assert.ok(item({ days: [], earlier: [] }))
   assert.ok(item({ earlier: [{ until: '2026-12-24' }] }))
   assert.ok(item({ earlier: [{ days: [1], until: '2026-12-24' }] }))
   for (const wrong of [
+    { colour: 5 },
+    { colour: '' },
     { days: null },
     { days: [7] },
     { days: ['Monday'] },

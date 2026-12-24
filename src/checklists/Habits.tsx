@@ -12,6 +12,7 @@ import {
 } from './checklist'
 import { MAX_STARS } from '../calendar/shape'
 import { HabitGauge, HabitRing, HabitStars } from './HabitGauge'
+import { hueOf } from './habitColours'
 
 interface Props {
   checklists: Checklist[]
@@ -42,6 +43,7 @@ function HabitTile({
   'checks' | 'day' | 'ahead' | 'onEdit' | 'onToggle' | 'onAmount'
 >) {
   const { track, title } = habit
+  const hue = hueOf(habit)
   const done = isDone(emptyHabits(), checks, habit, day)
   const edit = (
     <button
@@ -56,7 +58,7 @@ function HabitTile({
 
   if (!track) {
     return (
-      <li className="habit" data-done={done || undefined}>
+      <li className="habit" data-done={done || undefined} data-hue={hue}>
         <label className="check habit-check">
           <input
             type="checkbox"
@@ -112,7 +114,7 @@ function HabitTile({
 
   if (track.as === 'ball' || track.as === 'glass' || track.as === 'ring') {
     return (
-      <li className="habit" data-done={done || undefined}>
+      <li className="habit" data-done={done || undefined} data-hue={hue}>
         {/* Pressing the picture adds one too; the button beside it is the one
             for keyboards and screen readers. */}
         <span
@@ -134,7 +136,11 @@ function HabitTile({
   }
   if (track.as === 'stars' && track.goal <= MAX_STARS) {
     return (
-      <li className="habit habit-wide" data-done={done || undefined}>
+      <li
+        className="habit habit-wide"
+        data-done={done || undefined}
+        data-hue={hue}
+      >
         {text}
         {steps}
         {edit}
@@ -153,7 +159,11 @@ function HabitTile({
   }
   // A bar, and also anything a newer version may track with.
   return (
-    <li className="habit habit-wide" data-done={done || undefined}>
+    <li
+      className="habit habit-wide"
+      data-done={done || undefined}
+      data-hue={hue}
+    >
       {text}
       {steps}
       {edit}

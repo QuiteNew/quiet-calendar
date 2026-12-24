@@ -124,8 +124,9 @@ it: a checkbox, a bar to drag along, a row of stars, or a ring, a ball or a
 glass that fills up, with a goal for the day such as 8 glasses. It counts as
 done once the goal is reached. A habit can be for certain weekdays only: on the
 others it isn't missed and doesn't break its streak, and changing its days later
-leaves the days gone by as they were. Habits have streaks, missed days, days off
-and a reminder like any checklist.
+leaves the days gone by as they were. Each can have a colour of its own, which
+its statistics take too. Habits have streaks, missed days, days off and a
+reminder like any checklist.
 
 New checklist in the header adds more lists: ones kept forever like Every day,
 or ones running between two dates, such as "Exam weeks" from Dec 14 to Dec 31.
@@ -168,9 +169,10 @@ with each item's days done in the last 30, its share done and its streaks, then
 a sheet for every checklist. For lists ticked each day the days run down the
 left and the items across the top, with 1 on green for done and 0 on red for
 not done, and an empty cell on a day the item wasn't on the list yet or a habit
-isn't for that weekday, or today for what isn't done yet. A counted habit has how much was done each day instead,
-on green once it reached its goal, and its average a day in the summary. A goal's sheet lists its steps and the day each was
-done.
+isn't for that weekday, or today for what isn't done yet. A counted habit has
+how much was done each day instead, on green once it reached its goal, and its
+average a day in the summary. A goal's sheet lists its steps and the day each
+was done.
 
 Entries are saved in the browser. When sync is turned on, every change is also
 sent to your server and the other devices pick it up within half a minute. If
@@ -425,6 +427,7 @@ quiet-calendar/
 │   │   ├── Habits.tsx          # the habits group and its tiles
 │   │   ├── HabitGauge.tsx      # the ring, ball, glass and stars that fill up
 │   │   ├── HabitForm.tsx       # the sheet to make or change a habit
+│   │   ├── habitColours.ts     # the colours a habit can have
 │   │   ├── stats.ts            # streaks, the last 30 days, missed days
 │   │   ├── ChecklistStats.tsx  # the Statistics view
 │   │   ├── ChecklistMissed.tsx # what was missed in the last week

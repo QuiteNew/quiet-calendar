@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { weekOrder } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { inOrder } from './checklist'
+import { hueOf } from './habitColours'
 import {
   listStats,
   shareBefore,
@@ -136,7 +137,7 @@ function DailyStats({
       <WeekdayBars shares={weekdayShares(stats)} />
       <ul className="stats-items">
         {stats.map((s) => (
-          <li key={s.item.id}>
+          <li key={s.item.id} data-hue={hueOf(s.item)}>
             <div className="stats-line">
               <span className="check-title">{s.item.title}</span>
               <span className="stats-numbers">

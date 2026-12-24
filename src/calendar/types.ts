@@ -78,6 +78,8 @@ export interface ChecklistItem {
   doneOn?: string
   /** For a habit that is counted towards a goal rather than ticked. */
   track?: HabitTrack
+  /** For a habit, its own colour, one of HABIT_COLOURS. The app's if missing. */
+  colour?: string
   /** For a habit, the weekdays it is for (Monday = 0). Every day if missing. */
   days?: number[]
   /**

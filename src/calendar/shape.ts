@@ -125,6 +125,7 @@ function isItem(v: unknown): v is ChecklistItem {
     optional(v.until, isDayKey) &&
     optional(v.doneOn, isDayKey) &&
     optional(v.track, isTrack) &&
+    optional(v.colour, isText) &&
     optional(v.days, isWeekdays) &&
     optional(v.earlier, isEarlier)
   )

@@ -1303,6 +1303,96 @@ input::placeholder {
   font-size: 0.85rem;
 }
 
+/*
+ * A habit's own colour: whatever is inside takes it in place of the app's.
+ * Each reads on both the lightest and the darkest tile, whatever the palette.
+ */
+[data-hue='green'] {
+  --hue-light: #1f7a4d;
+  --hue-dark: #5fd39a;
+}
+
+[data-hue='teal'] {
+  --hue-light: #0f726d;
+  --hue-dark: #5fd0c8;
+}
+
+[data-hue='blue'] {
+  --hue-light: #1f5fa8;
+  --hue-dark: #7fb6f5;
+}
+
+[data-hue='plum'] {
+  --hue-light: #7a3f9a;
+  --hue-dark: #cf9ef0;
+}
+
+[data-hue='rose'] {
+  --hue-light: #a8325c;
+  --hue-dark: #f59ab8;
+}
+
+[data-hue='clay'] {
+  --hue-light: #a4512a;
+  --hue-dark: #f2a578;
+}
+
+[data-hue='amber'] {
+  --hue-light: #7d5a08;
+  --hue-dark: #ecc46a;
+}
+
+[data-hue='graphite'] {
+  --hue-light: #3d4650;
+  --hue-dark: #c9d1da;
+}
+
+[data-hue] {
+  --accent: var(--hue-light);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+[data-theme='dark'] [data-hue] {
+  --accent: var(--hue-dark);
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.hues {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1.9rem));
+  gap: 0.45rem;
+}
+
+.hues label {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: var(--accent);
+  cursor: pointer;
+}
+
+/* The app's own colour, hollow to tell it from the same one picked for good. */
+.hues label:not([data-hue]) {
+  background: none;
+  box-shadow: inset 0 0 0 0.35rem var(--accent);
+}
+
+.hues input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hues label:has(input:checked) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.hues label:has(input:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
 /* Habits for other weekdays than the one shown; pressing one edits it. */
 .habits-resting {
   display: flex;

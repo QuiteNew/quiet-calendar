@@ -13,6 +13,7 @@ import {
   toggleGoalItem,
   withDays,
 } from '../checklists/checklist'
+import type { HabitFields } from '../checklists/habitColours'
 import {
   isSaved,
   loadData,
@@ -211,8 +212,7 @@ export function useCalendarData() {
       list: string,
       title: string,
       day: string,
-      /** For a habit, how it is tracked and on which days. */
-      habit?: Pick<ChecklistItem, 'track' | 'days'>,
+      habit?: HabitFields,
     ) =>
       setData((d) => {
         const found = d.checklists.find((x) => x.id === list) ?? emptyList(list)
@@ -347,7 +347,7 @@ export function useCalendarData() {
      */
     updateHabit: (
       id: string,
-      { days, ...fields }: Pick<ChecklistItem, 'title' | 'track' | 'days'>,
+      { days, ...fields }: HabitFields & { title: string },
       day: string,
     ) =>
       setData((d) => {

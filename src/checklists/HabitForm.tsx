@@ -5,6 +5,7 @@ import { WeekdayPicker } from '../calendar/WeekdayPicker'
 import { dayKey, daysLabel, fromDayKey } from '../calendar/dates'
 import type { ChecklistItem, HabitTrack } from '../calendar/types'
 import { HabitGauge, HabitRing, HabitStars } from './HabitGauge'
+import { HABIT_COLOURS, hueOf, type HabitFields } from './habitColours'
 
 type Way = 'check' | HabitTrack['as']
 
@@ -41,7 +42,7 @@ function Picture({ way }: { way: Way }) {
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6]
 
-/** Makes a habit or changes one: its name, tracking, goal and weekdays. */
+/** Makes a habit or changes one: name, tracking, goal, weekdays and colour. */
 export function HabitForm({
   editing,
   day,
@@ -52,7 +53,7 @@ export function HabitForm({
   editing?: ChecklistItem
   /** The day it is opened on, from which a change of weekdays counts. */
   day: string
-  onSave: (habit: Pick<ChecklistItem, 'title' | 'track' | 'days'>) => void
+  onSave: (habit: HabitFields & { title: string }) => void
   onDelete: () => void
   onClose: () => void
 }) {
@@ -71,6 +72,8 @@ export function HabitForm({
   const [days, setDays] = useState(before)
   const moved =
     editing && ALL_DAYS.some((d) => days.includes(d) !== before.includes(d))
+  const [colour, setColour] = useState(editing?.colour)
+  const hue = hueOf({ colour })
   const [error, setError] = useState('')
 
   function handleSubmit(e: FormEvent) {
@@ -81,7 +84,7 @@ export function HabitForm({
     const on =
       days.length === 7 ? undefined : ALL_DAYS.filter((d) => days.includes(d))
     if (way === 'check') {
-      onSave({ title: name, track: undefined, days: on })
+      onSave({ title: name, track: undefined, days: on, colour })
       return onClose()
     }
     const amount = Number(goal)
@@ -92,6 +95,7 @@ export function HabitForm({
       title: name,
       track: { as: way, goal: amount, unit: unit.trim() || undefined },
       days: on,
+      colour,
     })
     onClose()
   }
@@ -115,7 +119,7 @@ export function HabitForm({
 
       <fieldset className="field">
         <legend>Track it with</legend>
-        <div className="ways">
+        <div className="ways" data-hue={hue}>
           {WAYS.map((x) => (
             <label key={x.way}>
               <input
@@ -159,6 +163,29 @@ export function HabitForm({
           </small>
         </fieldset>
       )}
+
+      <fieldset className="field">
+        <legend>Colour</legend>
+        <div className="hues">
+          {[{ id: undefined, name: 'The app’s colour' }, ...HABIT_COLOURS].map(
+            (x) => (
+              <label key={x.name} data-hue={x.id} title={x.name}>
+                <input
+                  type="radio"
+                  name="habit-colour"
+                  checked={hue === x.id}
+                  onChange={() => setColour(x.id)}
+                />
+                <span className="visually-hidden">{x.name}</span>
+              </label>
+            ),
+          )}
+        </div>
+        <small className="field-hint">
+          {HABIT_COLOURS.find((x) => x.id === hue)?.name ??
+            'The same as the app'}
+        </small>
+      </fieldset>
 
       <fieldset className="field">
         <legend>On these days</legend>
