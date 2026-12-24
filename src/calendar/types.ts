@@ -115,6 +115,21 @@ export interface Checklist {
   updatedAt?: number
 }
 
+/** When each item on a day was changed, to put two devices' ticks together. */
+export interface TickTimes {
+  /**
+   * The `updatedAt` these times are for. An app from before them changes the
+   * record without them, which shows by the two no longer being the same.
+   */
+  of: number
+  /** For every item not named here. */
+  base: number
+  /** By item, also for ones no longer ticked. */
+  items: Record<string, number>
+  /** For the day being a day off or not. */
+  rest?: number
+}
+
 /** The items ticked on one checklist on one day. */
 export interface DayChecks {
   /** The checklist and the day, as `every-day@2026-12-18`. */
@@ -128,6 +143,7 @@ export interface DayChecks {
   amounts?: Record<string, number>
   /** A day off: what isn't ticked that day doesn't count as missed. */
   rest?: boolean
+  times?: TickTimes
   /** When this was last changed, in ms. The newer change wins when syncing. */
   updatedAt?: number
 }

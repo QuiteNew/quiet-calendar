@@ -177,8 +177,9 @@ was done.
 Entries are saved in the browser. When sync is turned on, every change is also
 sent to your server and the other devices pick it up within half a minute. If
 the same entry was edited on two devices, the newer edit wins. Checklists sync
-too, with each day's ticks as a record of their own, so ticking on the phone
-and on the computer on different days never clashes.
+too, with each day's ticks as a record of their own. Ticks made on the phone and
+on the computer before they synced are put together item by item, so none get
+lost, and for the same item the later change counts.
 
 **Backup** in Settings saves every reminder, time block and checklist, with
 what was ticked on each day, to a file and brings them back from one. Importing
@@ -428,6 +429,7 @@ quiet-calendar/
 │   │   ├── HabitGauge.tsx      # the ring, ball, glass and stars that fill up
 │   │   ├── HabitForm.tsx       # the sheet to make or change a habit
 │   │   ├── habitColours.ts     # the colours a habit can have
+│   │   ├── mergeChecks.ts      # a day ticked on two devices put together
 │   │   ├── stats.ts            # streaks, the last 30 days, missed days
 │   │   ├── ChecklistStats.tsx  # the Statistics view
 │   │   ├── ChecklistMissed.tsx # what was missed in the last week

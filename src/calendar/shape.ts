@@ -1,3 +1,4 @@
+import { withoutOldTimes } from '../checklists/mergeChecks.ts'
 import { dayKey, fromDayKey } from './dates.ts'
 import type {
   CalendarData,
@@ -208,7 +209,7 @@ export function savedData(saved: unknown): CalendarData {
       .filter(isReminder),
     blocks: keep(s.blocks, isBlock),
     checklists: keep(s.checklists, isChecklist),
-    checks: keep(s.checks, isChecks),
+    checks: withoutOldTimes(keep(s.checks, isChecks)),
     unsynced: keep(s.unsynced, isText),
     deleted: keep(s.deleted, isDeletion),
   }

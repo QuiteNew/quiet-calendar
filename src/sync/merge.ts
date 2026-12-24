@@ -8,6 +8,8 @@ import type {
   TimeBlock,
 } from '../calendar/types.ts'
 import { isEntry } from '../calendar/shape.ts'
+import { stampAfter } from '../calendar/stamp.ts'
+import { mergeChecks, sameTicks, stamped } from '../checklists/mergeChecks.ts'
 
 type Synced = Reminder | TimeBlock | Checklist | DayChecks
 
@@ -147,7 +149,9 @@ export function nextBatch(changes: Change[]): {
  * An incoming change replaces the local entry unless the local one is newer.
  * Sent changes stop being unsynced, except ones edited again in the meantime,
  * which go out with the next sync. A local change that an incoming one
- * replaces has nothing left to send, so it stops being unsynced too. Kinds
+ * replaces has nothing left to send, so it stops being unsynced too. A day's
+ * ticks are put together with the ones here instead, item by item, and go out
+ * again when that isn't what the server has. Kinds
  * this version doesn't know, from a newer app on another device, and entries
  * it couldn't show are left alone.
  */
@@ -155,13 +159,16 @@ export function applyIncoming(
   d: CalendarData,
   sent: Change[],
   incoming: Change[],
+  now = Date.now(),
 ): CalendarData {
-  const { localTime } = indexOf(d)
+  const { entries, localTime } = indexOf(d)
   const editedSince = new Set(
     sent.filter((c) => localTime(c.id) !== c.updatedAt).map((c) => c.id),
   )
   const sentIds = new Set(sent.map((c) => c.id))
   const replaced = new Set<string>()
+  /** Days whose ticks here and there were put together, to be sent. */
+  const joined = new Set<string>()
   // What each replaced id ends up as, in the order last replaced: a replaced
   // entry leaves its place and goes to the end of its list.
   const arrived = new Map<string, { kind: SyncKind; entry: Synced | null }>()
@@ -173,11 +180,31 @@ export function applyIncoming(
       : ({ ...c.data, id: c.id, updatedAt: c.updatedAt } as Synced)
     // An entry this app couldn't show, from an app with a bug, stays out.
     if (entry && !isEntry[c.kind](entry)) continue
+    let taken = entry
     const mine = localTime(c.id)
-    if (mine !== undefined && mine > c.updatedAt) continue
+    const found = entries.get(c.id)
+    if (entry && c.kind === 'checks' && found?.kind === 'checks') {
+      // An id comes twice only from a server that repeats itself.
+      const here = (arrived.get(c.id)?.entry ?? found.entry) as DayChecks
+      const there = entry as DayChecks
+      const both = mergeChecks(here, there)
+      const newer = (here.updatedAt ?? 0) <= c.updatedAt
+      if (sameTicks(both, newer ? there : here)) {
+        if (!newer) continue
+        // What the server has, with what is known here of when.
+        taken = { ...both, done: there.done }
+        joined.delete(c.id)
+      } else {
+        taken = stamped(
+          both,
+          stampAfter([here.updatedAt, there.updatedAt], now),
+        )
+        joined.add(c.id)
+      }
+    } else if (mine !== undefined && mine > c.updatedAt) continue
     replaced.add(c.id)
     arrived.delete(c.id)
-    arrived.set(c.id, { kind: c.kind, entry })
+    arrived.set(c.id, { kind: c.kind, entry: taken })
   }
 
   // A list nothing arrived for stays the very same list, and a sync that
@@ -197,14 +224,17 @@ export function applyIncoming(
     changed = true
   }
 
-  const unsynced = d.unsynced.filter(
-    (id) => !replaced.has(id) && (!sentIds.has(id) || editedSince.has(id)),
-  )
+  const unsynced = d.unsynced
+    .filter(
+      (id) => !replaced.has(id) && (!sentIds.has(id) || editedSince.has(id)),
+    )
+    .concat([...joined])
   const deleted = d.deleted.filter(
     (x) => !replaced.has(x.id) && (!sentIds.has(x.id) || editedSince.has(x.id)),
   )
   // Filtering only takes away, so the same length means the same ids.
-  const sameUnsynced = unsynced.length === d.unsynced.length
+  const sameUnsynced =
+    joined.size === 0 && unsynced.length === d.unsynced.length
   const sameDeleted = deleted.length === d.deleted.length
   if (!changed && sameUnsynced && sameDeleted) return d
   return {

@@ -7,6 +7,7 @@ import type {
   DayChecks,
   TimeBlock,
 } from '../calendar/types.ts'
+import { timesAfter } from './mergeChecks.ts'
 
 /** The checklist that is always there, ticked every day. */
 export const EVERY_DAY = 'every-day'
@@ -335,6 +336,7 @@ function update(
   }
   if (!record.rest) delete record.rest
   if (Object.keys(record.amounts ?? {}).length === 0) delete record.amounts
+  record.times = timesAfter(old, record)
   return [...checks.filter((c) => c.id !== id), record]
 }
 

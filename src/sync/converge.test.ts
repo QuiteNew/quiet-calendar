@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { openStore } from '../../server/store.ts'
-import type { CalendarData, Reminder } from '../calendar/types.ts'
-import { setRestDay, toggleCheck } from '../checklists/checklist.ts'
+import type { CalendarData, DayChecks, Reminder } from '../calendar/types.ts'
+import { setAmount, setRestDay, toggleCheck } from '../checklists/checklist.ts'
 import { applyIncoming, outgoingChanges, type Change } from './merge.ts'
 
 /** A small random number generator with a seed, so a failure can be rerun. */
@@ -24,6 +24,8 @@ interface Device {
   waiting?: { sent: Change[]; reply: { seq: number; changes: Change[] } }
   /** How far this device's clock is off, in ms. */
   skew: number
+  /** Runs the app from before ticks were put together. */
+  old: boolean
 }
 
 const empty = (): CalendarData => ({
@@ -38,20 +40,47 @@ const empty = (): CalendarData => ({
 const unsynced = (d: CalendarData, id: string) =>
   d.unsynced.includes(id) ? d.unsynced : [...d.unsynced, id]
 
+/**
+ * An entry as it is shown, in a form to compare. When each item was ticked
+ * is left out: devices may know that of different items.
+ */
+const shown = (entry: object) => {
+  const x = { ...(entry as DayChecks) }
+  delete x.times
+  if (x.done) x.done = [...x.done].sort()
+  const amounts = Object.entries(x.amounts ?? {}).sort()
+  return JSON.stringify([
+    amounts,
+    Object.entries(x)
+      .filter(([key]) => key !== 'amounts')
+      .sort(([a], [b]) => a.localeCompare(b)),
+  ])
+}
+
 /** Everything a device holds, in a form two devices can be compared by. */
 const contents = (d: CalendarData) =>
-  JSON.stringify(
-    [...d.reminders, ...d.checks]
-      .map((x) => JSON.stringify(x, Object.keys(x).sort()))
-      .sort(),
-  )
+  JSON.stringify([...d.reminders, ...d.checks].map(shown).sort())
 
-test('devices that edit, delete and tick at once end up the same', () => {
-  for (let seed = 1; seed <= 200; seed++) {
+/** What the app from before ticks were put together makes of a reply. */
+const applyAsBefore = (d: CalendarData, sent: Change[], all: Change[]) => {
+  const mine = new Map(d.checks.map((x) => [x.id, x.updatedAt ?? 0]))
+  const kept = all.filter(
+    (c) => c.kind !== 'checks' || (mine.get(c.id) ?? 0) <= c.updatedAt,
+  )
+  const ids = new Set(kept.map((c) => c.id))
+  const checks = d.checks.filter((x) => !ids.has(x.id))
+  // What was edited since it was sent stays to be sent, as it did.
+  return applyIncoming({ ...d, checks }, sent, kept)
+}
+
+/** Days three devices change at once, some of them with the older app. */
+function run(seeds: number, oldDevices: number) {
+  for (let seed = 1; seed <= seeds; seed++) {
     const rand = random(seed)
     const pick = <T>(xs: T[]) => xs[Math.floor(rand() * xs.length)]
     const store = openStore(':memory:')
-    const devices: Device[] = [0, 1, 2].map(() => ({
+    const devices: Device[] = [0, 1, 2].map((i) => ({
+      old: i < oldDevices,
       data: empty(),
       seq: 0,
       // Clocks up to a minute apart, as on phones that haven't set the time.
@@ -59,6 +88,33 @@ test('devices that edit, delete and tick at once end up the same', () => {
     }))
     let now = 1_000_000
     let made = 0
+    // The last change to each item on each day, going by its stamp, worked
+    // out apart from the records.
+    const last = new Map<string, { at: number; states: string[] }>()
+    const stateOf = (c: DayChecks | undefined, item: string) =>
+      item === 'rest'
+        ? String(!!c?.rest)
+        : `${!!c?.done.includes(item)} ${c?.amounts?.[item] ?? 0}`
+    const note = (dev: Device, id: string, item: string) => {
+      const record = dev.data.checks.find((x) => x.id === id)!
+      const key = `${id} ${item}`
+      const known = last.get(key)
+      const at = record.updatedAt!
+      const state = stateOf(record, item)
+      if (!known || at > known.at) last.set(key, { at, states: [state] })
+      else if (at === known.at) known.states.push(state)
+    }
+    const edited = (dev: Device, before: CalendarData) => {
+      if (!dev.old) return
+      // The older app keeps the times it was sent as they were.
+      dev.data = {
+        ...dev.data,
+        checks: dev.data.checks.map((x) => {
+          const old = before.checks.find((y) => y.id === x.id)
+          return old === x ? x : { ...x, times: old?.times }
+        }),
+      }
+    }
 
     // Sends what a device has, the server takes it at once, and the reply
     // comes back now or later, while the device keeps changing things.
@@ -75,7 +131,9 @@ test('devices that edit, delete and tick at once end up the same', () => {
     const receive = (dev: Device) => {
       if (!dev.waiting) return
       const { sent, reply } = dev.waiting
-      dev.data = applyIncoming(dev.data, sent, reply.changes)
+      dev.data = dev.old
+        ? applyAsBefore(dev.data, sent, reply.changes)
+        : applyIncoming(dev.data, sent, reply.changes, now + dev.skew)
       dev.seq = reply.seq
       dev.waiting = undefined
     }
@@ -130,6 +188,8 @@ test('devices that edit, delete and tick at once end up the same', () => {
           checks: toggleCheck(d.checks, 'every-day', day, item, at),
           unsynced: unsynced(d, `every-day@${day}`),
         }
+        edited(dev, d)
+        note(dev, `every-day@${day}`, item)
       } else if (r < 0.6) {
         const day = pick(['2026-12-18', '2026-12-19'])
         dev.data = {
@@ -137,7 +197,34 @@ test('devices that edit, delete and tick at once end up the same', () => {
           checks: setRestDay(d.checks, 'every-day', day, rand() < 0.5, at),
           unsynced: unsynced(d, `every-day@${day}`),
         }
-      } else if (r < 0.8) {
+        edited(dev, d)
+        const before = d.checks.find((x) => x.id === `every-day@${day}`)
+        const after = dev.data.checks.find((x) => x.id === `every-day@${day}`)
+        // Set to what it already was, nothing changed.
+        if (!!before?.rest !== !!after?.rest) {
+          note(dev, `every-day@${day}`, 'rest')
+        }
+      } else if (r < 0.7) {
+        // A glass more or less of a counted habit.
+        const id = pick(['water', 'pages'])
+        const habit = {
+          id,
+          title: id,
+          since: '2026-12-01',
+          track: { as: 'glass' as const, goal: 4 },
+        }
+        const record = d.checks.find((x) => x.id === 'habits@2026-12-20')
+        const amount = record?.amounts?.[id] ?? 0
+        const next = amount === 0 || rand() < 0.7 ? amount + 1 : amount - 1
+        if (next > 4) continue
+        dev.data = {
+          ...d,
+          checks: setAmount(d.checks, habit, '2026-12-20', next, at),
+          unsynced: unsynced(d, 'habits@2026-12-20'),
+        }
+        edited(dev, d)
+        note(dev, 'habits@2026-12-20', id)
+      } else if (r < 0.85) {
         receive(dev)
         send(dev, pick([1, 2, 500]))
       } else {
@@ -147,7 +234,7 @@ test('devices that edit, delete and tick at once end up the same', () => {
 
     // Everyone syncs until nothing is left to send, then once more for what
     // the others sent last.
-    for (let round = 0; round < 3; round++) {
+    for (let round = 0; round < 5; round++) {
       for (const dev of devices) {
         receive(dev)
         for (let tries = 0; dev.data.unsynced.length > 0; tries++) {
@@ -167,14 +254,32 @@ test('devices that edit, delete and tick at once end up the same', () => {
       store
         .currentEntries()
         .filter((x) => x.kind === 'reminder' || x.kind === 'checks')
-        .map(({ data }) =>
-          JSON.stringify(data, Object.keys(data as object).sort()),
-        )
+        .map(({ data }) => shown(data as object))
         .sort(),
     )
     for (const [i, dev] of devices.entries()) {
       assert.equal(contents(dev.data), server, `seed ${seed}, device ${i}`)
       assert.deepEqual(dev.data.unsynced, [], `seed ${seed}, device ${i}`)
     }
+    // And no tick is lost: each item is as its last change left it.
+    if (oldDevices > 0) continue
+    for (const [key, { states }] of last) {
+      const [id, item] = key.split(' ')
+      const record = devices[0].data.checks.find((x) => x.id === id)
+      const state = stateOf(record, item)
+      assert.ok(
+        states.includes(state),
+        `seed ${seed}, ${key}: ${state}, not ${states.join(' or ')}`,
+      )
+    }
   }
+}
+
+test('devices that edit, delete and tick at once end up the same', () => {
+  run(200, 0)
+})
+
+test('they do too while some still have the app from before', () => {
+  run(100, 1)
+  run(100, 2)
 })
