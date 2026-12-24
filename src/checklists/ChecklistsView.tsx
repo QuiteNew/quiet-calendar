@@ -437,7 +437,7 @@ export function ChecklistsView({
             checklists={checklists}
             checks={rest.checks}
             day={rest.day}
-            ahead={rest.day > rest.today}
+            today={rest.today}
             onNew={() => onHabit()}
             onEdit={onHabit}
             onEditGroup={rest.onEdit}

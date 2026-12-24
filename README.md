@@ -128,8 +128,9 @@ leaves the days gone by as they were. Each can have a colour of its own, which
 its statistics take too. It can also remind at times of its own, such as water
 at 9:00, 12:00 and 15:00, on its days and until it is done, saying how far it
 has got. The ones for today are on the Today page as well, to track without
-opening the tab. Habits have streaks, missed days, days off and a reminder like
-any checklist.
+opening the tab. Each shows how its last seven days went and how many in a row
+it was done. Habits have streaks, missed days, days off and a reminder like any
+checklist.
 
 New checklist in the header adds more lists: ones kept forever like Every day,
 or ones running between two dates, such as "Exam weeks" from Dec 14 to Dec 31.
@@ -437,6 +438,8 @@ quiet-calendar/
 │   │   ├── mergeChecks.ts      # a day ticked on two devices put together
 │   │   ├── stats.ts            # streaks, the last 30 days, missed days
 │   │   ├── ChecklistStats.tsx  # the Statistics view
+│   │   ├── DaySquare.tsx       # how one day went, as a small square
+│   │   ├── useHabitRuns.ts     # the last days and streak of each habit
 │   │   ├── ChecklistMissed.tsx # what was missed in the last week
 │   │   ├── ChecklistMonth.tsx  # the month, shaded by how much was done
 │   │   ├── export.ts           # checklists as sheets for Excel

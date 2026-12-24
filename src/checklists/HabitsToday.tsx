@@ -1,6 +1,7 @@
 import type { Checklist, ChecklistItem, DayChecks } from '../calendar/types'
 import { HABITS, isDone, itemsOn } from './checklist'
 import { HabitTile } from './HabitTile'
+import { useHabitRuns } from './useHabitRuns'
 
 interface Props {
   checklists: Checklist[]
@@ -14,6 +15,7 @@ interface Props {
 /** The habits for today on the Today view, to track without leaving it. */
 export function HabitsToday({ checklists, checks, day, ...rest }: Props) {
   const list = checklists.find((x) => x.id === HABITS)
+  const runs = useHabitRuns(list, checks, day, day)
   const habits = list ? itemsOn(list, day, checks) : []
   if (!list || habits.length === 0) return null
   const done = habits.filter((x) => isDone(list, checks, x, day)).length
@@ -33,6 +35,7 @@ export function HabitsToday({ checklists, checks, day, ...rest }: Props) {
             checks={checks}
             day={day}
             ahead={false}
+            run={runs.get(habit.id)}
             {...rest}
           />
         ))}

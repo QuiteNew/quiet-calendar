@@ -92,15 +92,19 @@ export function resultOn(
   return resultIn(listDay(list, checks, blocks, day, today), item, today)
 }
 
-/** Statistics for each item a list has had in the last `span` days. */
+/**
+ * Statistics for each item a list has had in the last `span` days, up to
+ * `last` when looking back at an earlier day.
+ */
 export function listStats(
   list: Checklist,
   checks: DayChecks[],
   blocks: TimeBlock[],
   today: string,
   span = 30,
+  last = today,
 ): ItemStats[] {
-  const end = fromDayKey(today)
+  const end = fromDayKey(last)
   const recent = Array.from({ length: span }, (_, i) =>
     dayKey(addDays(end, i - span + 1)),
   )
@@ -113,7 +117,7 @@ export function listStats(
   // Each day is looked up once for all items: once per item, twenty years
   // of a list of six took a tenth of a second.
   const runs = items.map(() => ({ run: 0, best: 0 }))
-  const first = items.reduce((a, x) => (x.since < a ? x.since : a), today)
+  const first = items.reduce((a, x) => (x.since < a ? x.since : a), last)
   for (let d = fromDayKey(first); d <= end; d = addDays(d, 1)) {
     const listOnDay = listDay(list, checks, blocks, dayKey(d), today)
     if (!listOnDay) continue

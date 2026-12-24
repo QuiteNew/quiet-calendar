@@ -10,13 +10,14 @@ import {
   itemsOn,
 } from './checklist'
 import { HabitTile } from './HabitTile'
+import { useHabitRuns } from './useHabitRuns'
 
 interface Props {
   checklists: Checklist[]
   checks: DayChecks[]
-  /** The day shown, and whether it is still to come. */
+  /** The day shown. */
   day: string
-  ahead: boolean
+  today: string
   onNew: () => void
   onEdit: (habit: ChecklistItem) => void
   /** Opens the group's own sheet: its order, name and reminder. */
@@ -31,15 +32,18 @@ export function Habits({
   checklists,
   checks,
   day,
-  ahead,
+  today,
   onNew,
   onEditGroup,
   onRestDay,
   ...rest
 }: Props) {
-  const list = checklists.find((x) => x.id === HABITS) ?? emptyHabits()
+  const ahead = day > today
+  const saved = checklists.find((x) => x.id === HABITS)
+  const list = saved ?? emptyHabits()
   const habits = itemsOn(list, day, checks)
   const resting = habitsResting(list, day, checks)
+  const runs = useHabitRuns(saved, checks, day, today)
   const done = habits.filter((x) => isDone(list, checks, x, day)).length
   const off = isRestDay(checks, HABITS, day)
   return (
@@ -80,6 +84,7 @@ export function Habits({
               checks={checks}
               day={day}
               ahead={ahead}
+              run={runs.get(habit.id)}
               {...rest}
             />
           ))}

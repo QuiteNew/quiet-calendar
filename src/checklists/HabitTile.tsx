@@ -2,8 +2,10 @@ import { Icon } from '../Icon'
 import { MAX_STARS } from '../calendar/shape'
 import type { ChecklistItem, DayChecks } from '../calendar/types'
 import { amountOn, emptyHabits, isDone } from './checklist'
+import { DaySquare } from './DaySquare'
 import { HabitGauge, HabitRing, HabitStars } from './HabitGauge'
 import { hueOf } from './habitColours'
+import type { ItemStats } from './stats'
 
 /** One habit on the day shown, tracked the way it was set up. */
 export function HabitTile({
@@ -11,6 +13,7 @@ export function HabitTile({
   checks,
   day,
   ahead,
+  run,
   onEdit,
   onToggle,
   onAmount,
@@ -20,6 +23,8 @@ export function HabitTile({
   /** The day shown, and whether it is still to come. */
   day: string
   ahead: boolean
+  /** Its last days up to the one shown, and its streak. */
+  run?: ItemStats
   /** Opens its form. Without this the tile has no pencil. */
   onEdit?: (habit: ChecklistItem) => void
   onToggle: (habit: string) => void
@@ -37,6 +42,17 @@ export function HabitTile({
     >
       <Icon name="edit" />
     </button>
+  )
+
+  const days = run && !ahead && (
+    <span className="habit-run">
+      <span className="habit-days" aria-hidden>
+        {run.days.map((x) => (
+          <DaySquare key={x.day} {...x} />
+        ))}
+      </span>
+      {run.streak > 1 && <span>{run.streak} in a row</span>}
+    </span>
   )
 
   if (!track) {
@@ -58,6 +74,7 @@ export function HabitTile({
           </span>
         </label>
         {edit}
+        {days}
       </li>
     )
   }
@@ -114,16 +131,13 @@ export function HabitTile({
         {text}
         {steps}
         {edit}
+        {days}
       </li>
     )
   }
   if (track.as === 'stars' && track.goal <= MAX_STARS) {
     return (
-      <li
-        className="habit habit-wide"
-        data-done={done || undefined}
-        data-hue={hue}
-      >
+      <li className="habit" data-done={done || undefined} data-hue={hue}>
         {text}
         {steps}
         {edit}
@@ -137,16 +151,13 @@ export function HabitTile({
               : (star) => onAmount(habit, star === amount ? star - 1 : star)
           }
         />
+        {days}
       </li>
     )
   }
   // A bar, and also anything a newer version may track with.
   return (
-    <li
-      className="habit habit-wide"
-      data-done={done || undefined}
-      data-hue={hue}
-    >
+    <li className="habit" data-done={done || undefined} data-hue={hue}>
       {text}
       {steps}
       {edit}
@@ -168,6 +179,7 @@ export function HabitTile({
         onPointerDown={(e) => e.stopPropagation()}
         onChange={(e) => onAmount(habit, Number(e.target.value))}
       />
+      {days}
     </li>
   )
 }

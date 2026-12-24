@@ -2,12 +2,13 @@ import { useMemo, useState } from 'react'
 import { weekOrder } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { inOrder } from './checklist'
+import { DaySquare } from './DaySquare'
+import { inUtc, longDate } from './dayNames'
 import { hueOf } from './habitColours'
 import {
   listStats,
   shareBefore,
   weekdayShares,
-  type DayResult,
   type WeekdayShare,
 } from './stats'
 
@@ -22,28 +23,9 @@ interface Props {
 const SPANS = [7, 30, 90] as const
 type Span = (typeof SPANS)[number]
 
-const LABELS: Record<Exclude<DayResult, null>, string> = {
-  done: 'done',
-  missed: 'missed',
-  open: 'not done yet',
-}
-
-/*
- * Formatters made once: one per call, for every day of every item, took a
- * third of a second each time the view was drawn. A day is a date, not a
- * moment, so they write it as a date in UTC, the same in any time zone.
- */
-const inUtc = (options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' })
-const dayFormat = inUtc({ weekday: 'short', day: 'numeric', month: 'short' })
 const weekdayFormats = {
   short: inUtc({ weekday: 'short' }),
   long: inUtc({ weekday: 'long' }),
-}
-
-const longDate = (day: string) => {
-  const [y, m, d] = day.split('-').map(Number)
-  return dayFormat.format(Date.UTC(y, m - 1, d))
 }
 
 // 1 January 2024 was a Monday, so weekday `d` is the (1 + d)th.
@@ -156,24 +138,8 @@ function DailyStats({
                 gridTemplateColumns: `repeat(${Math.min(span, 30)}, minmax(0, 0.75rem))`,
               }}
             >
-              {s.days.map(({ day, result, share }) => (
-                <span
-                  key={day}
-                  className={`stats-day ${result ?? 'off'}`}
-                  // Filled as far as a counted habit got that day.
-                  style={
-                    share
-                      ? {
-                          background: `linear-gradient(to top, color-mix(in srgb, var(--accent) 55%, transparent) ${share * 100}%, transparent 0)`,
-                        }
-                      : undefined
-                  }
-                  title={
-                    result
-                      ? `${longDate(day)}: ${LABELS[result]}`
-                      : `${longDate(day)}: not counted`
-                  }
-                />
+              {s.days.map((x) => (
+                <DaySquare key={x.day} {...x} />
               ))}
             </div>
           </li>

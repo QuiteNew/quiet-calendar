@@ -250,3 +250,26 @@ test('days a habit is not for neither break its streak nor count as missed', () 
   const extra = toggleCheck(checks, 'habits', '2026-12-24', 'gym')
   assert.equal(listStats(habits, extra, [], '2026-12-24', 14)[0].streak, 6)
 })
+
+test('looking back at a day, the streak is the one of that day', () => {
+  // Done 10-12, missed 13, done 14-16. Today is the 18th.
+  const upTo = (last: string) => {
+    const [read] = listStats(
+      list,
+      ticked(10, 11, 12, 14, 15, 16),
+      [],
+      '2026-12-18',
+      3,
+      last,
+    )
+    return [read.streak, ...read.days.map((x) => x.result)]
+  }
+  assert.deepEqual(upTo('2026-12-18'), [0, 'done', 'missed', 'open'])
+  // The day itself was missed: nothing is left open in the past.
+  assert.deepEqual(upTo('2026-12-13'), [0, 'done', 'done', 'missed'])
+  // What was done afterwards doesn't count for it yet.
+  assert.deepEqual(upTo('2026-12-12'), [3, 'done', 'done', 'done'])
+  assert.deepEqual(upTo('2026-12-10'), [1, null, null, 'done'])
+  // Before the item came there is nothing to count.
+  assert.deepEqual(upTo('2026-12-08'), [0, null, null, null])
+})

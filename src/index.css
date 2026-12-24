@@ -2054,8 +2054,9 @@ input::placeholder {
 
 .habit {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem 0.75rem;
   min-width: 0;
   min-height: 4.75rem;
   box-sizing: border-box;
@@ -2070,9 +2071,22 @@ input::placeholder {
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
-.habit-wide {
-  flex-wrap: wrap;
-  row-gap: 0.5rem;
+/* Along the bottom of a tile: its last seven days, and its streak. */
+.habit-run {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.habit-days {
+  display: grid;
+  grid-template-columns: repeat(7, 0.7rem);
+  gap: 3px;
 }
 
 .habit-text {
@@ -2981,6 +2995,10 @@ input::placeholder {
 /* Phones */
 
 @media (max-width: 640px) {
+  .habit {
+    column-gap: 0.5rem;
+  }
+
   /* Delete and Duplicate shrink to their icons, still named for readers. */
   .form-actions button:has(.button-label) {
     display: inline-grid;
