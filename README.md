@@ -129,9 +129,11 @@ its statistics take too. It can also remind at times of its own, such as water
 at 9:00, 12:00 and 15:00, on its days and until it is done, saying how far it
 has got. In the app the reminder has a button to note it right there: one more
 glass, or done. The ones for today are on the Today page as well, to track
-without opening the tab. Each shows how its last seven days went and how many in
-a row it was done. Habits have streaks, missed days, days off and a reminder
-like any checklist.
+without opening the tab. One can be put on hold, say the gym while ill, until a
+set day or until it is switched back; those days don't count as missed and keep
+the streak. Each shows how its last seven days went and how many in a row it was
+done. Habits have streaks, missed days, days off and a reminder like any
+checklist.
 
 New checklist in the header adds more lists: ones kept forever like Every day,
 or ones running between two dates, such as "Exam weeks" from Dec 14 to Dec 31.

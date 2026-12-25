@@ -124,6 +124,10 @@ const isEarlier = (v: unknown) =>
     (x) => isObject(x) && optional(x.days, isWeekdays) && isDayKey(x.until),
   )
 
+const isPauses = (v: unknown) =>
+  Array.isArray(v) &&
+  v.every((x) => isObject(x) && isDayKey(x.from) && optional(x.until, isDayKey))
+
 function isItem(v: unknown): v is ChecklistItem {
   return (
     isObject(v) &&
@@ -142,7 +146,8 @@ function isItem(v: unknown): v is ChecklistItem {
     ) &&
     optional(v.colour, isText) &&
     optional(v.days, isWeekdays) &&
-    optional(v.earlier, isEarlier)
+    optional(v.earlier, isEarlier) &&
+    optional(v.pauses, isPauses)
   )
 }
 

@@ -5,6 +5,7 @@ import type {
   Checklist,
   ChecklistItem,
   DayChecks,
+  Pause,
   TimeBlock,
 } from '../calendar/types.ts'
 import { timesAfter } from './mergeChecks.ts'
@@ -128,8 +129,40 @@ export function toggleGoalItem(
 const isListed = (item: ChecklistItem, day: string) =>
   item.since <= day && (!item.until || day < item.until)
 
-/** Whether `day` is one of the weekdays `item` is for, as they were then. */
+/** The pause `item` is on hold for on `day`, if it is. */
+export const pauseOn = (item: ChecklistItem, day: string): Pause | undefined =>
+  item.pauses?.find((x) => x.from <= day && (!x.until || day < x.until))
+
+/** The pause of `item` that isn't over yet on `today`, begun or to come. */
+export const pauseAhead = (
+  item: ChecklistItem,
+  today: string,
+): Pause | undefined => item.pauses?.find((x) => !x.until || today < x.until)
+
+/**
+ * The habit with `pause` in place of the one it is on, or none from `today`
+ * on. The days it was on hold before stay that way.
+ */
+export function withPause(
+  habit: ChecklistItem,
+  pause: Pause | undefined,
+  today: string,
+): ChecklistItem {
+  const now = pauseAhead(habit, today)
+  const pauses = (habit.pauses ?? []).filter((x) => x !== now)
+  if (pause) pauses.push(pause)
+  else if (now && now.from < today) pauses.push({ ...now, until: today })
+  const changed: ChecklistItem = { ...habit, pauses }
+  if (pauses.length === 0) delete changed.pauses
+  return changed
+}
+
+/**
+ * Whether `item` is for `day`: one of its weekdays, as they were then, and
+ * not while it is on hold.
+ */
 export function isDue(item: ChecklistItem, day: string): boolean {
+  if (pauseOn(item, day)) return false
   const before = item.earlier?.find((x) => day < x.until)
   const days = before ? before.days : item.days
   return !days?.length || days.includes(weekdayOf(fromDayKey(day)))
@@ -137,7 +170,7 @@ export function isDue(item: ChecklistItem, day: string): boolean {
 
 /**
  * The items on `list` that count on `day`. A habit that isn't for that
- * weekday only does if it was done all the same.
+ * weekday, or is on hold, only does if it was done all the same.
  */
 export function itemsOn(
   list: Checklist,
@@ -151,7 +184,7 @@ export function itemsOn(
   )
 }
 
-/** The habits kept up on `day` that are for other weekdays. */
+/** The habits on the list that are for other weekdays than `day`, or on hold. */
 export function habitsResting(
   list: Checklist,
   day: string,

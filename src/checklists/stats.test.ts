@@ -273,3 +273,25 @@ test('looking back at a day, the streak is the one of that day', () => {
   // Before the item came there is nothing to count.
   assert.deepEqual(upTo('2026-12-08'), [0, null, null, null])
 })
+
+test('days on hold keep the streak and are not missed', () => {
+  // Done 10-12 and 16-17, on hold from the 13th to the 15th.
+  const held = {
+    ...list,
+    items: [
+      {
+        ...list.items[0],
+        pauses: [{ from: '2026-12-13', until: '2026-12-16' }],
+      },
+    ],
+  }
+  const [read] = listStats(
+    held,
+    ticked(10, 11, 12, 16, 17),
+    [],
+    '2026-12-17',
+    8,
+  )
+  assert.deepEqual([read.streak, read.done, read.counted], [5, 5, 5])
+  assert.equal(missedCount([held], ticked(10, 11, 12, 16), [], '2026-12-17'), 0)
+})

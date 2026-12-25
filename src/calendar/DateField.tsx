@@ -193,11 +193,14 @@ export function DateField({
   value,
   onChange,
   label,
+  optional = false,
 }: {
   value: string
   onChange: (day: string) => void
   /** What it is the date of, for screen readers. */
   label: string
+  /** Whether it can be left empty, or cleared again. */
+  optional?: boolean
 }) {
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
@@ -211,7 +214,9 @@ export function DateField({
         month: 'short',
         year: 'numeric',
       })
-    : 'Pick a day'
+    : optional
+      ? 'No date'
+      : 'Pick a day'
   return (
     <div className="picker-field date-field">
       <button
@@ -223,8 +228,21 @@ export function DateField({
         aria-label={`${label}: ${text}`}
       >
         {text}
-        <Icon name="week" />
+        {!(optional && value) && <Icon name="week" />}
       </button>
+      {optional && value && (
+        <button
+          type="button"
+          className="picker-clear"
+          aria-label={`Clear ${label.toLowerCase()}`}
+          onClick={() => {
+            onChange('')
+            button.current?.focus()
+          }}
+        >
+          <Icon name="close" />
+        </button>
+      )}
       <div
         ref={panel}
         id={id}

@@ -89,6 +89,14 @@ export interface ChecklistItem {
    * the day before `until`. Days gone by keep counting the way they did.
    */
   earlier?: { days?: number[]; until: string }[]
+  /** For a habit, the times it was put on hold, oldest first. */
+  pauses?: Pause[]
+}
+
+/** From one day up to the day before another, or until further notice. */
+export interface Pause {
+  from: string
+  until?: string
 }
 
 /**

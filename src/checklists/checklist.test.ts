@@ -18,6 +18,7 @@ import {
   isRestDay,
   itemsOn,
   listsOn,
+  pauseAhead,
   removeItem,
   setAmount,
   setDone,
@@ -25,6 +26,7 @@ import {
   toggleCheck,
   toggleGoalItem,
   withDays,
+  withPause,
 } from './checklist.ts'
 
 const list = {
@@ -349,4 +351,46 @@ test('changing weekdays at random always keeps the days before', () => {
       )
     }
   }
+})
+
+test('a habit on hold is not due, and other days stay as they were', () => {
+  const daily = { ...gym, days: undefined, since: '2026-12-01' }
+  const held = (item: Parameters<typeof isDue>[0]) =>
+    Array.from({ length: 31 }, (_, i) => i + 1).filter(
+      (d) => !isDue(item, `2026-12-${String(d).padStart(2, '0')}`),
+    )
+  const days = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => from + i)
+  const ill = withPause(
+    daily,
+    { from: '2026-12-10', until: '2026-12-13' },
+    '2026-12-11',
+  )
+  assert.deepEqual(held(ill), [10, 11, 12])
+  // Until further notice, on top of the pause already over.
+  const away = withPause(ill, { from: '2026-12-20' }, '2026-12-20')
+  assert.deepEqual(held(away), [10, 11, 12, ...days(20, 31)])
+  assert.equal(pauseAhead(away, '2026-12-25')?.from, '2026-12-20')
+  // Switched back on the 25th: that day counts again, those before don't.
+  const back = withPause(away, undefined, '2026-12-25')
+  assert.deepEqual(held(back), [10, 11, 12, ...days(20, 24)])
+  assert.equal(pauseAhead(back, '2026-12-25'), undefined)
+  // Set for later or begun today and thought better of, nothing is left.
+  for (const from of ['2026-12-20', '2026-12-28']) {
+    const planned = withPause(daily, { from }, '2026-12-20')
+    assert.equal(withPause(planned, undefined, '2026-12-20').pauses, undefined)
+  }
+  // Another date replaces the pause it is on.
+  const longer = withPause(
+    away,
+    { from: '2026-12-18', until: '2026-12-30' },
+    '2026-12-25',
+  )
+  assert.deepEqual(held(longer), [10, 11, 12, ...days(18, 29)])
+  const list = { ...emptyList(HABITS)!, items: [ill] }
+  assert.deepEqual(itemsOn(list, '2026-12-11', []), [])
+  assert.deepEqual(habitsResting(list, '2026-12-11', []), [ill])
+  // Done all the same, it counts.
+  const checks = toggleCheck([], HABITS, '2026-12-11', ill.id)
+  assert.deepEqual(itemsOn(list, '2026-12-11', checks), [ill])
 })

@@ -990,6 +990,10 @@ input::placeholder {
   gap: 0.75rem;
 }
 
+.habit-pause {
+  margin-top: 0.75rem;
+}
+
 /* A day and a time, each with a panel of its own to pick from. */
 .day-and-time {
   display: grid;

@@ -8,7 +8,9 @@ import {
   isDone,
   isRestDay,
   itemsOn,
+  pauseOn,
 } from './checklist'
+import { longDate } from './dayNames'
 import { HabitTile } from './HabitTile'
 import { useHabitRuns } from './useHabitRuns'
 
@@ -43,6 +45,13 @@ export function Habits({
   const list = saved ?? emptyHabits()
   const habits = itemsOn(list, day, checks)
   const resting = habitsResting(list, day, checks)
+  const isPaused = (habit: ChecklistItem) => !!pauseOn(habit, day)
+  /** The days a habit not on today is for, or when it is back on. */
+  const whenOn = (habit: ChecklistItem) => {
+    const pause = pauseOn(habit, day)
+    if (!pause) return daysLabel(habit.days ?? [])
+    return pause.until && `until ${longDate(pause.until)}`
+  }
   const runs = useHabitRuns(saved, checks, day, today)
   const done = habits.filter((x) => isDone(list, checks, x, day)).length
   const off = isRestDay(checks, HABITS, day)
@@ -90,22 +99,27 @@ export function Habits({
           ))}
         </ul>
       )}
-      {resting.length > 0 && (
-        <div className="habits-resting">
-          <span>On other days</span>
-          {resting.map((habit) => (
-            <button
-              key={habit.id}
-              title="Edit"
-              onClick={() => rest.onEdit(habit)}
-            >
-              <span className="visually-hidden">Edit </span>
-              {habit.title}
-              <small>{daysLabel(habit.days ?? [])}</small>
-            </button>
-          ))}
-        </div>
-      )}
+      {[
+        { title: 'On other days', all: resting.filter((x) => !isPaused(x)) },
+        { title: 'On hold', all: resting.filter(isPaused) },
+      ]
+        .filter(({ all }) => all.length > 0)
+        .map(({ title, all }) => (
+          <div className="habits-resting" key={title}>
+            <span>{title}</span>
+            {all.map((habit) => (
+              <button
+                key={habit.id}
+                title="Edit"
+                onClick={() => rest.onEdit(habit)}
+              >
+                <span className="visually-hidden">Edit </span>
+                {habit.title}
+                {whenOn(habit) && <small>{whenOn(habit)}</small>}
+              </button>
+            ))}
+          </div>
+        ))}
       <div className="checklist-all">
         <button onClick={onNew}>New habit</button>
         {habits.length > done && (

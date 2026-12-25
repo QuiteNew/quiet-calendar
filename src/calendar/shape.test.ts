@@ -232,6 +232,7 @@ test('the colour, weekdays and reminders of a habit are checked too', () => {
   assert.ok(item({ colour: 'teal' }) && item({ colour: 'silver' }))
   assert.ok(item({ days: [], earlier: [], reminders: [] }))
   assert.ok(item({ reminders: ['09:00', '23:59'] }))
+  assert.ok(item({ pauses: [{ from: '2026-12-25' }] }))
   assert.ok(item({ earlier: [{ until: '2026-12-24' }] }))
   assert.ok(item({ earlier: [{ days: [1], until: '2026-12-24' }] }))
   for (const wrong of [
@@ -240,6 +241,9 @@ test('the colour, weekdays and reminders of a habit are checked too', () => {
     { reminders: ['24:00'] },
     { reminders: Array(9).fill('09:00') },
     { colour: 5 },
+    { pauses: { from: '2026-12-25' } },
+    { pauses: [{ until: '2026-12-25' }] },
+    { pauses: [{ from: '2026-12-25', until: 'soon' }] },
     { colour: '' },
     { days: null },
     { days: [7] },

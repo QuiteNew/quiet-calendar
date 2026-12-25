@@ -5,12 +5,14 @@ import {
   MAX_HABIT_REMINDERS,
   MAX_STARS,
 } from '../calendar/shape'
+import { DateField } from '../calendar/DateField'
 import { TimeField } from '../calendar/TimeField'
 import { showTime } from '../calendar/timeText'
 import { WeekdayPicker } from '../calendar/WeekdayPicker'
 import { dayKey, daysLabel, fromDayKey } from '../calendar/dates'
 import type { ChecklistItem, HabitTrack } from '../calendar/types'
 import { HabitGauge, HabitRing, HabitStars } from './HabitGauge'
+import { pauseAhead, withPause } from './checklist'
 import { HABIT_COLOURS, hueOf, type HabitFields } from './habitColours'
 
 type Way = 'check' | HabitTrack['as']
@@ -88,6 +90,11 @@ export function HabitForm({
     editing && ALL_DAYS.some((d) => days.includes(d) !== before.includes(d))
   const [times, setTimes] = useState(editing?.reminders ?? [])
   const [colour, setColour] = useState(editing?.colour)
+  const today = dayKey(new Date())
+  const pause = editing && pauseAhead(editing, today)
+  const [paused, setPaused] = useState(!!pause)
+  const [pausedFrom, setPausedFrom] = useState(pause?.from ?? today)
+  const [backOn, setBackOn] = useState(pause?.until ?? '')
   const hue = hueOf({ colour })
   const [error, setError] = useState('')
 
@@ -99,7 +106,20 @@ export function HabitForm({
     const on =
       days.length === 7 ? undefined : ALL_DAYS.filter((d) => days.includes(d))
     const reminders = times.length > 0 ? [...new Set(times)].sort() : undefined
-    const rest = { days: on, reminders, colour }
+    if (paused && backOn && backOn <= pausedFrom) {
+      return setError('It has to be back on after the pause starts.')
+    }
+    const { pauses } =
+      editing && (paused || pause)
+        ? withPause(
+            editing,
+            paused
+              ? { from: pausedFrom, until: backOn || undefined }
+              : undefined,
+            today,
+          )
+        : { pauses: editing?.pauses }
+    const rest = { days: on, reminders, colour, pauses }
     if (way === 'check') {
       onSave({ title: name, track: undefined, ...rest })
       return onClose()
@@ -270,6 +290,62 @@ export function HabitForm({
           Optional. Only on its days, and only until it is done.
         </small>
       </fieldset>
+
+      {editing && (
+        <fieldset className="field">
+          <legend>Pause</legend>
+          <div className="segmented">
+            {[false, true].map((x) => (
+              <label key={String(x)}>
+                <input
+                  type="radio"
+                  name="habit-paused"
+                  checked={paused === x}
+                  onChange={() => {
+                    setError('')
+                    setPaused(x)
+                  }}
+                />
+                {x ? 'On hold' : 'Keep it up'}
+              </label>
+            ))}
+          </div>
+          {paused && (
+            <>
+              <div className="field-pair habit-pause">
+                <div className="field">
+                  <span>On hold from</span>
+                  <DateField
+                    label="On hold from"
+                    value={pausedFrom}
+                    onChange={(x) => {
+                      setError('')
+                      setPausedFrom(x)
+                    }}
+                  />
+                </div>
+                <div className="field">
+                  <span>Back on</span>
+                  <DateField
+                    label="Back on"
+                    value={backOn}
+                    onChange={(x) => {
+                      setError('')
+                      setBackOn(x)
+                    }}
+                    optional
+                  />
+                </div>
+              </div>
+              <small className="field-hint">
+                {backOn ? '' : 'Without a date, until you switch it back. '}
+                These days don’t count as missed, and the streak goes on
+                afterwards.
+              </small>
+            </>
+          )}
+        </fieldset>
+      )}
 
       {error && (
         <p className="form-error" role="alert">
