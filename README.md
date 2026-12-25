@@ -133,7 +133,8 @@ without opening the tab. One can be put on hold, say the gym while ill, until a
 set day or until it is switched back; those days don't count as missed and keep
 the streak. Each shows how its last seven days went and how many in a row it was
 done. Habits have streaks, missed days, days off and a reminder like any
-checklist.
+checklist. In the statistics, a counted one has a chart of how much was done
+each day.
 
 New checklist in the header adds more lists: ones kept forever like Every day,
 or ones running between two dates, such as "Exam weeks" from Dec 14 to Dec 31.
@@ -438,6 +439,7 @@ quiet-calendar/
 │   │   ├── HabitTile.tsx       # one habit, tracked its own way
 │   │   ├── HabitGauge.tsx      # the ring, ball, glass and stars that fill up
 │   │   ├── HabitForm.tsx       # the sheet to make or change a habit
+│   │   ├── HabitChart.tsx      # how much of a habit was done each day
 │   │   ├── habitColours.ts     # the colours a habit can have
 │   │   ├── mergeChecks.ts      # a day ticked on two devices put together
 │   │   ├── mergeLists.ts       # a list changed on two devices put together

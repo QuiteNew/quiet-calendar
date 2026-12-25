@@ -4,6 +4,7 @@ import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { inOrder } from './checklist'
 import { DaySquare } from './DaySquare'
 import { inUtc, longDate } from './dayNames'
+import { HabitChart } from './HabitChart'
 import { hueOf } from './habitColours'
 import {
   listStats,
@@ -129,19 +130,23 @@ function DailyStats({
                   `, average ${average(s.average)} of ${s.item.track!.goal} ${s.item.track!.unit ?? ''}`}
               </span>
             </div>
-            {/* The days of the period, oldest first, at most 30 to a row.
-                The numbers beside it say the same for screen readers. */}
-            <div
-              className="stats-strip"
-              aria-hidden
-              style={{
-                gridTemplateColumns: `repeat(${Math.min(span, 30)}, minmax(0, 0.75rem))`,
-              }}
-            >
-              {s.days.map((x) => (
-                <DaySquare key={x.day} {...x} />
-              ))}
-            </div>
+            {s.item.track ? (
+              <HabitChart stats={s} checks={checks} />
+            ) : (
+              // The days of the period, oldest first, at most 30 to a row.
+              // The numbers beside it say the same for screen readers.
+              <div
+                className="stats-strip"
+                aria-hidden
+                style={{
+                  gridTemplateColumns: `repeat(${Math.min(span, 30)}, minmax(0, 0.75rem))`,
+                }}
+              >
+                {s.days.map((x) => (
+                  <DaySquare key={x.day} {...x} />
+                ))}
+              </div>
+            )}
           </li>
         ))}
       </ul>
