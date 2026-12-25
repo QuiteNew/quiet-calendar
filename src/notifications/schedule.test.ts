@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { DayChecks } from '../calendar/types.ts'
 import { withoutRepeats } from './missed.ts'
-import { alertsBetween } from './schedule.ts'
+import { alertsBetween, stillDue } from './schedule.ts'
 
 test('a repeating block alerts before each of its days', () => {
   // Mondays and Wednesdays 7:00 to 8:00 local time, from Monday 14 December.
@@ -272,4 +272,50 @@ test('a habit reminds at its own times until it is done', () => {
   )
   assert.equal(new Set(late.map((a) => a.key)).size, 3)
   assert.equal(withoutRepeats(late).length, 2)
+})
+
+test("a habit's reminder keeps up with the habit and goes once it is done", () => {
+  const item = {
+    id: 'water',
+    title: 'Water',
+    since: '2026-12-01',
+    track: { as: 'glass' as const, goal: 8 },
+    reminders: ['10:00'],
+  }
+  const habits = (title: string) => ({
+    id: 'habits',
+    title: 'Habits',
+    kind: 'forever' as const,
+    items: [{ ...item, title }],
+  })
+  const day = (change: Partial<DayChecks>, on = '2026-12-22') => ({
+    id: `habits@${on}`,
+    checklist: 'habits',
+    day: on,
+    done: [],
+    ...change,
+  })
+  const [alert] = alertsBetween(
+    [],
+    [],
+    new Date(2026, 11, 22, 9).getTime(),
+    new Date(2026, 11, 22, 11).getTime(),
+    { checklists: [habits('Water')], checks: [] },
+  )
+  const said = (checks: DayChecks[], title = 'Water') =>
+    stillDue([alert], { checklists: [habits(title)], checks }).map(
+      (a) => `${a.title}: ${a.body}`,
+    )
+  assert.deepEqual(said([]), ['Water: 0 of 8 so far'])
+  assert.deepEqual(said([day({ amounts: { water: 3 } })], 'Tea'), [
+    'Tea: 3 of 8 so far',
+  ])
+  assert.deepEqual(said([day({ done: ['water'] })]), [])
+  // The day after doesn't answer for the day it was for.
+  assert.equal(said([day({ done: ['water'] }, '2026-12-23')]).length, 1)
+  // The habit was deleted meanwhile, and other alerts are left alone.
+  const other = { ...alert, habit: undefined }
+  assert.deepEqual(stillDue([alert, other], { checklists: [], checks: [] }), [
+    other,
+  ])
 })

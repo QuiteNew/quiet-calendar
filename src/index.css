@@ -3149,6 +3149,10 @@ input::placeholder {
     justify-content: flex-start;
   }
 
+  .due-actions .primary ~ button .snooze-time {
+    display: none;
+  }
+
   /* Above the tab bar. */
   .undo-bar {
     bottom: calc(5.25rem + env(safe-area-inset-bottom));

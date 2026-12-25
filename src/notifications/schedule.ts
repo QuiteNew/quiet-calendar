@@ -33,6 +33,8 @@ export interface Alert {
   at: number
   /** The entry's own title and description, for a snoozed copy. */
   entry: { title: string; description?: string }
+  /** For a habit's own reminder, which habit it is and the day it is for. */
+  habit?: { id: string; day: string }
 }
 
 /** A goal's reminder on `day`, if it is the deadline or the day before. */
@@ -123,12 +125,30 @@ function checklistAlerts(
             body: habitProgress(habit, checks, key),
             at,
             entry: { title: habit.title },
+            habit: { id: habit.id, day: key },
           })
         }
       }
     }
   }
   return alerts
+}
+
+/**
+ * The alerts still worth showing among those that went off: a habit's
+ * reminder says how far the habit is by now, and is gone once it is done.
+ */
+export function stillDue(alerts: Alert[], { checklists, checks }: Lists) {
+  return alerts.flatMap((alert): Alert[] => {
+    if (!alert.habit) return [alert]
+    const { id, day } = alert.habit
+    const list = checklists.find((x) => x.items.some((y) => y.id === id))
+    const habit = list?.items.find((x) => x.id === id)
+    if (!list || !habit || isDone(list, checks, habit, day)) return []
+    return [
+      { ...alert, title: habit.title, body: habitProgress(habit, checks, day) },
+    ]
+  })
 }
 
 /** All alerts due in (from, to], oldest first. */
