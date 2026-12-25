@@ -113,8 +113,19 @@ export interface Checklist {
    */
   remindAt?: string
   items: ChecklistItem[]
+  times?: ListTimes
   /** When this was last changed, in ms. The newer change wins when syncing. */
   updatedAt?: number
+}
+
+/** When each part of a checklist was changed, to put two devices' together. */
+export interface ListTimes {
+  /** The `updatedAt` these times are for, as in TickTimes. */
+  of: number
+  /** For every part not named here. */
+  base: number
+  /** By part, also for items no longer there. */
+  parts: Record<string, number>
 }
 
 /** When each item on a day was changed, to put two devices' ticks together. */

@@ -13,6 +13,7 @@ import {
   toggleGoalItem,
   withDays,
 } from '../checklists/checklist'
+import { changedList, stampedList } from '../checklists/mergeLists'
 import type { HabitFields } from '../checklists/habitColours'
 import {
   isSaved,
@@ -71,6 +72,14 @@ const stampFor = (d: CalendarData, id: string) =>
     d.checklists.find((x) => x.id === id)?.updatedAt,
     d.deleted.find((x) => x.id === id)?.updatedAt,
   ])
+
+/** `next` as a change made here just now to the checklist with its id. */
+const listChanged = (d: CalendarData, next: Checklist) =>
+  changedList(
+    d.checklists.find((x) => x.id === next.id),
+    next,
+    stampFor(d, next.id),
+  )
 
 /** Notes that `id` changed here, so the next sync sends it. */
 const markUnsynced = (d: CalendarData, id: string) =>
@@ -217,14 +226,13 @@ export function useCalendarData() {
       setData((d) => {
         const found = d.checklists.find((x) => x.id === list) ?? emptyList(list)
         if (!found) return d
-        const changed = {
+        const changed = listChanged(d, {
           ...found,
           items: [
             ...found.items,
             { id: newId(), title, since: firstDayFor(found, day), ...habit },
           ],
-          updatedAt: stampFor(d, list),
-        }
+        })
         return {
           ...d,
           checklists: [...d.checklists.filter((x) => x.id !== list), changed],
@@ -248,10 +256,7 @@ export function useCalendarData() {
         .map((title) => ({ id: newId(), title, since }))
       setData((d) => ({
         ...d,
-        checklists: [
-          ...d.checklists,
-          { ...rest, id, items, updatedAt: stampFor(d, id) },
-        ],
+        checklists: [...d.checklists, listChanged(d, { ...rest, id, items })],
         unsynced: markUnsynced(d, id),
       }))
     },
@@ -277,7 +282,7 @@ export function useCalendarData() {
               ? { ...x, since: rest.from }
               : x,
           )
-        const changed = { ...list, ...rest, items, updatedAt: stampFor(d, id) }
+        const changed = listChanged(d, { ...list, ...rest, items })
         return {
           ...d,
           checklists: [...d.checklists.filter((x) => x.id !== id), changed],
@@ -301,7 +306,11 @@ export function useCalendarData() {
         ...d,
         checklists: [
           ...d.checklists.filter((x) => x.id !== list.id),
-          { ...list, updatedAt: stampFor(d, list.id) },
+          // Deleted, it comes back with its items as old as they were, so
+          // that changes to them on another device still count.
+          d.checklists.some((x) => x.id === list.id)
+            ? listChanged(d, list)
+            : stampedList(list, stampFor(d, list.id)),
         ],
         unsynced: markUnsynced(d, list.id),
         deleted: d.deleted.filter((x) => x.id !== list.id),
@@ -311,9 +320,7 @@ export function useCalendarData() {
       setData((d) => ({
         ...d,
         checklists: d.checklists.map((x) =>
-          x.id === list
-            ? { ...removeItem(x, item, day), updatedAt: stampFor(d, list) }
-            : x,
+          x.id === list ? listChanged(d, removeItem(x, item, day)) : x,
         ),
         unsynced: markUnsynced(d, list),
       })),
@@ -326,7 +333,7 @@ export function useCalendarData() {
         ...d,
         checklists: d.checklists.map((x) =>
           x.id === list
-            ? {
+            ? listChanged(d, {
                 ...x,
                 items: [
                   ...x.items.slice(0, at),
@@ -335,8 +342,7 @@ export function useCalendarData() {
                 ].filter(
                   (y, i, all) => all.findIndex((z) => z.id === y.id) === i,
                 ),
-                updatedAt: stampFor(d, list),
-              }
+              })
             : x,
         ),
         unsynced: markUnsynced(d, list),
@@ -355,11 +361,10 @@ export function useCalendarData() {
         const old = list?.items.find((x) => x.id === id)
         if (!list || !old) return d
         const habit = withDays({ ...old, ...fields }, days, day)
-        const changed = {
+        const changed = listChanged(d, {
           ...list,
           items: list.items.map((x) => (x === old ? habit : x)),
-          updatedAt: stampFor(d, HABITS),
-        }
+        })
         const next = {
           ...d,
           checklists: d.checklists.map((x) => (x === list ? changed : x)),
@@ -402,10 +407,7 @@ export function useCalendarData() {
           (x) => x.id === list && x.kind === 'goal',
         )
         if (goal) {
-          const changed = {
-            ...toggleGoalItem(goal, item, day),
-            updatedAt: stampFor(d, list),
-          }
+          const changed = listChanged(d, toggleGoalItem(goal, item, day))
           return {
             ...d,
             checklists: d.checklists.map((x) => (x.id === list ? changed : x)),

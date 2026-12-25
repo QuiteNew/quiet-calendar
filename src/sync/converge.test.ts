@@ -1,8 +1,21 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { openStore } from '../../server/store.ts'
-import type { CalendarData, DayChecks, Reminder } from '../calendar/types.ts'
-import { setAmount, setRestDay, toggleCheck } from '../checklists/checklist.ts'
+import type {
+  CalendarData,
+  Checklist,
+  DayChecks,
+  Reminder,
+} from '../calendar/types.ts'
+import {
+  emptyHabits,
+  setAmount,
+  setRestDay,
+  toggleCheck,
+  toggleGoalItem,
+} from '../checklists/checklist.ts'
+import { changedList } from '../checklists/mergeLists.ts'
+import { stampAfter } from '../calendar/stamp.ts'
 import { applyIncoming, outgoingChanges, type Change } from './merge.ts'
 
 /** A small random number generator with a seed, so a failure can be rerun. */
@@ -57,20 +70,44 @@ const shown = (entry: object) => {
   ])
 }
 
+/** A checklist in a form to compare, its items in their order. */
+const shownList = (list: Checklist) =>
+  JSON.stringify([
+    list.id,
+    list.title,
+    list.updatedAt,
+    list.items.map((x) => [x.id, x.title, x.since, x.doneOn ?? '']),
+  ])
+
 /** Everything a device holds, in a form two devices can be compared by. */
 const contents = (d: CalendarData) =>
-  JSON.stringify([...d.reminders, ...d.checks].map(shown).sort())
+  JSON.stringify(
+    [
+      ...[...d.reminders, ...d.checks].map(shown),
+      ...d.checklists.map(shownList),
+    ].sort(),
+  )
+
+/** What a `habit`'s name or a `step`'s tick is, empty when it isn't there. */
+const habitState = (d: CalendarData, key: string) => {
+  const [what, id] = key.split(' ')
+  const item = d.checklists[0]?.items.find((x) => x.id === id)
+  return (what === 'step' ? item?.doneOn : item?.title) ?? ''
+}
 
 /** What the app from before ticks were put together makes of a reply. */
 const applyAsBefore = (d: CalendarData, sent: Change[], all: Change[]) => {
-  const mine = new Map(d.checks.map((x) => [x.id, x.updatedAt ?? 0]))
+  const mine = new Map(
+    [...d.checks, ...d.checklists].map((x) => [x.id, x.updatedAt ?? 0]),
+  )
   const kept = all.filter(
-    (c) => c.kind !== 'checks' || (mine.get(c.id) ?? 0) <= c.updatedAt,
+    (c) => c.kind === 'reminder' || (mine.get(c.id) ?? 0) <= c.updatedAt,
   )
   const ids = new Set(kept.map((c) => c.id))
   const checks = d.checks.filter((x) => !ids.has(x.id))
+  const checklists = d.checklists.filter((x) => !ids.has(x.id))
   // What was edited since it was sent stays to be sent, as it did.
-  return applyIncoming({ ...d, checks }, sent, kept)
+  return applyIncoming({ ...d, checks, checklists }, sent, kept)
 }
 
 /** Days three devices change at once, some of them with the older app. */
@@ -91,6 +128,7 @@ function run(seeds: number, oldDevices: number) {
     // The last change to each item on each day, going by its stamp, worked
     // out apart from the records.
     const last = new Map<string, { at: number; states: string[] }>()
+    const takenOff = new Set<string>()
     const stateOf = (c: DayChecks | undefined, item: string) =>
       item === 'rest'
         ? String(!!c?.rest)
@@ -204,7 +242,54 @@ function run(seeds: number, oldDevices: number) {
         if (!!before?.rest !== !!after?.rest) {
           note(dev, `every-day@${day}`, 'rest')
         }
-      } else if (r < 0.7) {
+      } else if (r < 0.65) {
+        // Something about the habits: one added, renamed, ticked as a step
+        // of a goal is, taken off, or all of them turned round.
+        const old = d.checklists[0]
+        const list = old ?? emptyHabits()
+        const what = pick(['add', 'add', 'name', 'done', 'off', 'turn'])
+        const item = list.items.length > 0 ? pick(list.items) : undefined
+        if (what !== 'add' && !item) continue
+        const id = what === 'add' ? `h${seed}-${made++}` : item!.id
+        const next: Checklist =
+          what === 'add'
+            ? {
+                ...list,
+                items: [...list.items, { id, title: id, since: '2026-12-01' }],
+              }
+            : what === 'name'
+              ? {
+                  ...list,
+                  items: list.items.map((x) =>
+                    x.id === id ? { ...x, title: `Edit ${step}` } : x,
+                  ),
+                }
+              : what === 'done'
+                ? toggleGoalItem(list, id, '2026-12-20')
+                : what === 'off'
+                  ? { ...list, items: list.items.filter((x) => x.id !== id) }
+                  : { ...list, items: [...list.items].reverse() }
+        const stamp = stampAfter([old?.updatedAt], at)
+        dev.data = {
+          ...d,
+          checklists: [
+            dev.old
+              ? { ...next, updatedAt: stamp }
+              : changedList(old, next, stamp),
+          ],
+          unsynced: unsynced(d, 'habits'),
+        }
+        if (what === 'turn') continue
+        // Changed elsewhere it can come back, on a device that never heard
+        // of the tick it had.
+        if (what === 'off') takenOff.add(id)
+        const key = `${what === 'done' ? 'step' : 'habit'} ${id}`
+        const state = habitState(dev.data, key)
+        const known = last.get(key)
+        if (!known || stamp > known.at) {
+          last.set(key, { at: stamp, states: [state] })
+        } else if (stamp === known.at) known.states.push(state)
+      } else if (r < 0.72) {
         // A glass more or less of a counted habit.
         const id = pick(['water', 'pages'])
         const habit = {
@@ -253,8 +338,11 @@ function run(seeds: number, oldDevices: number) {
     const server = JSON.stringify(
       store
         .currentEntries()
-        .filter((x) => x.kind === 'reminder' || x.kind === 'checks')
-        .map(({ data }) => shown(data as object))
+        .map(({ kind, data }) =>
+          kind === 'checklist'
+            ? shownList(data as Checklist)
+            : shown(data as object),
+        )
         .sort(),
     )
     for (const [i, dev] of devices.entries()) {
@@ -265,6 +353,15 @@ function run(seeds: number, oldDevices: number) {
     if (oldDevices > 0) continue
     for (const [key, { states }] of last) {
       const [id, item] = key.split(' ')
+      if (id === 'habit' || id === 'step') {
+        const state = habitState(devices[0].data, key)
+        if (id === 'step' && takenOff.has(item)) continue
+        assert.ok(
+          states.includes(state),
+          `seed ${seed}, ${key}: ${state}, not ${states.join(' or ')}`,
+        )
+        continue
+      }
       const record = devices[0].data.checks.find((x) => x.id === id)
       const state = stateOf(record, item)
       assert.ok(

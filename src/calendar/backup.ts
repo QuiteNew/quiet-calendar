@@ -369,7 +369,7 @@ export function replaceFromBackup(
   let changed = 0
   // Compared without the change time, which every copy has its own of.
   const content = (x: { updatedAt?: number }) =>
-    JSON.stringify({ ...x, updatedAt: undefined })
+    JSON.stringify({ ...x, updatedAt: undefined, times: undefined })
 
   function replace<T extends { id: string; updatedAt?: number }>(
     local: T[],

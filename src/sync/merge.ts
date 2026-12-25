@@ -10,6 +10,7 @@ import type {
 import { isEntry } from '../calendar/shape.ts'
 import { stampAfter } from '../calendar/stamp.ts'
 import { mergeChecks, sameTicks, stamped } from '../checklists/mergeChecks.ts'
+import { mergeLists, sameList, stampedList } from '../checklists/mergeLists.ts'
 
 type Synced = Reminder | TimeBlock | Checklist | DayChecks
 
@@ -143,15 +144,45 @@ export function nextBatch(changes: Change[]): {
 }
 
 /**
+ * The version of an entry here and the one from the server put together, for
+ * the kinds that can be; whether that says the same as each of them; and the
+ * same with a change time of its own, to send.
+ */
+function joinOf(kind: SyncKind, here: Synced, there: Synced) {
+  if (kind === 'checks') {
+    const [a, b] = [here as DayChecks, there as DayChecks]
+    const both = mergeChecks(a, b)
+    return {
+      sameAsHere: sameTicks(both, a),
+      sameAsThere: sameTicks(both, b),
+      // What the server has, with what is known here of when.
+      asThere: { ...both, done: b.done },
+      toSend: (at: number) => stamped(both, at),
+    }
+  }
+  if (kind === 'checklist') {
+    const [a, b] = [here as Checklist, there as Checklist]
+    const both = mergeLists(a, b)
+    return {
+      sameAsHere: sameList(both, a),
+      sameAsThere: sameList(both, b),
+      asThere: both,
+      toSend: (at: number) => stampedList(both, at),
+    }
+  }
+  return null
+}
+
+/**
  * Applies what the server sent back. `d` is the data as it is now, which may
  * include edits made while the request was on its way.
  *
  * An incoming change replaces the local entry unless the local one is newer.
  * Sent changes stop being unsynced, except ones edited again in the meantime,
  * which go out with the next sync. A local change that an incoming one
- * replaces has nothing left to send, so it stops being unsynced too. A day's
- * ticks are put together with the ones here instead, item by item, and go out
- * again when that isn't what the server has. Kinds
+ * replaces has nothing left to send, so it stops being unsynced too. A
+ * checklist and a day's ticks are put together with the ones here instead,
+ * item by item, and go out again when that isn't what the server has. Kinds
  * this version doesn't know, from a newer app on another device, and entries
  * it couldn't show are left alone.
  */
@@ -167,7 +198,7 @@ export function applyIncoming(
   )
   const sentIds = new Set(sent.map((c) => c.id))
   const replaced = new Set<string>()
-  /** Days whose ticks here and there were put together, to be sent. */
+  /** Entries here and there that were put together, to be sent. */
   const joined = new Set<string>()
   // What each replaced id ends up as, in the order last replaced: a replaced
   // entry leaves its place and goes to the end of its list.
@@ -183,22 +214,20 @@ export function applyIncoming(
     let taken = entry
     const mine = localTime(c.id)
     const found = entries.get(c.id)
-    if (entry && c.kind === 'checks' && found?.kind === 'checks') {
-      // An id comes twice only from a server that repeats itself.
-      const here = (arrived.get(c.id)?.entry ?? found.entry) as DayChecks
-      const there = entry as DayChecks
-      const both = mergeChecks(here, there)
+    // An id comes twice only from a server that repeats itself.
+    const here = arrived.get(c.id)?.entry ?? found?.entry
+    const join =
+      entry && here && found?.kind === c.kind
+        ? joinOf(c.kind, here, entry)
+        : null
+    if (entry && here && join) {
       const newer = (here.updatedAt ?? 0) <= c.updatedAt
-      if (sameTicks(both, newer ? there : here)) {
+      if (newer ? join.sameAsThere : join.sameAsHere) {
         if (!newer) continue
-        // What the server has, with what is known here of when.
-        taken = { ...both, done: there.done }
+        taken = join.asThere
         joined.delete(c.id)
       } else {
-        taken = stamped(
-          both,
-          stampAfter([here.updatedAt, there.updatedAt], now),
-        )
+        taken = join.toSend(stampAfter([here.updatedAt, entry.updatedAt], now))
         joined.add(c.id)
       }
     } else if (mine !== undefined && mine > c.updatedAt) continue
