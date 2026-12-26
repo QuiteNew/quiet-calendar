@@ -3,6 +3,7 @@ import { Icon } from '../Icon'
 import {
   dayKey,
   everyLabel,
+  untilLabel,
   formatTime,
   fromDayKey,
   inWeekOrder,
@@ -116,7 +117,7 @@ function whenItRuns(list: Checklist, day: string, blocks: TimeBlock[]): string {
     if (!block) return 'Its time block was deleted'
     const every = everyOf(block)
     if (every) {
-      return `With “${block.title}” ${everyLabel(every, new Date(block.start))}`
+      return `With “${block.title}” ${everyLabel(every, new Date(block.start))}${untilLabel(block.until)}`
     }
     const on = isRepeating(block)
       ? inWeekOrder(block.days!)
@@ -125,7 +126,7 @@ function whenItRuns(list: Checklist, day: string, blocks: TimeBlock[]): string {
               weekday: 'short',
             }),
           )
-          .join(', ')
+          .join(', ') + untilLabel(block.until)
       : short(dayKey(new Date(block.start)))
     return `With “${block.title}” on ${on}`
   }

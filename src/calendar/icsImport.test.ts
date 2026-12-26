@@ -377,14 +377,19 @@ test('events that repeat in other ways come in one by one', () => {
     starts('DTSTART;VALUE=DATE:20250131', 'RRULE:FREQ=MONTHLY').length,
     21,
   )
-  // One with an end, however far off, one first held on another day than the
+  // One with an end too far off to look for, one first held on another day than the
   // rule means, and the last of February, which looks like the 28th until 2028.
   for (const [start, rule, dates] of [
-    ['20260412', 'FREQ=YEARLY;COUNT=40', ['2026-04-12', '2027-04-12']],
+    ['20260412', 'FREQ=YEARLY;COUNT=200', ['2026-04-12', '2027-04-12']],
     [
       '20260105',
       'FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=5',
       ['2026-01-05', '2026-04-05'],
+    ],
+    [
+      '20260105',
+      'FREQ=WEEKLY;BYDAY=TU;COUNT=2',
+      ['2026-01-05', '2026-01-06', '2026-01-13'],
     ],
     [
       '20260228',
@@ -399,29 +404,12 @@ test('events that repeat in other ways come in one by one', () => {
       dates,
     )
   }
-  // Up to and with a day, written as a moment in UTC or as a day alone.
   const course = [
     'DTSTART;TZID=Europe/Berlin:20261201T100000',
     'DTEND;TZID=Europe/Berlin:20261201T113000',
   ]
   const three = [1, 8, 15].map(
     (d) => `2026-12-${String(d).padStart(2, '0')}T09:00:00.000Z`,
-  )
-  for (const until of ['20261215T225959Z', '20261215', '20261215T090000Z']) {
-    assert.deepEqual(
-      starts(...course, `RRULE:FREQ=WEEKLY;UNTIL=${until};BYDAY=TU`),
-      three,
-      until,
-    )
-  }
-  assert.deepEqual(
-    starts(
-      ...course,
-      'RRULE:FREQ=WEEKLY;COUNT=5',
-      'EXDATE:20261222T090000Z',
-      'EXDATE;TZID=Europe/Berlin:20261229T100000',
-    ),
-    three,
   )
   assert.deepEqual(
     starts(
@@ -432,11 +420,72 @@ test('events that repeat in other ways come in one by one', () => {
   )
 })
 
+test('events with an end repeat up to their last day', () => {
+  const one = (...lines: string[]) => {
+    const { backup, oneByOne } = read(file(event(...lines)))
+    assert.equal(oneByOne, 0, lines.join(' '))
+    const all = [...(backup.reminders ?? []), ...(backup.blocks ?? [])]
+    assert.equal(all.length, 1)
+    const days = all[0].days?.length
+    return [days, all[0].every, all[0].until, all[0].skipped]
+  }
+  const course = [
+    'DTSTART;TZID=Europe/Berlin:20261201T100000',
+    'DTEND;TZID=Europe/Berlin:20261201T113000',
+  ]
+  // The day it is here, as it is another one far enough to the east or west.
+  const here = (day: string) => dayKey(new Date(`${day}T09:00:00Z`))
+  // Up to and with a day, written as a moment in UTC or as a day alone.
+  for (const until of ['20261215T225959Z', '20261215T090000Z']) {
+    const rule = `RRULE:FREQ=WEEKLY;UNTIL=${until};BYDAY=TU`
+    assert.deepEqual(one(...course, rule), [
+      1,
+      undefined,
+      here('2026-12-15'),
+      undefined,
+    ])
+  }
+  // Years ahead, where only its last times are looked at.
+  assert.deepEqual(
+    one(...course, 'RRULE:FREQ=WEEKLY;UNTIL=20351231T090000Z')[2],
+    here('2035-12-25'),
+  )
+  // The end is before that day's time, so the last one is a week earlier.
+  assert.deepEqual(
+    one(...course, 'RRULE:FREQ=WEEKLY;UNTIL=20261215T085900Z')[2],
+    here('2026-12-08'),
+  )
+  assert.deepEqual(
+    one(
+      ...course,
+      'RRULE:FREQ=WEEKLY;COUNT=5',
+      'EXDATE:20261222T090000Z',
+      'EXDATE;TZID=Europe/Berlin:20261229T100000',
+    ),
+    [
+      1,
+      undefined,
+      here('2026-12-29'),
+      [here('2026-12-22'), here('2026-12-29')],
+    ],
+  )
+  const day = 'DTSTART;VALUE=DATE:20260412'
+  for (const [rule, days, every, until] of [
+    ['FREQ=DAILY;UNTIL=20260420', 7, undefined, '2026-04-20'],
+    ['FREQ=DAILY;COUNT=3', 3, undefined, '2026-04-14'],
+    ['FREQ=YEARLY;COUNT=40', undefined, 'year', '2065-04-12'],
+    ['FREQ=MONTHLY;UNTIL=20270101', undefined, 'month', '2027-01-01'],
+    ['FREQ=MONTHLY;UNTIL=20990101', undefined, 'month', '2099-01-01'],
+  ] as const) {
+    assert.deepEqual(one(day, `RRULE:${rule}`), [days, every, until, undefined])
+  }
+})
+
 test('one time of a series changed later replaces the one brought in', () => {
   const master = event(
     'UID:m',
     'DTSTART:20261201T090000Z',
-    'RRULE:FREQ=MONTHLY;COUNT=2',
+    'RRULE:FREQ=MONTHLY;INTERVAL=2;COUNT=2',
   )
   const before = read(file(master)).backup.reminders!
   const after = read(
@@ -444,8 +493,8 @@ test('one time of a series changed later replaces the one brought in', () => {
       master,
       event(
         'UID:m',
-        'RECURRENCE-ID:20270101T090000Z',
-        'DTSTART:20270102T100000Z',
+        'RECURRENCE-ID:20270201T090000Z',
+        'DTSTART:20270202T100000Z',
       ),
     ),
   ).backup.reminders!
@@ -454,13 +503,16 @@ test('one time of a series changed later replaces the one brought in', () => {
     after.map((r) => r.id).sort(),
   )
   const id = before.find((r) => r.at.startsWith('2027'))!.id
-  assert.equal(after.find((r) => r.id === id)!.at, '2027-01-02T10:00:00.000Z')
+  assert.equal(after.find((r) => r.id === id)!.at, '2027-02-02T10:00:00.000Z')
 })
 
 test('rules by the hour, and a file whose events are long over', () => {
   const hourly = event('DTSTART:20261201T090000Z', 'RRULE:FREQ=HOURLY')
   assert.match(String(readIcs(file(hourly), NOW)), /could be read/)
-  const over = event('DTSTART:20101201T090000Z', 'RRULE:FREQ=WEEKLY;COUNT=5')
+  const over = event(
+    'DTSTART:20101201T090000Z',
+    'RRULE:FREQ=WEEKLY;INTERVAL=2;COUNT=5',
+  )
   assert.match(String(readIcs(file(over), NOW)), /more than a year ago/)
 })
 
@@ -488,6 +540,7 @@ test('a calendar exported from here comes back as it was, not twice', () => {
         title: 'Rent',
         at: at(2026, 12, 31, 9).toISOString(),
         every: 'month' as const,
+        until: '2027-06-10',
         skipped: ['2027-02-28'],
         updatedAt: 9,
       },
@@ -521,6 +574,7 @@ test('a calendar exported from here comes back as it was, not twice', () => {
         start: at(2026, 12, 22, 23).toISOString(),
         end: at(2026, 12, 23, 1).toISOString(),
         days: [1] as 1[],
+        until: '2027-03-04',
         alertMinutesBefore: 0,
         updatedAt: 9,
       },

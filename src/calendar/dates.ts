@@ -166,6 +166,18 @@ export function everyLabel(every: 'month' | 'year', first: Date): string {
       })}`
 }
 
+/** ", until Jun 30", with the year if it isn't this one, or nothing. */
+export function untilLabel(until: string | undefined): string {
+  if (!until) return ''
+  const day = fromDayKey(until)
+  const thisYear = day.getFullYear() === new Date().getFullYear()
+  return `, until ${day.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: thisYear ? undefined : 'numeric',
+  })}`
+}
+
 /** "Every day", "Weekdays", "Weekends", or the day names: "Mon and Wed". */
 export function daysLabel(days: number[]) {
   const key = [...days].sort().join('')

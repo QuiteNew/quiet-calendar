@@ -1430,6 +1430,10 @@ input::placeholder {
   margin-top: 0.6rem;
 }
 
+.repeat-until {
+  margin-top: 0.8rem;
+}
+
 .habits-resting {
   display: flex;
   flex-wrap: wrap;

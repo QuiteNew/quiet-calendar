@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
 import {
+  addDays,
   dayKey,
   everyLabel,
   formatTime,
@@ -12,7 +13,7 @@ import { WeekdayPicker } from './WeekdayPicker'
 import { DateField } from './DateField'
 import { TimeField } from './TimeField'
 import { parseQuickEntry, type QuickEntry } from './quickAdd'
-import { everyOf, isRepeating, type Repeat } from './recurrence'
+import { everyOf, isRepeating, repeatDays, type Repeat } from './recurrence'
 import { MAX_FOLLOW_UP_MINUTES, isDayKey } from './shape'
 import type { Reminder, TimeBlock, Weekday } from './types'
 
@@ -209,6 +210,7 @@ export function EntryForm({
   )
   const [repeats, setRepeats] = useState<Repeats>(repeatsOf(from?.entry))
   const [days, setDays] = useState<Weekday[]>(from?.entry.days ?? [])
+  const [until, setUntil] = useState(from?.entry.until ?? '')
   /** Set for every month or year, which the date it starts on decides. */
   const every = repeats === 'month' || repeats === 'year' ? repeats : undefined
   const repeating = !!every || (repeats === 'week' && days.length > 0)
@@ -299,6 +301,16 @@ export function EntryForm({
       return setError('Pick at least one day to repeat on.')
     }
     const onDays = repeats === 'week' ? days : undefined
+    const lastDay = repeating && until ? until : undefined
+    if (lastDay && lastDay < dayKey(startDate)) {
+      return setError('The last day is before the first.')
+    }
+    // Its first time is within a week, or never.
+    const week = addDays(startDate, 6)
+    const repeat = { days: onDays, every, until: lastDay }
+    if (lastDay && !repeatDays(repeat, startDate, startDate, week).length) {
+      return setError('None of its days come before the last day.')
+    }
 
     if (kind === 'reminder') {
       const minutes = toInt(againEvery)
@@ -313,8 +325,7 @@ export function EntryForm({
         title: name,
         description: description.trim() || undefined,
         at: startDate.toISOString(),
-        days: onDays,
-        every,
+        ...repeat,
         followUp: minutes > 0 ? { everyMinutes: minutes, times } : undefined,
         skipped: keptSkipped,
       }
@@ -332,8 +343,7 @@ export function EntryForm({
         description: description.trim() || undefined,
         start: startDate.toISOString(),
         end: endDate.toISOString(),
-        days: onDays,
-        every,
+        ...repeat,
         skipped: keptSkipped,
         alertMinutesBefore:
           blockAlert.trim() === '' ? undefined : toInt(blockAlert),
@@ -473,6 +483,20 @@ export function EntryForm({
             {capital(everyLabel(every, new Date(start)))}
             {shortened(every, new Date(start))}.
           </small>
+        )}
+        {repeats !== 'never' && (
+          <div className="field repeat-until">
+            <span>Last day</span>
+            <DateField
+              label="Last day"
+              value={until}
+              onChange={(x) => {
+                setError('')
+                setUntil(x)
+              }}
+              optional
+            />
+          </div>
         )}
         {repeating && skipped.some((d) => d >= today) && (
           <div className="skipped">

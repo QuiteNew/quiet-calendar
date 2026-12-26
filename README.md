@@ -35,13 +35,14 @@ a time block takes its end along.
 Reminders have a title, an optional description that is shown in the
 notification, and a time. They can repeat weekly on chosen days, or every month
 or year on their date, and can be sent again every few minutes, a set number of
-times. Something on the 31st is on the last day of shorter months. Time blocks
-reserve a stretch of time, can repeat in the same ways, can have a note of their
-own, and can alert you a chosen number of minutes before they start. The note
-shows under the block in Today and the list, and in its alert. A repeating
-reminder or block opened from a day in Today, the week or the month can skip
-just that day, which can be undone, and the rest of its days stay as they are.
-Upcoming skipped days are listed in its sheet, where one can be brought back.
+times. Something on the 31st is on the last day of shorter months. Repeating can
+have a last day, for a course or a treatment. Time blocks reserve a stretch of
+time, can repeat in the same ways, can have a note of their own, and can alert
+you a chosen number of minutes before they start. The note shows under the block
+in Today and the list, and in its alert. A repeating reminder or block opened
+from a day in Today, the week or the month can skip just that day, which can be
+undone, and the rest of its days stay as they are. Upcoming skipped days are
+listed in its sheet, where one can be brought back.
 
 The app opens on Today. At the top it shows what is on now and how long is
 left, or what comes next and how soon, then today's checklists with how many
@@ -207,11 +208,11 @@ An .ics file from another calendar, such as one exported from Google Calendar,
 Outlook or Apple Calendar, can be brought in with the same Import button. An
 event becomes a time block with its place, description and alert, and one
 without a length a reminder. An event for a whole day becomes a reminder at
-9:00. Events that repeat every day, week, month or year without an end, such as
-a birthday, repeat here the same way, without the days taken out there. Others,
-such as the first Monday of the month or a course with a last day, come in one
-by one, from a year ago to two years ahead. Bringing the same calendar in again
-adds only what is new and updates what has changed there since, and a file
+9:00. Events that repeat every day, week, month or year, such as a birthday or a
+course with a last day, repeat here the same way, without the days taken out
+there. Others, such as the first Monday of the month or every other week, come
+in one by one, from a year ago to two years ahead. Bringing the same calendar in
+again adds only what is new and updates what has changed there since, and a file
 exported from here gives back the entries it was made from.
 
 ## Running the sync server

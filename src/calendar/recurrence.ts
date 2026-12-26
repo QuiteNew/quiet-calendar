@@ -2,7 +2,7 @@ import { addDays, dayKey, isSameDay, startOfDay, weekdayOf } from './dates.ts'
 import type { Reminder, TimeBlock, Weekday } from './types.ts'
 
 /** The parts of an entry that say on which days it happens again. */
-export type Repeat = Pick<Reminder, 'days' | 'every' | 'skipped'>
+export type Repeat = Pick<Reminder, 'days' | 'every' | 'until' | 'skipped'>
 
 /** Set for an entry on the same date every month or year. */
 export const everyOf = ({ every }: Repeat) =>
@@ -12,15 +12,19 @@ export const everyOf = ({ every }: Repeat) =>
 export const isRepeating = (entry: Repeat) =>
   !!everyOf(entry) || (entry.days?.length ?? 0) > 0
 
+/** Whether a repeating entry had its last day before `day`. */
+export const isOver = (entry: Repeat, day: Date) =>
+  isRepeating(entry) && !!entry.until && entry.until < dayKey(day)
+
 /** The day in a month for something on the `date`th: its last if it is short. */
 const dateIn = (year: number, month: number, date: number) =>
   new Date(year, month, Math.min(date, new Date(year, month + 1, 0).getDate()))
 
 /** Whether an entry first on `first` repeats on the start of a day, `day`. */
 function repeatsOn(entry: Repeat, first: Date, day: Date): boolean {
-  if (day < startOfDay(first) || entry.skipped?.includes(dayKey(day))) {
-    return false
-  }
+  if (day < startOfDay(first)) return false
+  if (entry.until && dayKey(day) > entry.until) return false
+  if (entry.skipped?.includes(dayKey(day))) return false
   if (!everyOf(entry)) return !!entry.days?.includes(weekdayOf(day) as Weekday)
   if (entry.every === 'year' && day.getMonth() !== first.getMonth()) {
     return false

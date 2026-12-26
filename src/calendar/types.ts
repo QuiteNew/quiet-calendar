@@ -18,6 +18,8 @@ export interface Reminder {
    * too short for that date it is on the last day.
    */
   every?: 'month' | 'year'
+  /** The last day a repeating one can be on, as a local date (2026-12-21). */
+  until?: string
   /** Days a repeating reminder doesn't go off on, as local dates (2026-12-21). */
   skipped?: string[]
   /** Send the notification again `times` more times, `everyMinutes` apart. */
@@ -52,6 +54,8 @@ export interface TimeBlock {
    * too short for that date it is on the last day.
    */
   every?: 'month' | 'year'
+  /** The last day a repeating one can be on, as a local date (2026-12-21). */
+  until?: string
   /** Days a repeating block doesn't happen on, as local dates (2026-12-21). */
   skipped?: string[]
   /** Notify this many minutes before the block starts (0 = at the start). */

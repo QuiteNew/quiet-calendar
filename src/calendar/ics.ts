@@ -117,11 +117,15 @@ function timing(entry: Repeat, start: Date, end?: Date): string[] {
   }
   const every = everyOf(entry)
   const first = every ? start : firstDay(start, entry.days!)
+  // In floating time like the start, up to the end of the last day.
+  const until = entry.until
+    ? `;UNTIL=${entry.until.replaceAll('-', '')}T235959`
+    : ''
   const minutes = end ? (end.getTime() - start.getTime()) / 60_000 : 0
   return [
     `DTSTART:${floating(first, start)}`,
     ...(end ? [`DTEND:${floating(first, start, minutes)}`] : []),
-    `RRULE:${every ? dateRule(every, start) : `FREQ=WEEKLY;BYDAY=${entry.days!.map((d) => BYDAY[d]).join(',')}`}`,
+    `RRULE:${every ? dateRule(every, start) : `FREQ=WEEKLY;BYDAY=${entry.days!.map((d) => BYDAY[d]).join(',')}`}${until}`,
     // Skipped days, at the time the entry would have started.
     ...(entry.skipped?.length
       ? [

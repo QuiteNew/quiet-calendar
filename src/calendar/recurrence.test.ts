@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { dayKey } from './dates.ts'
-import { blockTimes, firingsBetween, occurrenceOn } from './recurrence.ts'
+import {
+  blockTimes,
+  firingsBetween,
+  isOver,
+  occurrenceOn,
+} from './recurrence.ts'
 import { isBlock, isReminder } from './shape.ts'
 import type { Reminder } from './types.ts'
 
@@ -126,4 +131,35 @@ test('a way to repeat only a newer version knows shows once', () => {
   assert.deepEqual(daysIn(newer, 2027, 2028), ['2027-01-05'])
   // A time that can't be read doesn't keep it looking forever.
   assert.deepEqual(daysIn({ ...r, at: 'soon' }, 2027), [])
+})
+
+test('a last day is the last one it can be on', () => {
+  const rent = reminder('month', new Date(2027, 0, 31, 9))
+  const until = (day: string) => daysIn({ ...rent, until: day }, 2027)
+  assert.deepEqual(until('2027-03-31'), [
+    '2027-01-31',
+    '2027-02-28',
+    '2027-03-31',
+  ])
+  assert.equal(until('2027-03-30').length, 2)
+  const pills = { ...rent, every: undefined, days: [0, 1, 2, 3, 4, 5, 6] }
+  assert.equal(
+    daysIn({ ...pills, until: '2027-02-02' } as Reminder, 2027).length,
+    3,
+  )
+  // Sent again after midnight, it still belongs to its last day.
+  const late = reminder('month', new Date(2027, 0, 5, 23, 30), {
+    until: '2027-01-05',
+    followUp: { everyMinutes: 60, times: 1 },
+  })
+  assert.deepEqual(daysIn(late, 2027), ['2027-01-05', '2027-01-06'])
+  // It says nothing about one that doesn't repeat.
+  const once = { ...rent, every: undefined, until: '2027-01-01' }
+  assert.deepEqual(daysIn(once, 2027), ['2027-01-31'])
+  const over = { ...rent, until: '2027-03-31' }
+  assert.equal(isOver(over, new Date(2027, 2, 31, 23)), false)
+  assert.equal(isOver(over, new Date(2027, 3, 1)), true)
+  assert.equal(isOver(once, new Date(2027, 3, 1)), false)
+  assert.ok(isReminder(over))
+  assert.ok(!isReminder({ ...over, until: '2027-02-30' }))
 })

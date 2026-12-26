@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { AgendaRow } from './AgendaRow'
 import { addDays, isSameDay, startOfDay } from './dates'
 import { isAhead, repeatLabel, type DayItem } from './day'
-import { isRepeating } from './recurrence'
+import { isOver, isRepeating } from './recurrence'
 import type { Reminder, TimeBlock } from './types'
 
 interface Props {
@@ -86,7 +86,13 @@ export function ListView({
         at: new Date(b.start),
         end: new Date(b.end),
       })),
-  ].sort((x, y) => timeOfDay(x.at) - timeOfDay(y.at))
+  ].sort(
+    // Those that had their last day come after the others.
+    (x, y) =>
+      Number(isOver(x.entry, new Date(today))) -
+        Number(isOver(y.entry, new Date(today))) ||
+      timeOfDay(x.at) - timeOfDay(y.at),
+  )
 
   const dated: DayItem[] = [
     ...reminders
@@ -159,6 +165,7 @@ export function ListView({
                 key={`${item.kind}-${item.entry.id}`}
                 item={item}
                 meta={repeatLabel(item.entry)}
+                done={isOver(item.entry, now)}
                 onOpen={open}
               />
             ))}

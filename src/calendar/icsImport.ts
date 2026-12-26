@@ -420,9 +420,43 @@ function leftOut(event: Event, changed: number[], zones: Zones) {
   }
 }
 
+/** The furthest a number of times is followed to find the last one. */
+const LONGEST_YEARS = 100
+
+/**
+ * The last day a rule means, undefined if it has no end, or null if there is
+ * none to be found.
+ */
+function lastDay(
+  event: Event,
+  { rule, until }: ReturnType<typeof rulesOf>[number],
+  zones: Zones,
+): string | null | undefined {
+  if (rule.count === null && !until) return undefined
+  const years = (d: Date, n: number) =>
+    new Date(d.getFullYear() + n, d.getMonth(), d.getDate())
+  let from = event.start
+  let to = years(from, LONGEST_YEARS)
+  if (until) {
+    const { tzid } = timeOf(event.component, 'dtstart')!
+    const end = momentOf(until, tzid, zones)
+    // Up to the end of a day here, it is that day, whatever happens on it.
+    const wholeDay =
+      until.isDate || (end.getHours() === 23 && end.getMinutes() === 59)
+    if (wholeDay && rule.count === null) return dayKey(end)
+    to = addDays(end, 1)
+    // Every rule without a count is on some day of its last two years.
+    if (rule.count === null && years(end, -2) > from) from = years(end, -2)
+  }
+  const all = ruleMoments(event, [{ rule, until }], zones, from, to)
+  // More times than could be followed.
+  if (!until && all.length < rule.count!) return null
+  return all.length > 0 ? dayKey(all.at(-1)!) : null
+}
+
 /**
  * The event as one repeating entry, if it repeats as entries here do: on
- * weekdays, every week and without an end. Null otherwise.
+ * weekdays and every week, with a last day or without. Null otherwise.
  */
 function weeklyEntry(
   event: Event,
@@ -431,12 +465,10 @@ function weeklyEntry(
 ): Entry | null {
   const rules = rulesOf(event)
   if (rules.length !== 1 || event.component.hasProperty('rdate')) return null
-  const { rule, until } = rules[0]
+  const { rule } = rules[0]
   const plain =
     (rule.freq === 'WEEKLY' || rule.freq === 'DAILY') &&
     rule.interval === 1 &&
-    rule.count === null &&
-    !until &&
     [rule.byMonth, rule.byMonthDay, rule.byYearDay, rule.bySetPos].every(
       (x) => x.length === 0,
     )
@@ -445,7 +477,10 @@ function weeklyEntry(
   const first = ruleMoments(event, rules, zones, event.start, week).filter(
     (d) => d < week,
   )
-  if (first.length === 0) return null
+  const until = lastDay(event, rules[0], zones)
+  if (first.length === 0 || until === null) return null
+  // One that ends keeps a first time the rule doesn't mean.
+  if (until && dayKey(first[0]) !== dayKey(event.start)) return null
   const days = [...new Set(first.map(weekdayOf))].sort() as Weekday[]
   const skipped = leftOut(event, changed, zones).days
   // A time by this device's clock may not exist on its first day, when the
@@ -461,6 +496,7 @@ function weeklyEntry(
   const end = new Date(start.getTime() + usualLength(event))
   return entryFrom(event, idFor(event.uid), start, end, {
     days,
+    ...(until ? { until } : {}),
     ...(skipped.length > 0 ? { skipped } : {}),
   })
 }
@@ -480,9 +516,8 @@ function dateEntry(
 ): Entry | null {
   const rules = rulesOf(event)
   if (rules.length !== 1 || event.component.hasProperty('rdate')) return null
-  const { rule, until } = rules[0]
+  const { rule } = rules[0]
   if (rule.freq !== 'MONTHLY' && rule.freq !== 'YEARLY') return null
-  if (rule.count !== null || until) return null
   if (!event.allDay && usualLength(event) > DAY_MS) return null
   // Birthdays can be from before the calendar begins.
   const begin = new Date(1970, 0, 1)
@@ -503,16 +538,20 @@ function dateEntry(
   // month before it.
   const start = moments.find((d) => d.getDate() === event.start.getDate())
   if (!start) return null
+  const until = lastDay(event, rules[0], zones)
+  if (until === null) return null
   const wanted = meant.slice(moments.indexOf(start)).join()
   const every = (['month', 'year'] as const).find(
     (x) =>
-      repeatDays({ every: x }, start, start, to).map(dayKey).join() === wanted,
+      repeatDays({ every: x, until }, start, start, to).map(dayKey).join() ===
+      wanted,
   )
   if (!every) return null
   const skipped = leftOut(event, changed, zones).days
   const end = new Date(start.getTime() + usualLength(event))
   return entryFrom(event, idFor(event.uid), start, end, {
     every,
+    ...(until ? { until } : {}),
     ...(skipped.length > 0 ? { skipped } : {}),
   })
 }
