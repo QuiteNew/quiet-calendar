@@ -3,12 +3,9 @@ import { Icon } from '../Icon'
 import {
   addDays,
   dayKey,
-  everyLabel,
   formatTime,
-  inWeekOrder,
   startOfDay,
   toLocalInputValue,
-  untilLabel,
   weekdayOf,
 } from './dates'
 import { WeekdayPicker } from './WeekdayPicker'
@@ -16,7 +13,8 @@ import { DateField } from './DateField'
 import { TimeField } from './TimeField'
 import { parseQuickEntry, type QuickEntry } from './quickAdd'
 import { everyOf, isRepeating, repeatDays, type Repeat } from './recurrence'
-import { MAX_FOLLOW_UP_MINUTES, isDayKey } from './shape'
+import { everyLabel, untilLabel } from './repeatLabel'
+import { MAX_FOLLOW_UP_MINUTES, MAX_INTERVAL, isDayKey } from './shape'
 import type { Reminder, TimeBlock, Weekday } from './types'
 
 type Kind = 'reminder' | 'block'
@@ -81,22 +79,11 @@ function describe(entry: QuickEntry): string {
       day: 'numeric',
       month: 'short',
     })
-  // 1 January 2024 was a Monday, so day `d` of the week is 1 + d.
-  const every = (days: Weekday[]) =>
-    new Intl.ListFormat(undefined).format(
-      inWeekOrder(days).map((d) =>
-        new Date(2024, 0, 1 + d).toLocaleDateString(undefined, {
-          weekday: 'short',
-        }),
-      ),
-    )
   const first = entry.kind === 'block' ? entry.start : entry.at
   // The weekdays don't say when it starts, if that isn't today.
   const later = entry.days && startOfDay(first) > new Date()
   const end = (later ? `, from ${date(first)}` : '') + untilLabel(entry.until)
-  const again = entry.every
-    ? everyLabel(entry.every, first)
-    : entry.days && `every ${every(entry.days)}`
+  const again = isRepeating(entry) && everyLabel(entry, first)
   if (entry.kind === 'block') {
     const times = `${formatTime(entry.start)} – ${formatTime(entry.end)}`
     return again
@@ -215,6 +202,7 @@ export function EntryForm({
   )
   const [repeats, setRepeats] = useState<Repeats>(repeatsOf(from?.entry))
   const [days, setDays] = useState<Weekday[]>(from?.entry.days ?? [])
+  const [apart, setApart] = useState(String(from?.entry.interval ?? 1))
   const [until, setUntil] = useState(from?.entry.until ?? '')
   /** Set for every month or year, which the date it starts on decides. */
   const every = repeats === 'month' || repeats === 'year' ? repeats : undefined
@@ -247,6 +235,7 @@ export function EntryForm({
     setTitle(entry.title)
     setDays(entry.days ?? [])
     setRepeats(repeatsOf(entry))
+    setApart('1')
     setUntil(entry.until ?? '')
     if (entry.kind === 'block') {
       setStart(toLocalInputValue(entry.start))
@@ -311,10 +300,15 @@ export function EntryForm({
     if (lastDay && lastDay < dayKey(startDate)) {
       return setError('The last day is before the first.')
     }
-    // Its first time is within a week, or never.
-    const week = addDays(startDate, 6)
-    const repeat = { days: onDays, every, until: lastDay }
-    if (lastDay && !repeatDays(repeat, startDate, startDate, week).length) {
+    const n = toInt(apart)
+    if (repeating && (n < 1 || n > MAX_INTERVAL)) {
+      return setError(`Repeat between 1 and ${MAX_INTERVAL} ${repeats}s apart.`)
+    }
+    const interval = repeating && n > 1 ? n : undefined
+    const repeat = { days: onDays, every, interval, until: lastDay }
+    // Its first time is in the weeks up to the next one it is on, or never.
+    const soon = addDays(startDate, 7 * n)
+    if (lastDay && !repeatDays(repeat, startDate, startDate, soon).length) {
       return setError('None of its days come before the last day.')
     }
 
@@ -475,6 +469,24 @@ export function EntryForm({
             </label>
           ))}
         </div>
+        {repeats !== 'never' && (
+          <p className="sentence repeat-apart">
+            Every
+            <input
+              type="number"
+              min="1"
+              max={MAX_INTERVAL}
+              inputMode="numeric"
+              aria-label={`How many ${repeats}s apart`}
+              value={apart}
+              onChange={(e) => {
+                setError('')
+                setApart(e.target.value)
+              }}
+            />
+            {toInt(apart) === 1 ? repeats : `${repeats}s`}
+          </p>
+        )}
         {repeats === 'week' && (
           <WeekdayPicker
             days={days}
@@ -486,7 +498,12 @@ export function EntryForm({
         )}
         {every && !Number.isNaN(Date.parse(start)) && (
           <small className="field-hint">
-            {capital(everyLabel(every, new Date(start)))}
+            {capital(
+              everyLabel(
+                { every, interval: toInt(apart) || 1 },
+                new Date(start),
+              ),
+            )}
             {shortened(every, new Date(start))}.
           </small>
         )}

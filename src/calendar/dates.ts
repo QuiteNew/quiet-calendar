@@ -150,34 +150,6 @@ export function dayForKey(key: string, day: Date): Date | null {
   return null
 }
 
-/** "1st", "22nd", "13th". */
-function ordinal(n: number): string {
-  const last = n % 100 > 10 && n % 100 < 14 ? 0 : n % 10
-  return `${n}${['th', 'st', 'nd', 'rd'][last] ?? 'th'}`
-}
-
-/** "every month on the 5th" or "every year on Dec 24", from its first day. */
-export function everyLabel(every: 'month' | 'year', first: Date): string {
-  return every === 'month'
-    ? `every month on the ${ordinal(first.getDate())}`
-    : `every year on ${first.toLocaleDateString(undefined, {
-        day: 'numeric',
-        month: 'short',
-      })}`
-}
-
-/** ", until Jun 30", with the year if it isn't this one, or nothing. */
-export function untilLabel(until: string | undefined): string {
-  if (!until) return ''
-  const day = fromDayKey(until)
-  const thisYear = day.getFullYear() === new Date().getFullYear()
-  return `, until ${day.toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: thisYear ? undefined : 'numeric',
-  })}`
-}
-
 /** "Every day", "Weekdays", "Weekends", or the day names: "Mon and Wed". */
 export function daysLabel(days: number[]) {
   const key = [...days].sort().join('')

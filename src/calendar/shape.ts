@@ -58,6 +58,10 @@ function isFollowUp(v: unknown) {
   )
 }
 
+/** The most weeks, months or years between two times of an entry. */
+export const MAX_INTERVAL = 99
+const isInterval = (v: unknown) => isWhole(v, 1, MAX_INTERVAL)
+
 export function isReminder(v: unknown): v is Reminder {
   return (
     isObject(v) &&
@@ -68,6 +72,7 @@ export function isReminder(v: unknown): v is Reminder {
     optional(v.days, isWeekdays) &&
     // One only a newer version knows is kept, and shows once.
     optional(v.every, isText) &&
+    optional(v.interval, isInterval) &&
     optional(v.until, isDayKey) &&
     optional(v.skipped, isDayList) &&
     optional(v.followUp, isFollowUp) &&
@@ -86,6 +91,7 @@ export function isBlock(v: unknown): v is TimeBlock {
     !optional(v.description, isNote) ||
     !optional(v.days, isWeekdays) ||
     !optional(v.every, isText) ||
+    !optional(v.interval, isInterval) ||
     !optional(v.until, isDayKey) ||
     !optional(v.skipped, isDayList) ||
     !optional(

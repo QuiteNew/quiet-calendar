@@ -1426,7 +1426,8 @@ input::placeholder {
 }
 
 /* Habits for other weekdays than the one shown; pressing one edits it. */
-.repeats + .weekdays {
+.sentence.repeat-apart,
+.repeat-apart + .weekdays {
   margin-top: 0.6rem;
 }
 

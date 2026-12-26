@@ -18,6 +18,11 @@ export interface Reminder {
    * too short for that date it is on the last day.
    */
   every?: 'month' | 'year'
+  /**
+   * Repeats only every so many weeks, months or years, counted from the one
+   * it starts in. Missing means every one.
+   */
+  interval?: number
   /** The last day a repeating one can be on, as a local date (2026-12-21). */
   until?: string
   /** Days a repeating reminder doesn't go off on, as local dates (2026-12-21). */
@@ -54,6 +59,11 @@ export interface TimeBlock {
    * too short for that date it is on the last day.
    */
   every?: 'month' | 'year'
+  /**
+   * Repeats only every so many weeks, months or years, counted from the one
+   * it starts in. Missing means every one.
+   */
+  interval?: number
   /** The last day a repeating one can be on, as a local date (2026-12-21). */
   until?: string
   /** Days a repeating block doesn't happen on, as local dates (2026-12-21). */

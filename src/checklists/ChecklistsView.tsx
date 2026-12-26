@@ -1,14 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
-import {
-  dayKey,
-  everyLabel,
-  untilLabel,
-  formatTime,
-  fromDayKey,
-  inWeekOrder,
-} from '../calendar/dates'
-import { everyOf, isRepeating } from '../calendar/recurrence'
+import { dayKey, formatTime, fromDayKey } from '../calendar/dates'
+import { isRepeating } from '../calendar/recurrence'
+import { everyLabel, untilLabel } from '../calendar/repeatLabel'
 import type {
   Checklist,
   ChecklistItem,
@@ -115,20 +109,11 @@ function whenItRuns(list: Checklist, day: string, blocks: TimeBlock[]): string {
   if (list.kind === 'block') {
     const block = blocks.find((b) => b.id === list.block)
     if (!block) return 'Its time block was deleted'
-    const every = everyOf(block)
-    if (every) {
-      return `With “${block.title}” ${everyLabel(every, new Date(block.start))}${untilLabel(block.until)}`
-    }
-    const on = isRepeating(block)
-      ? inWeekOrder(block.days!)
-          .map((d) =>
-            new Date(2024, 0, 1 + d).toLocaleDateString(undefined, {
-              weekday: 'short',
-            }),
-          )
-          .join(', ') + untilLabel(block.until)
-      : short(dayKey(new Date(block.start)))
-    return `With “${block.title}” on ${on}`
+    const start = new Date(block.start)
+    const when = isRepeating(block)
+      ? everyLabel(block, start) + untilLabel(block.until)
+      : `on ${short(dayKey(start))}`
+    return `With “${block.title}” ${when}`
   }
   if (list.from && day < list.from) {
     return `Starts ${short(list.from)}, ${list.kind === 'goal' ? 'due' : 'runs to'} ${short(list.to!)}`

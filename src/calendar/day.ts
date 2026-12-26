@@ -1,10 +1,4 @@
-import {
-  addDays,
-  daysLabel,
-  everyLabel,
-  startOfDay,
-  untilLabel,
-} from './dates.ts'
+import { addDays, startOfDay } from './dates.ts'
 import {
   blockTimes,
   blocksAround,
@@ -13,6 +7,7 @@ import {
   occurrenceOn,
   remindersAround,
 } from './recurrence.ts'
+import { everyLabel, untilLabel } from './repeatLabel.ts'
 import type { Reminder, TimeBlock } from './types.ts'
 
 /** One thing on a given day: a reminder going off, or a block of time. */
@@ -77,20 +72,11 @@ export function entryMeta(item: DayItem): string {
     const note = item.entry.description?.trim()
     return note ? `${line} · ${note}` : line
   }
-  const every = everyOf(item.entry)
   if (isRepeating(item.entry)) {
-    const how = every ? everyLabel(every, new Date(item.entry.at)) : 'weekly'
-    return `Repeats ${how}${untilLabel(item.entry.until)}`
+    const { entry } = item
+    const weekly = !everyOf(entry) && (entry.interval ?? 1) === 1
+    const how = weekly ? 'weekly' : everyLabel(entry, new Date(entry.at))
+    return `Repeats ${how}${untilLabel(entry.until)}`
   }
   return item.entry.description ?? ''
-}
-
-/** Which days a repeating entry is on, such as "Mon and Wed, until Jun 30". */
-export function repeatLabel(entry: Reminder | TimeBlock): string {
-  const every = everyOf(entry)
-  const end = untilLabel(entry.until)
-  if (!every) return daysLabel(entry.days ?? []) + end
-  const first = new Date('at' in entry ? entry.at : entry.start)
-  const label = everyLabel(every, first)
-  return label.charAt(0).toUpperCase() + label.slice(1) + end
 }

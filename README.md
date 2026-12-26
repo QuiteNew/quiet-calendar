@@ -36,12 +36,13 @@ a time block takes its end along.
 Reminders have a title, an optional description that is shown in the
 notification, and a time. They can repeat weekly on chosen days, or every month
 or year on their date, and can be sent again every few minutes, a set number of
-times. Something on the 31st is on the last day of shorter months. Repeating can
-have a last day, for a course or a treatment. Time blocks reserve a stretch of
-time, can repeat in the same ways, can have a note of their own, and can alert
-you a chosen number of minutes before they start. The note shows under the block
-in Today and the list, and in its alert. A repeating reminder or block opened
-from a day in Today, the week or the month can skip just that day, which can be
+times. Something on the 31st is on the last day of shorter months. It can also
+be every other week, every 3 months or every 5 years. Repeating can have a last
+day, for a course or a treatment. Time blocks reserve a stretch of time, can
+repeat in the same ways, can have a note of their own, and can alert you a
+chosen number of minutes before they start. The note shows under the block in
+Today and the list, and in its alert. A repeating reminder or block opened from
+a day in Today, the week or the month can skip just that day, which can be
 undone, and the rest of its days stay as they are. Upcoming skipped days are
 listed in its sheet, where one can be brought back.
 
@@ -416,6 +417,7 @@ quiet-calendar/
 │   │   ├── dates.ts            # date helpers (week start, formatting)
 │   │   ├── timeZones.ts        # entries at the time this device's clock has
 │   │   ├── recurrence.ts       # when repeating reminders go off
+│   │   ├── repeatLabel.ts      # says how an entry repeats in words
 │   │   ├── quickAdd.ts         # reads "dentist tue 4pm" into an entry
 │   │   ├── day.ts              # one day's entries in time order
 │   │   ├── backup.ts           # backup file: make, read, import

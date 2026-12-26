@@ -158,3 +158,24 @@ test('entries every month or year get a rule by their date', () => {
     'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1',
   )
 })
+
+test('every few weeks start on the first day they are on', () => {
+  // Mondays, every other week, set on Tuesday January 5: from the 18th.
+  const lines = unfold(
+    makeIcs({
+      ...empty,
+      reminders: [
+        {
+          id: 'r',
+          title: 'Bins',
+          at: new Date(2027, 0, 5, 9).toISOString(),
+          days: [0],
+          interval: 2,
+          skipped: ['2027-01-18'],
+        },
+      ],
+    }),
+  )
+  assert.ok(lines.includes('DTSTART:20270118T090000'), lines.join())
+  assert.ok(lines.includes('RRULE:FREQ=WEEKLY;INTERVAL=2;WKST=MO;BYDAY=MO'))
+})

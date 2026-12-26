@@ -1,8 +1,9 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { AgendaRow } from './AgendaRow'
 import { addDays, isSameDay, startOfDay } from './dates'
-import { isAhead, repeatLabel, type DayItem } from './day'
+import { isAhead, type DayItem } from './day'
 import { isOver, isRepeating } from './recurrence'
+import { repeatLabel } from './repeatLabel'
 import type { Reminder, TimeBlock } from './types'
 
 interface Props {

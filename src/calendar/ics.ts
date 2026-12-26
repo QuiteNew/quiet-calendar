@@ -1,7 +1,8 @@
-import { addDays, fromDayKey, startOfDay, weekdayOf } from './dates.ts'
-import { everyOf, isRepeating, type Repeat } from './recurrence.ts'
+import { addDays, fromDayKey } from './dates.ts'
+import { everyOf, isRepeating, repeatDays, type Repeat } from './recurrence.ts'
 import type { CalendarData, Reminder, TimeBlock } from './types.ts'
 
+const FREQ = { week: 'WEEKLY', month: 'MONTHLY', year: 'YEARLY' }
 const BYDAY = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
 
 /** Ends the ids of events this app writes, so it knows them again. */
@@ -82,27 +83,23 @@ function alarm(minutes: number, title: string): string[] {
   ]
 }
 
-/** The first day on or after `at` that is one of `days`. */
-function firstDay(at: Date, days: number[]): Date {
-  for (let i = 0; i < 7; i++) {
-    const day = addDays(startOfDay(at), i)
-    if (days.includes(weekdayOf(day))) return day
-  }
-  return at
+/** The first day an entry repeats on, whether or not that one is skipped. */
+function firstDay({ days, every, interval }: Repeat, at: Date): Date {
+  const within = addDays(at, 7 * (interval ?? 1))
+  return repeatDays({ days, every, interval }, at, at, within)[0] ?? at
 }
 
 /**
- * The rule for every month or year on the date of `start`. A calendar leaves
+ * The part of a rule that says it is on the date of `start`. A calendar leaves
  * out months without that date, so from the 29th on it says the last of the
  * dates up to it that the month has.
  */
 function dateRule(every: 'month' | 'year', start: Date): string {
-  const freq = every === 'month' ? 'MONTHLY' : 'YEARLY'
   const date = start.getDate()
   const month = every === 'year' ? `;BYMONTH=${start.getMonth() + 1}` : ''
-  if (date <= 28) return `FREQ=${freq}${month};BYMONTHDAY=${date}`
+  if (date <= 28) return `${month};BYMONTHDAY=${date}`
   const dates = [28, 29, 30, 31].filter((d) => d <= date)
-  return `FREQ=${freq}${month};BYMONTHDAY=${dates.join(',')};BYSETPOS=-1`
+  return `${month};BYMONTHDAY=${dates.join(',')};BYSETPOS=-1`
 }
 
 /**
@@ -116,16 +113,22 @@ function timing(entry: Repeat, start: Date, end?: Date): string[] {
     return [`DTSTART:${utc(start)}`, ...(end ? [`DTEND:${utc(end)}`] : [])]
   }
   const every = everyOf(entry)
-  const first = every ? start : firstDay(start, entry.days!)
+  const first = firstDay(entry, start)
   // In floating time like the start, up to the end of the last day.
   const until = entry.until
     ? `;UNTIL=${entry.until.replaceAll('-', '')}T235959`
     : ''
+  // Weeks here are counted from Monday.
+  const n = entry.interval ?? 1
+  const interval = n === 1 ? '' : `;INTERVAL=${n}${every ? '' : ';WKST=MO'}`
+  const on = every
+    ? dateRule(every, start)
+    : `;BYDAY=${entry.days!.map((d) => BYDAY[d]).join(',')}`
   const minutes = end ? (end.getTime() - start.getTime()) / 60_000 : 0
   return [
     `DTSTART:${floating(first, start)}`,
     ...(end ? [`DTEND:${floating(first, start, minutes)}`] : []),
-    `RRULE:${every ? dateRule(every, start) : `FREQ=WEEKLY;BYDAY=${entry.days!.map((d) => BYDAY[d]).join(',')}`}${until}`,
+    `RRULE:FREQ=${FREQ[every ?? 'week']}${interval}${on}${until}`,
     // Skipped days, at the time the entry would have started.
     ...(entry.skipped?.length
       ? [

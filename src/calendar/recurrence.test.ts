@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { dayKey } from './dates.ts'
+import { dayKey, setFirstWeekday } from './dates.ts'
 import {
   blockTimes,
   firingsBetween,
@@ -162,4 +162,70 @@ test('a last day is the last one it can be on', () => {
   assert.equal(isOver(once, new Date(2027, 3, 1)), false)
   assert.ok(isReminder(over))
   assert.ok(!isReminder({ ...over, until: '2027-02-30' }))
+})
+
+test('every few weeks, months or years count from the first', () => {
+  const days = (r: Reminder, to = 2027) => daysIn(r, 2027, to).slice(0, 5)
+  // Monday and Thursday, first on a Thursday: the Monday of its week is over.
+  const pay = {
+    ...reminder('month', new Date(2027, 0, 7, 9)),
+    every: undefined,
+    days: [0, 3],
+    interval: 2,
+  } as Reminder
+  const expected = [
+    '2027-01-07',
+    '2027-01-18',
+    '2027-01-21',
+    '2027-02-01',
+    '2027-02-04',
+  ]
+  assert.deepEqual(days(pay), expected)
+  // Weeks that start on Sunday here don't change which ones it is on.
+  setFirstWeekday(6)
+  assert.deepEqual(days(pay), expected)
+  setFirstWeekday(0)
+  // A Sunday is the end of its week, not the start of the next.
+  const sunday = { ...pay, at: new Date(2027, 0, 10, 9).toISOString() }
+  assert.deepEqual(days(sunday).slice(0, 2), ['2027-01-18', '2027-01-21'])
+
+  const quarter = reminder('month', new Date(2026, 10, 30, 9), { interval: 3 })
+  assert.deepEqual(days(quarter), [
+    '2027-02-28',
+    '2027-05-30',
+    '2027-08-30',
+    '2027-11-30',
+  ])
+  const filter = reminder('month', new Date(2026, 10, 3, 9), { interval: 5 })
+  assert.deepEqual(days(filter, 2028).slice(0, 3), [
+    '2027-04-03',
+    '2027-09-03',
+    '2028-02-03',
+  ])
+  const passport = reminder('year', new Date(2022, 5, 1, 9), { interval: 5 })
+  assert.deepEqual(days(passport, 2040), [
+    '2027-06-01',
+    '2032-06-01',
+    '2037-06-01',
+  ])
+  assert.ok(isReminder(quarter))
+  for (const interval of [0, 1.5, -2, 100, '2']) {
+    assert.ok(!isReminder({ ...quarter, interval }))
+  }
+})
+
+test('every other week stays on the same weeks for years', () => {
+  // Over the ends of years and clock changes, 14 days apart each time.
+  const r = {
+    ...reminder('month', new Date(2026, 11, 28, 2, 30)),
+    every: undefined,
+    days: [0],
+    interval: 2,
+  } as Reminder
+  const all = daysIn(r, 2026, 2040)
+  assert.ok(all.length > 300)
+  const at = (day: string) => Date.parse(`${day}T00:00:00Z`) / 86_400_000
+  all.forEach((day, i) => {
+    if (i > 0) assert.equal(at(day) - at(all[i - 1]), 14, day)
+  })
 })
