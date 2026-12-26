@@ -32,11 +32,12 @@ or typed the way they come to mind: 930, 17.30 or 5:30 pm. Moving the start of
 a time block takes its end along.
 
 Reminders have a title, an optional description that is shown in the
-notification, and a time. They can repeat weekly on chosen days and can be sent
-again every few minutes, a set number of times. Time blocks reserve a stretch
-of time, can repeat weekly on chosen days in the same way, can have a note of
-their own, and can alert you a chosen number of minutes before they start. The
-note shows under the block in Today and the list, and in its alert. A repeating
+notification, and a time. They can repeat weekly on chosen days, or every month
+or year on their date, and can be sent again every few minutes, a set number of
+times. Something on the 31st is on the last day of shorter months. Time blocks
+reserve a stretch of time, can repeat in the same ways, can have a note of their
+own, and can alert you a chosen number of minutes before they start. The note
+shows under the block in Today and the list, and in its alert. A repeating
 reminder or block opened from a day in Today, the week or the month can skip
 just that day, which can be undone, and the rest of its days stay as they are.
 Upcoming skipped days are listed in its sheet, where one can be brought back.

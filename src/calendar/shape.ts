@@ -1,5 +1,6 @@
 import { withoutOldTimes } from '../checklists/mergeChecks.ts'
 import { dayKey, fromDayKey } from './dates.ts'
+import { isRepeating } from './recurrence.ts'
 import type {
   CalendarData,
   Checklist,
@@ -65,6 +66,8 @@ export function isReminder(v: unknown): v is Reminder {
     isTime(v.at) &&
     optional(v.description, isNote) &&
     optional(v.days, isWeekdays) &&
+    // One only a newer version knows is kept, and shows once.
+    optional(v.every, isText) &&
     optional(v.skipped, isDayList) &&
     optional(v.followUp, isFollowUp) &&
     optional(v.zone, isText) &&
@@ -81,6 +84,7 @@ export function isBlock(v: unknown): v is TimeBlock {
     !isTime(v.end) ||
     !optional(v.description, isNote) ||
     !optional(v.days, isWeekdays) ||
+    !optional(v.every, isText) ||
     !optional(v.skipped, isDayList) ||
     !optional(
       v.alertMinutesBefore,
@@ -92,7 +96,7 @@ export function isBlock(v: unknown): v is TimeBlock {
     return false
   }
   const length = Date.parse(v.end) - Date.parse(v.start)
-  const repeats = Array.isArray(v.days) && v.days.length > 0
+  const repeats = isRepeating(v)
   return length > 0 && (!repeats || length <= DAY_MS)
 }
 

@@ -134,3 +134,27 @@ test('a repeating block first on a day the clocks change ends after it starts', 
   assert.ok(lines.includes('DTSTART:20261025T025900'))
   assert.ok(lines.includes('DTEND:20261025T031400'))
 })
+
+test('entries every month or year get a rule by their date', () => {
+  const rule = (every: 'month' | 'year', month: number, date: number) => {
+    const at = new Date(2028, month, date, 9).toISOString()
+    const lines = unfold(
+      makeIcs({ ...empty, reminders: [{ id: 'r', title: 'R', at, every }] }),
+    )
+    return lines.find((x) => x.startsWith('RRULE:'))
+  }
+  assert.equal(rule('month', 0, 5), 'RRULE:FREQ=MONTHLY;BYMONTHDAY=5')
+  // Without this other calendars would leave out the shorter months.
+  assert.equal(
+    rule('month', 0, 30),
+    'RRULE:FREQ=MONTHLY;BYMONTHDAY=28,29,30;BYSETPOS=-1',
+  )
+  assert.equal(
+    rule('year', 11, 24),
+    'RRULE:FREQ=YEARLY;BYMONTH=12;BYMONTHDAY=24',
+  )
+  assert.equal(
+    rule('year', 1, 29),
+    'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1',
+  )
+})

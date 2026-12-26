@@ -1,7 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
-import { WEEKDAY_LABELS, formatTime, inWeekOrder } from '../calendar/dates'
-import { isRepeating } from '../calendar/recurrence'
+import {
+  WEEKDAY_LABELS,
+  everyLabel,
+  formatTime,
+  inWeekOrder,
+} from '../calendar/dates'
+import { everyOf, isRepeating } from '../calendar/recurrence'
 import { DateField } from '../calendar/DateField'
 import { isDayKey } from '../calendar/shape'
 import { TimeField } from '../calendar/TimeField'
@@ -47,12 +52,17 @@ function addToDay(day: string, days: number): string {
 /** "Gym, Tu Th 7:00 PM" or "Dentist, Dec 22, 4:00 PM". */
 function blockLabel(b: TimeBlock): string {
   const start = new Date(b.start)
-  const when = isRepeating(b)
-    ? inWeekOrder(b.days!)
-        .map((d) => WEEKDAY_LABELS[d])
-        .join(' ')
-    : start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) +
-      ','
+  const every = everyOf(b)
+  const when = every
+    ? everyLabel(every, start) + ','
+    : isRepeating(b)
+      ? inWeekOrder(b.days!)
+          .map((d) => WEEKDAY_LABELS[d])
+          .join(' ')
+      : start.toLocaleDateString(undefined, {
+          day: 'numeric',
+          month: 'short',
+        }) + ','
   return `${b.title}, ${when} ${formatTime(start)}`
 }
 

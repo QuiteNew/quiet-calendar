@@ -13,6 +13,11 @@ export interface Reminder {
   at: string
   /** Weekdays to repeat on. Empty or missing means it goes off once. */
   days?: Weekday[]
+  /**
+   * Repeats every month or year instead, on the date it starts on. In a month
+   * too short for that date it is on the last day.
+   */
+  every?: 'month' | 'year'
   /** Days a repeating reminder doesn't go off on, as local dates (2026-12-21). */
   skipped?: string[]
   /** Send the notification again `times` more times, `everyMinutes` apart. */
@@ -42,6 +47,11 @@ export interface TimeBlock {
    * the day of `start` on. Empty or missing means it happens once.
    */
   days?: Weekday[]
+  /**
+   * Repeats every month or year instead, on the date it starts on. In a month
+   * too short for that date it is on the last day.
+   */
+  every?: 'month' | 'year'
   /** Days a repeating block doesn't happen on, as local dates (2026-12-21). */
   skipped?: string[]
   /** Notify this many minutes before the block starts (0 = at the start). */

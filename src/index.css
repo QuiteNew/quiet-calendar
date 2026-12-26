@@ -1426,6 +1426,10 @@ input::placeholder {
 }
 
 /* Habits for other weekdays than the one shown; pressing one edits it. */
+.repeats + .weekdays {
+  margin-top: 0.6rem;
+}
+
 .habits-resting {
   display: flex;
   flex-wrap: wrap;

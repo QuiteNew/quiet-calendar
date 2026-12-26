@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { AgendaRow } from './AgendaRow'
-import { addDays, daysLabel, isSameDay, startOfDay } from './dates'
-import { isAhead, type DayItem } from './day'
+import { addDays, isSameDay, startOfDay } from './dates'
+import { isAhead, repeatLabel, type DayItem } from './day'
 import { isRepeating } from './recurrence'
 import type { Reminder, TimeBlock } from './types'
 
@@ -158,7 +158,7 @@ export function ListView({
               <AgendaRow
                 key={`${item.kind}-${item.entry.id}`}
                 item={item}
-                meta={daysLabel(item.entry.days!)}
+                meta={repeatLabel(item.entry)}
                 onOpen={open}
               />
             ))}

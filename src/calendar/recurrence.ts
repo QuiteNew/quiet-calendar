@@ -1,18 +1,67 @@
 import { addDays, dayKey, isSameDay, startOfDay, weekdayOf } from './dates.ts'
 import type { Reminder, TimeBlock, Weekday } from './types.ts'
 
-/** Whether a reminder or time block repeats on some weekdays. */
-export const isRepeating = (entry: { days?: Weekday[] }) =>
-  (entry.days?.length ?? 0) > 0
+/** The parts of an entry that say on which days it happens again. */
+export type Repeat = Pick<Reminder, 'days' | 'every' | 'skipped'>
+
+/** Set for an entry on the same date every month or year. */
+export const everyOf = ({ every }: Repeat) =>
+  every === 'month' || every === 'year' ? every : undefined
+
+/** Whether a reminder or time block repeats, on weekdays or by the date. */
+export const isRepeating = (entry: Repeat) =>
+  !!everyOf(entry) || (entry.days?.length ?? 0) > 0
+
+/** The day in a month for something on the `date`th: its last if it is short. */
+const dateIn = (year: number, month: number, date: number) =>
+  new Date(year, month, Math.min(date, new Date(year, month + 1, 0).getDate()))
+
+/** Whether an entry first on `first` repeats on the start of a day, `day`. */
+function repeatsOn(entry: Repeat, first: Date, day: Date): boolean {
+  if (day < startOfDay(first) || entry.skipped?.includes(dayKey(day))) {
+    return false
+  }
+  if (!everyOf(entry)) return !!entry.days?.includes(weekdayOf(day) as Weekday)
+  if (entry.every === 'year' && day.getMonth() !== first.getMonth()) {
+    return false
+  }
+  const { year, month } = { year: day.getFullYear(), month: day.getMonth() }
+  return day.getDate() === dateIn(year, month, first.getDate()).getDate()
+}
+
+/** The days from that of `from` up to `to` that a repeating entry is on. */
+export function repeatDays(
+  entry: Repeat,
+  first: Date,
+  from: Date,
+  to: Date,
+): Date[] {
+  const days: Date[] = []
+  if (everyOf(entry)) {
+    // Straight to its day in each month, or in its one month of the year.
+    const months = entry.every === 'year' ? 12 : 1
+    const month = entry.every === 'year' ? first.getMonth() : from.getMonth()
+    for (let k = 0; ; k += months) {
+      const start = new Date(from.getFullYear(), month + k, 1)
+      const day = dateIn(start.getFullYear(), start.getMonth(), first.getDate())
+      if (!(day <= to)) return days
+      if (day >= startOfDay(from) && repeatsOn(entry, first, day)) {
+        days.push(day)
+      }
+    }
+  }
+  for (let day = startOfDay(from); day <= to; day = addDays(day, 1)) {
+    if (repeatsOn(entry, first, day)) days.push(day)
+  }
+  return days
+}
 
 /** When `reminder` goes off on `day`, or null if it doesn't. Ignores follow-ups. */
 export function occurrenceOn(reminder: Reminder, day: Date): Date | null {
   const first = new Date(reminder.at)
   if (!isRepeating(reminder)) return isSameDay(first, day) ? first : null
-  if (startOfDay(day) < startOfDay(first)) return null
-  if (!reminder.days!.includes(weekdayOf(day) as never)) return null
-  if (reminder.skipped?.includes(dayKey(day))) return null
   const at = startOfDay(day)
+  if (!repeatsOn(reminder, first, at)) return null
   at.setHours(first.getHours(), first.getMinutes(), 0, 0)
   return at
 }
@@ -38,11 +87,9 @@ export function firingsBetween(
     }
     return result
   }
-  for (
-    let day = startOfDay(new Date(from - lookBack));
-    day.getTime() <= to;
-    day = addDays(day, 1)
-  ) {
+  const first = new Date(reminder.at)
+  const since = new Date(from - lookBack)
+  for (const day of repeatDays(reminder, first, since, new Date(to))) {
     const occ = occurrenceOn(reminder, day)
     if (!occ) continue
     for (let k = 0; k <= times; k++) {
@@ -75,14 +122,8 @@ export function blockTimes(
   }
   const times = []
   // Start a day early, for a time that runs past midnight into `from`.
-  for (
-    let day = startOfDay(new Date(from.getTime() - length));
-    day < to;
-    day = addDays(day, 1)
-  ) {
-    if (day < startOfDay(first)) continue
-    if (!block.days!.includes(weekdayOf(day) as Weekday)) continue
-    if (block.skipped?.includes(dayKey(day))) continue
+  const since = new Date(from.getTime() - length)
+  for (const day of repeatDays(block, first, since, to)) {
     const start = new Date(day)
     start.setHours(first.getHours(), first.getMinutes(), 0, 0)
     if (overlaps(start)) {
@@ -111,7 +152,7 @@ interface Timeline {
 
 const timelines = new WeakMap<object, Timeline>()
 
-function timelineOf<T extends { days?: Weekday[] }>(
+function timelineOf<T extends Repeat>(
   list: T[],
   startOf: (entry: T) => number,
   endOf: (entry: T) => number,

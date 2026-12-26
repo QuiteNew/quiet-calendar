@@ -1,6 +1,6 @@
 import { addDays, fromDayKey, startOfDay, weekdayOf } from './dates.ts'
-import { isRepeating } from './recurrence.ts'
-import type { CalendarData, Reminder, TimeBlock, Weekday } from './types.ts'
+import { everyOf, isRepeating, type Repeat } from './recurrence.ts'
+import type { CalendarData, Reminder, TimeBlock } from './types.ts'
 
 const BYDAY = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
 
@@ -92,25 +92,36 @@ function firstDay(at: Date, days: number[]): Date {
 }
 
 /**
+ * The rule for every month or year on the date of `start`. A calendar leaves
+ * out months without that date, so from the 29th on it says the last of the
+ * dates up to it that the month has.
+ */
+function dateRule(every: 'month' | 'year', start: Date): string {
+  const freq = every === 'month' ? 'MONTHLY' : 'YEARLY'
+  const date = start.getDate()
+  const month = every === 'year' ? `;BYMONTH=${start.getMonth() + 1}` : ''
+  if (date <= 28) return `FREQ=${freq}${month};BYMONTHDAY=${date}`
+  const dates = [28, 29, 30, 31].filter((d) => d <= date)
+  return `FREQ=${freq}${month};BYMONTHDAY=${dates.join(',')};BYSETPOS=-1`
+}
+
+/**
  * When an entry happens: its start, the end for a block, and for a repeating
- * entry the weekly rule and the skipped days. A weekly rule picks its days by
+ * entry its rule and the skipped days. A weekly rule picks its days by
  * the start's own clock, so a repeating entry is written in floating local
  * time; in UTC, an entry early in the morning could land on the day before.
  */
-function timing(
-  entry: { days?: Weekday[]; skipped?: string[] },
-  start: Date,
-  end?: Date,
-): string[] {
+function timing(entry: Repeat, start: Date, end?: Date): string[] {
   if (!isRepeating(entry)) {
     return [`DTSTART:${utc(start)}`, ...(end ? [`DTEND:${utc(end)}`] : [])]
   }
-  const first = firstDay(start, entry.days!)
+  const every = everyOf(entry)
+  const first = every ? start : firstDay(start, entry.days!)
   const minutes = end ? (end.getTime() - start.getTime()) / 60_000 : 0
   return [
     `DTSTART:${floating(first, start)}`,
     ...(end ? [`DTEND:${floating(first, start, minutes)}`] : []),
-    `RRULE:FREQ=WEEKLY;BYDAY=${entry.days!.map((d) => BYDAY[d]).join(',')}`,
+    `RRULE:${every ? dateRule(every, start) : `FREQ=WEEKLY;BYDAY=${entry.days!.map((d) => BYDAY[d]).join(',')}`}`,
     // Skipped days, at the time the entry would have started.
     ...(entry.skipped?.length
       ? [
@@ -157,7 +168,7 @@ function reminderEvent(r: Reminder, stamp: string): string[] {
  * The calendar as an iCalendar (.ics) file, for opening in other calendar
  * apps. Time blocks become events with their alert, and reminders become
  * events with no length that alarm when they go off. Repeating ones of both
- * kinds repeat weekly, without their skipped days.
+ * kinds repeat as they do here, without their skipped days.
  */
 export function makeIcs(data: CalendarData, now = new Date()): string {
   const stamp = utc(now)

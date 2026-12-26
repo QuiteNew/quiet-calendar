@@ -1,15 +1,33 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
-import { dayKey, formatTime, inWeekOrder, toLocalInputValue } from './dates'
+import {
+  dayKey,
+  everyLabel,
+  formatTime,
+  inWeekOrder,
+  toLocalInputValue,
+  weekdayOf,
+} from './dates'
 import { WeekdayPicker } from './WeekdayPicker'
 import { DateField } from './DateField'
 import { TimeField } from './TimeField'
 import { parseQuickEntry, type QuickEntry } from './quickAdd'
-import { isRepeating } from './recurrence'
+import { everyOf, isRepeating, type Repeat } from './recurrence'
 import { MAX_FOLLOW_UP_MINUTES, isDayKey } from './shape'
 import type { Reminder, TimeBlock, Weekday } from './types'
 
 type Kind = 'reminder' | 'block'
+
+/** How an entry repeats, as the form asks for it. */
+type Repeats = 'never' | 'week' | 'month' | 'year'
+const REPEATS: { value: Repeats; label: string }[] = [
+  { value: 'never', label: 'Never' },
+  { value: 'week', label: 'Weekly' },
+  { value: 'month', label: 'Monthly' },
+  { value: 'year', label: 'Yearly' },
+]
+const repeatsOf = (entry: Repeat = {}): Repeats =>
+  everyOf(entry) ?? (isRepeating(entry) ? 'week' : 'never')
 
 /** An existing entry loaded into the form for editing. */
 export type Editing =
@@ -79,6 +97,17 @@ function describe(entry: QuickEntry): string {
     return `Reminder every ${every(entry.days)} at ${formatTime(entry.at)}`
   }
   return `Reminder on ${date(entry.at)} at ${formatTime(entry.at)}`
+}
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+/** What happens in a month without the date of `first`, if there is one. */
+function shortened(every: 'month' | 'year', first: Date): string {
+  if (every === 'month' && first.getDate() > 28) {
+    return ', or the last day of a shorter month'
+  }
+  const leap = first.getMonth() === 1 && first.getDate() === 29
+  return leap ? ', or the 28th when February has no 29th' : ''
 }
 
 /** A skipped day such as 2026-12-21 as "Mon, Dec 21". */
@@ -176,7 +205,11 @@ export function EntryForm({
       new Date(fromBlock?.end ?? endsAt ?? firstStart + 60 * 60 * 1000),
     ),
   )
+  const [repeats, setRepeats] = useState<Repeats>(repeatsOf(from?.entry))
   const [days, setDays] = useState<Weekday[]>(from?.entry.days ?? [])
+  /** Set for every month or year, which the date it starts on decides. */
+  const every = repeats === 'month' || repeats === 'year' ? repeats : undefined
+  const repeating = !!every || (repeats === 'week' && days.length > 0)
   // Only the entry being edited keeps its skipped days, not a copy.
   const [skipped, setSkipped] = useState(editing?.entry.skipped ?? [])
   const today = dayKey(new Date())
@@ -204,6 +237,7 @@ export function EntryForm({
     setKind(entry.kind)
     setTitle(entry.title)
     setDays(entry.days ?? [])
+    setRepeats(repeatsOf(entry))
     if (entry.kind === 'block') {
       setStart(toLocalInputValue(entry.start))
       setEnd(toLocalInputValue(entry.end))
@@ -217,6 +251,14 @@ export function EntryForm({
     const by = Date.parse(next) - Date.parse(start)
     setStart(next)
     setEnd((e) => toLocalInputValue(new Date(Date.parse(e) + by)))
+  }
+
+  function pickRepeats(next: Repeats) {
+    setRepeats(next)
+    const first = new Date(start)
+    if (next === 'week' && days.length === 0 && !Number.isNaN(+first)) {
+      setDays([weekdayOf(first) as Weekday])
+    }
   }
 
   function toggleDay(day: Weekday) {
@@ -250,24 +292,28 @@ export function EntryForm({
       return setError('Pick a day between 1970 and 9999.')
     }
     // Skipped days stay with the entry for as long as it repeats.
-    const keptSkipped =
-      days.length > 0 && skipped.length > 0 ? skipped : undefined
+    const keptSkipped = repeating && skipped.length > 0 ? skipped : undefined
+    if (repeats === 'week' && days.length === 0) {
+      return setError('Pick at least one day to repeat on.')
+    }
+    const onDays = repeats === 'week' ? days : undefined
 
     if (kind === 'reminder') {
-      const every = toInt(againEvery)
+      const minutes = toInt(againEvery)
       const times = toInt(againTimes)
-      if (every > MAX_FOLLOW_UP_MINUTES) {
+      if (minutes > MAX_FOLLOW_UP_MINUTES) {
         return setError('Send again at most a day (1440 minutes) apart.')
       }
-      if (every > 0 && (times < 1 || times > 10)) {
+      if (minutes > 0 && (times < 1 || times > 10)) {
         return setError('Send again between 1 and 10 times.')
       }
       const fields = {
         title: name,
         description: description.trim() || undefined,
         at: startDate.toISOString(),
-        days: days.length > 0 ? days : undefined,
-        followUp: every > 0 ? { everyMinutes: every, times } : undefined,
+        days: onDays,
+        every,
+        followUp: minutes > 0 ? { everyMinutes: minutes, times } : undefined,
         skipped: keptSkipped,
       }
       if (reminder) onUpdateReminder(reminder.id, fields)
@@ -276,7 +322,7 @@ export function EntryForm({
       const endDate = new Date(end)
       if (!(endDate > startDate)) return setError('End must be after start.')
       const length = endDate.getTime() - startDate.getTime()
-      if (days.length > 0 && length > 24 * 60 * 60 * 1000) {
+      if (repeating && length > 24 * 60 * 60 * 1000) {
         return setError('A repeating block can last a day at most.')
       }
       const fields = {
@@ -284,7 +330,8 @@ export function EntryForm({
         description: description.trim() || undefined,
         start: startDate.toISOString(),
         end: endDate.toISOString(),
-        days: days.length > 0 ? days : undefined,
+        days: onDays,
+        every,
         skipped: keptSkipped,
         alertMinutesBefore:
           blockAlert.trim() === '' ? undefined : toInt(blockAlert),
@@ -383,9 +430,7 @@ export function EntryForm({
 
       <div className="field-pair">
         <DayAndTime
-          label={
-            days.length > 0 ? 'First on' : kind === 'block' ? 'Starts' : 'At'
-          }
+          label={repeating ? 'First on' : kind === 'block' ? 'Starts' : 'At'}
           value={start}
           onChange={moveStart}
         />
@@ -395,9 +440,39 @@ export function EntryForm({
       </div>
 
       <fieldset className="field">
-        <legend>Repeat on</legend>
-        <WeekdayPicker days={days} onToggle={(i) => toggleDay(i as Weekday)} />
-        {days.length > 0 && skipped.some((d) => d >= today) && (
+        <legend>Repeat</legend>
+        <div className="segmented repeats">
+          {REPEATS.map((x) => (
+            <label key={x.value}>
+              <input
+                type="radio"
+                name="repeats"
+                checked={repeats === x.value}
+                onChange={() => {
+                  setError('')
+                  pickRepeats(x.value)
+                }}
+              />
+              {x.label}
+            </label>
+          ))}
+        </div>
+        {repeats === 'week' && (
+          <WeekdayPicker
+            days={days}
+            onToggle={(i) => {
+              setError('')
+              toggleDay(i as Weekday)
+            }}
+          />
+        )}
+        {every && !Number.isNaN(Date.parse(start)) && (
+          <small className="field-hint">
+            {capital(everyLabel(every, new Date(start)))}
+            {shortened(every, new Date(start))}.
+          </small>
+        )}
+        {repeating && skipped.some((d) => d >= today) && (
           <div className="skipped">
             <span>Skipped</span>
             {skipped

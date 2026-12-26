@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
-import { dayKey, formatTime, fromDayKey, inWeekOrder } from '../calendar/dates'
-import { isRepeating } from '../calendar/recurrence'
+import {
+  dayKey,
+  everyLabel,
+  formatTime,
+  fromDayKey,
+  inWeekOrder,
+} from '../calendar/dates'
+import { everyOf, isRepeating } from '../calendar/recurrence'
 import type {
   Checklist,
   ChecklistItem,
@@ -108,6 +114,10 @@ function whenItRuns(list: Checklist, day: string, blocks: TimeBlock[]): string {
   if (list.kind === 'block') {
     const block = blocks.find((b) => b.id === list.block)
     if (!block) return 'Its time block was deleted'
+    const every = everyOf(block)
+    if (every) {
+      return `With “${block.title}” ${everyLabel(every, new Date(block.start))}`
+    }
     const on = isRepeating(block)
       ? inWeekOrder(block.days!)
           .map((d) =>
