@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { importBackup } from './backup.ts'
+import { dayKey } from './dates.ts'
 import { decodeIcs, makeIcs } from './ics.ts'
 import { deviceZone } from './timeZones.ts'
 import { idFor, readIcs, type IcsFile } from './icsImport.ts'
@@ -302,6 +303,55 @@ test('a weekly event from far away falls on the days it has here', () => {
   assert.deepEqual(r.skipped, [second.toLocaleDateString('sv')])
 })
 
+test('monthly and yearly events repeat here too, by their date', () => {
+  const one = (...lines: string[]) => {
+    const { backup, oneByOne } = read(file(event(...lines)))
+    assert.equal(oneByOne, 0, lines.join(' '))
+    const all = [...(backup.reminders ?? []), ...(backup.blocks ?? [])]
+    assert.equal(all.length, 1)
+    const [x] = all
+    return [x.every, 'at' in x ? x.at : x.start, x.skipped]
+  }
+  // The same day said in different ways.
+  for (const rule of [
+    'FREQ=YEARLY',
+    'FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=12',
+    'FREQ=MONTHLY;INTERVAL=1;BYMONTH=4;BYMONTHDAY=12',
+  ]) {
+    const [every, start] = one('DTSTART;VALUE=DATE:20260412', `RRULE:${rule}`)
+    assert.equal(start, at(2026, 4, 12, 9).toISOString())
+    assert.equal(every, 'year')
+  }
+  // A birthday from before the calendar begins starts where it does.
+  assert.deepEqual(one('DTSTART;VALUE=DATE:19500412', 'RRULE:FREQ=YEARLY'), [
+    'year',
+    at(1970, 4, 12, 9).toISOString(),
+    undefined,
+  ])
+  // On a leap day it starts on the first one, not on the 28th before it.
+  assert.deepEqual(
+    one(
+      'DTSTART;VALUE=DATE:19520229',
+      'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1',
+    ),
+    ['year', at(1972, 2, 29, 9).toISOString(), undefined],
+  )
+  assert.deepEqual(
+    one(
+      'DTSTART:20260105T180000',
+      'DTEND:20260105T190000',
+      'RRULE:FREQ=MONTHLY;BYMONTHDAY=5',
+      'EXDATE:20260305T180000',
+    ),
+    ['month', at(2026, 1, 5, 18).toISOString(), ['2026-03-05']],
+  )
+  // The last day of every month is on the 31st, or the last of a shorter one.
+  assert.deepEqual(
+    one('DTSTART;VALUE=DATE:20260131', 'RRULE:FREQ=MONTHLY;BYMONTHDAY=-1'),
+    ['month', at(2026, 1, 31, 9).toISOString(), undefined],
+  )
+})
+
 test('events that repeat in other ways come in one by one', () => {
   const starts = (...lines: string[]) => {
     const { backup, oneByOne } = read(file(event(...lines)))
@@ -311,11 +361,44 @@ test('events that repeat in other ways come in one by one', () => {
       ...backup.blocks!.map((b) => b.start),
     ]
   }
-  // A birthday from long ago: last year's to the one in two years.
-  assert.deepEqual(
-    starts('DTSTART;VALUE=DATE:19500412', 'RRULE:FREQ=YEARLY'),
-    [2026, 2027, 2028].map((y) => at(y, 4, 12, 9).toISOString()),
+  // The first Monday of the month, from last year's to the one in two years.
+  const mondays = starts(
+    'DTSTART;VALUE=DATE:20200106',
+    'RRULE:FREQ=MONTHLY;BYDAY=1MO',
   )
+  assert.equal(mondays.length, 36)
+  assert.equal(mondays[0], at(2026, 1, 5, 9).toISOString())
+  // Every second year, and a 31st that leaves out the shorter months.
+  assert.deepEqual(
+    starts('DTSTART;VALUE=DATE:20220412', 'RRULE:FREQ=YEARLY;INTERVAL=2'),
+    [2026, 2028].map((y) => at(y, 4, 12, 9).toISOString()),
+  )
+  assert.equal(
+    starts('DTSTART;VALUE=DATE:20250131', 'RRULE:FREQ=MONTHLY').length,
+    21,
+  )
+  // One with an end, however far off, one first held on another day than the
+  // rule means, and the last of February, which looks like the 28th until 2028.
+  for (const [start, rule, dates] of [
+    ['20260412', 'FREQ=YEARLY;COUNT=40', ['2026-04-12', '2027-04-12']],
+    [
+      '20260105',
+      'FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=5',
+      ['2026-01-05', '2026-04-05'],
+    ],
+    [
+      '20260228',
+      'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1',
+      ['2026-02-28', '2027-02-28', '2028-02-29'],
+    ],
+  ] as const) {
+    assert.deepEqual(
+      starts(`DTSTART;VALUE=DATE:${start}`, `RRULE:${rule}`)
+        .map((x) => dayKey(new Date(x)))
+        .slice(0, dates.length),
+      dates,
+    )
+  }
   // Up to and with a day, written as a moment in UTC or as a day alone.
   const course = [
     'DTSTART;TZID=Europe/Berlin:20261201T100000',
@@ -400,8 +483,38 @@ test('a calendar exported from here comes back as it was, not twice', () => {
         skipped: ['2026-12-24'],
         updatedAt: 9,
       },
+      {
+        id: 'rent',
+        title: 'Rent',
+        at: at(2026, 12, 31, 9).toISOString(),
+        every: 'month' as const,
+        skipped: ['2027-02-28'],
+        updatedAt: 9,
+      },
+      {
+        id: 'first',
+        title: 'Pay',
+        at: at(2026, 12, 1, 9).toISOString(),
+        every: 'month' as const,
+        updatedAt: 9,
+      },
+      {
+        id: 'leap',
+        title: 'Leap day',
+        at: at(2024, 2, 29, 9).toISOString(),
+        every: 'year' as const,
+        updatedAt: 9,
+      },
     ],
     blocks: [
+      {
+        id: 'review',
+        title: 'Review',
+        start: at(2026, 1, 30, 23).toISOString(),
+        end: at(2026, 1, 31, 1).toISOString(),
+        every: 'month' as const,
+        updatedAt: 9,
+      },
       {
         id: 'gym',
         title: 'Gym',
@@ -420,7 +533,7 @@ test('a calendar exported from here comes back as it was, not twice', () => {
   const { backup } = read(makeIcs(here, NOW))
   const again = importBackup(here, backup, 50)
   assert.deepEqual([again.added, again.updated], [0, 0])
-  assert.equal(again.data.reminders.length, 2)
+  assert.equal(again.data.reminders.length, 5)
 
   const none = { ...here, reminders: [], blocks: [] }
   const back = importBackup(none, backup, 50).data

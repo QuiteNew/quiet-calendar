@@ -1,6 +1,7 @@
 import ICAL from 'ical.js'
 import type { Backup } from './backup.ts'
 import { ALL_DAY_HOUR, OWN_UID, looksLikeIcs } from './ics.ts'
+import { repeatDays, type Repeat } from './recurrence.ts'
 import { isBlock, isReminder } from './shape.ts'
 import { DAY_MS, addDays, dayKey, startOfDay, weekdayOf } from './dates.ts'
 import { dayNumber, daysOfRule, type RepeatRule } from './repeatRule.ts'
@@ -16,8 +17,8 @@ export interface IcsFile {
   /** Events for whole days, which became reminders at ALL_DAY_HOUR. */
   allDay: number
   /**
-   * Events that repeat in a way this calendar can't, such as every month or
-   * up to some day, which came in as single ones.
+   * Events that repeat in a way this calendar can't, such as every other week
+   * or up to some day, which came in as single ones.
    */
   oneByOne: number
   /** Events that couldn't be read. */
@@ -224,7 +225,7 @@ function entryFrom(
   id: string,
   start: Date,
   end: Date,
-  repeat: { days?: Weekday[]; skipped?: string[] } = {},
+  repeat: Repeat = {},
 ): Entry | null {
   const year = start.getFullYear()
   if (!(year >= 1970 && end.getFullYear() <= 9999)) return null
@@ -464,6 +465,58 @@ function weeklyEntry(
   })
 }
 
+/** How many years a rule is compared over, so that a leap year is in it. */
+const YEARS_COMPARED = 5
+
+/**
+ * The event as one entry that repeats every month or year on its date, if
+ * that means the same days. Rules can say the same in many ways, so the days
+ * themselves are compared. Null otherwise.
+ */
+function dateEntry(
+  event: Event,
+  changed: number[],
+  zones: Zones,
+): Entry | null {
+  const rules = rulesOf(event)
+  if (rules.length !== 1 || event.component.hasProperty('rdate')) return null
+  const { rule, until } = rules[0]
+  if (rule.freq !== 'MONTHLY' && rule.freq !== 'YEARLY') return null
+  if (rule.count !== null || until) return null
+  if (!event.allDay && usualLength(event) > DAY_MS) return null
+  // Birthdays can be from before the calendar begins.
+  const begin = new Date(1970, 0, 1)
+  const early = event.start < begin
+  const from = early ? begin : event.start
+  // To the end of a month, as its last day may count at any time of day.
+  const to = new Date(
+    new Date(
+      from.getFullYear() + YEARS_COMPARED,
+      from.getMonth() + 1,
+    ).getTime() - 1,
+  )
+  const moments = ruleMoments(event, rules, zones, from, to)
+  const meant = moments.map(dayKey)
+  if (!early && meant[0] !== dayKey(event.start)) return null
+
+  // An early one starts on its own date, not on the last day of a shorter
+  // month before it.
+  const start = moments.find((d) => d.getDate() === event.start.getDate())
+  if (!start) return null
+  const wanted = meant.slice(moments.indexOf(start)).join()
+  const every = (['month', 'year'] as const).find(
+    (x) =>
+      repeatDays({ every: x }, start, start, to).map(dayKey).join() === wanted,
+  )
+  if (!every) return null
+  const skipped = leftOut(event, changed, zones).days
+  const end = new Date(start.getTime() + usualLength(event))
+  return entryFrom(event, idFor(event.uid), start, end, {
+    every,
+    ...(skipped.length > 0 ? { skipped } : {}),
+  })
+}
+
 /**
  * How long a repeating event takes, in ms: by the clock on the wall, so that
  * one first held on a night the clocks change keeps its usual length.
@@ -569,9 +622,10 @@ export function readIcs(text: string, now = new Date()): IcsFile | string {
   for (const event of series) {
     try {
       const without = changed.get(event.uid) ?? []
-      const weekly = weeklyEntry(event, without, zones)
-      if (weekly) {
-        if (!keep(weekly)) unread++
+      const repeating =
+        weeklyEntry(event, without, zones) ?? dateEntry(event, without, zones)
+      if (repeating) {
+        if (!keep(repeating)) unread++
         else if (event.allDay) allDay++
         continue
       }

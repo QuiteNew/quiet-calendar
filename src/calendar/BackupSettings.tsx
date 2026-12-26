@@ -68,9 +68,7 @@ function icsNotes({ allDay, oneByOne, unread }: IcsFile): string[] {
     allDay > 0 &&
       `${events(allDay, 'all-day')} will remind at ${formatHour(ALL_DAY_HOUR)}.`,
     oneByOne > 0 &&
-      `${events(oneByOne, 'repeating')} that ${
-        oneByOne === 1 ? "isn't weekly or has" : "aren't weekly or have"
-      } an end will be added one by one, from a year ago to two years ahead.`,
+      `${events(oneByOne, 'repeating')} that can't repeat the same way here will be added one by one, from a year ago to two years ahead.`,
     unread > 0 && `${events(unread, 'damaged')} couldn't be read.`,
     'What you brought in from this calendar before is not added twice.',
   ].filter((x) => typeof x === 'string')

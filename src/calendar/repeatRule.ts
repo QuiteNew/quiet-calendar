@@ -70,13 +70,13 @@ const isIn = (list: number[], value: number, length: number) =>
 /** Whether `day` is one the rule means, apart from its interval and count. */
 function matches(rule: RepeatRule, start: number, day: number): boolean {
   const { year, month, date, weekday } = partsOf(day)
-  const first = partsOf(start)
-  const monthLength = partsOf(dayNumber(year, month + 1, 1) - 1).date
-  const yearStart = dayNumber(year, 0, 1)
-  const yearLength = dayNumber(year + 1, 0, 1) - yearStart
-  const yearDay = day - yearStart + 1
-
   if (rule.byMonth.length > 0 && !rule.byMonth.includes(month + 1)) return false
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+  const yearLength = leap ? 366 : 365
+  const monthLength =
+    month === 1 ? (leap ? 29 : 28) : [3, 5, 8, 10].includes(month) ? 30 : 31
+  const yearDay = day - dayNumber(year, 0, 1) + 1
+
   if (rule.byYearDay.length > 0 && !isIn(rule.byYearDay, yearDay, yearLength)) {
     return false
   }
@@ -100,6 +100,7 @@ function matches(rule: RepeatRule, start: number, day: number): boolean {
   if (rule.byMonthDay.length > 0 || rule.byYearDay.length > 0) return true
 
   // Nothing says which day of the period, so it is the one of the start.
+  const first = partsOf(start)
   if (rule.freq === 'WEEKLY') return weekday === first.weekday
   if (rule.freq === 'MONTHLY') return date === first.date
   if (rule.freq === 'YEARLY') {
