@@ -2,7 +2,7 @@ import ICAL from 'ical.js'
 import type { Backup } from './backup.ts'
 import { ALL_DAY_HOUR, OWN_UID, looksLikeIcs } from './ics.ts'
 import { repeatDays, type Repeat } from './recurrence.ts'
-import { isBlock, isReminder } from './shape.ts'
+import { MAX_INTERVAL, isBlock, isReminder } from './shape.ts'
 import { DAY_MS, addDays, dayKey, startOfDay, weekdayOf } from './dates.ts'
 import { dayNumber, daysOfRule, type RepeatRule } from './repeatRule.ts'
 import { deviceZone, momentIn, zoneFormat } from './timeZones.ts'
@@ -17,8 +17,8 @@ export interface IcsFile {
   /** Events for whole days, which became reminders at ALL_DAY_HOUR. */
   allDay: number
   /**
-   * Events that repeat in a way this calendar can't, such as every other week
-   * or up to some day, which came in as single ones.
+   * Events that repeat in a way this calendar can't, such as on two
+   * dates a month or its last working day, which came in as single ones.
    */
   oneByOne: number
   /** Events that couldn't be read. */
@@ -456,7 +456,7 @@ function lastDay(
 
 /**
  * The event as one repeating entry, if it repeats as entries here do: on
- * weekdays and every week, with a last day or without. Null otherwise.
+ * weekdays or every few days, with a last day or without. Null otherwise.
  */
 function weeklyEntry(
   event: Event,
@@ -466,14 +466,17 @@ function weeklyEntry(
   const rules = rulesOf(event)
   if (rules.length !== 1 || event.component.hasProperty('rdate')) return null
   const { rule } = rules[0]
+  const n = rule.interval
   const plain =
-    (rule.freq === 'WEEKLY' || rule.freq === 'DAILY') &&
-    rule.interval === 1 &&
+    (rule.freq === 'WEEKLY' ||
+      (rule.freq === 'DAILY' && (n === 1 || rule.byDay.length === 0))) &&
+    n <= MAX_INTERVAL &&
     [rule.byMonth, rule.byMonthDay, rule.byYearDay, rule.bySetPos].every(
       (x) => x.length === 0,
     )
   if (!plain || (!event.allDay && usualLength(event) > DAY_MS)) return null
-  const week = addDays(startOfDay(event.start), 7)
+  // All its weekdays, in the weeks up to the next ones it is on.
+  const week = addDays(startOfDay(event.start), 7 * n)
   const first = ruleMoments(event, rules, zones, event.start, week).filter(
     (d) => d < week,
   )
@@ -481,32 +484,54 @@ function weeklyEntry(
   if (first.length === 0 || until === null) return null
   // One that ends keeps a first time the rule doesn't mean.
   if (until && dayKey(first[0]) !== dayKey(event.start)) return null
-  const days = [...new Set(first.map(weekdayOf))].sort() as Weekday[]
+  const daily = rule.freq === 'DAILY' && n > 1
+  const repeat: Repeat = {
+    ...(daily
+      ? { every: 'day' }
+      : { days: [...new Set(first.map(weekdayOf))].sort() as Weekday[] }),
+    ...(n > 1 ? { interval: n } : {}),
+    ...(until ? { until } : {}),
+  }
+  // Weeks that start on Sunday there can be other ones than here.
+  if (n > 1 && !daily) {
+    const to = new Date(addDays(startOfDay(first[0]), 7 * n * 4).getTime() - 1)
+    const there = ruleMoments(event, rules, zones, first[0], to).map(dayKey)
+    const here = repeatDays(repeat, first[0], first[0], to).map(dayKey)
+    if (there.join() !== here.join()) return null
+  }
   const skipped = leftOut(event, changed, zones).days
   // A time by this device's clock may not exist on its first day, when the
   // clocks go forward over it. Entries repeat at the time they start, so this
   // one starts on the next day that has it.
   const { time, tzid } = timeOf(event.component, 'dtstart')!
   const byThisClock = !tzid && time.zone !== ICAL.Timezone.utcTimezone
-  const later = ruleMoments(event, rules, zones, first[0], addDays(week, 7))
+  const next = addDays(week, 7 * n)
+  const later = ruleMoments(event, rules, zones, first[0], next)
   const start =
     (byThisClock &&
       later.find((d) => event.allDay || d.getHours() === time.hour)) ||
     first[0]
   const end = new Date(start.getTime() + usualLength(event))
   return entryFrom(event, idFor(event.uid), start, end, {
-    days,
-    ...(until ? { until } : {}),
+    ...repeat,
     ...(skipped.length > 0 ? { skipped } : {}),
   })
+}
+
+/** Which weekday of the month a rule names, as an entry says it, if it does. */
+function weekdayOfRule(rule: RepeatRule): Repeat['by'] {
+  if (rule.byDay.length !== 1) return undefined
+  // "The 1st Monday", or "of the Mondays, the 1st".
+  const place = rule.byDay[0].nth || rule.bySetPos[0]
+  return place ? (place < 0 ? 'last' : 'weekday') : undefined
 }
 
 /** How many years a rule is compared over, so that a leap year is in it. */
 const YEARS_COMPARED = 5
 
 /**
- * The event as one entry that repeats every month or year on its date, if
- * that means the same days. Rules can say the same in many ways, so the days
+ * The event as one entry that repeats every month or year, on its date or on
+ * a weekday such as the first Monday, if that means the same days. Rules can say the same in many ways, so the days
  * themselves are compared. Null otherwise.
  */
 function dateEntry(
@@ -518,17 +543,18 @@ function dateEntry(
   if (rules.length !== 1 || event.component.hasProperty('rdate')) return null
   const { rule } = rules[0]
   if (rule.freq !== 'MONTHLY' && rule.freq !== 'YEARLY') return null
+  const n = rule.interval
+  if (n > MAX_INTERVAL) return null
   if (!event.allDay && usualLength(event) > DAY_MS) return null
   // Birthdays can be from before the calendar begins.
   const begin = new Date(1970, 0, 1)
   const early = event.start < begin
   const from = early ? begin : event.start
+  const years =
+    YEARS_COMPARED * (rule.freq === 'YEARLY' ? n : Math.ceil(n / 12))
   // To the end of a month, as its last day may count at any time of day.
   const to = new Date(
-    new Date(
-      from.getFullYear() + YEARS_COMPARED,
-      from.getMonth() + 1,
-    ).getTime() - 1,
+    new Date(from.getFullYear() + years, from.getMonth() + 1).getTime() - 1,
   )
   const moments = ruleMoments(event, rules, zones, from, to)
   const meant = moments.map(dayKey)
@@ -536,22 +562,32 @@ function dateEntry(
 
   // An early one starts on its own date, not on the last day of a shorter
   // month before it.
-  const start = moments.find((d) => d.getDate() === event.start.getDate())
+  const by = weekdayOfRule(rule)
+  const start = by
+    ? moments[0]
+    : moments.find((d) => d.getDate() === event.start.getDate())
   if (!start) return null
   const until = lastDay(event, rules[0], zones)
   if (until === null) return null
   const wanted = meant.slice(moments.indexOf(start)).join()
-  const every = (['month', 'year'] as const).find(
-    (x) =>
-      repeatDays({ every: x, until }, start, start, to).map(dayKey).join() ===
-      wanted,
-  )
-  if (!every) return null
+  // Every month, but only in April, is every year. The rule's own word comes
+  // first, as either fits one that ends after a single time.
+  const own = rule.freq === 'YEARLY' ? 'year' : 'month'
+  const units: Repeat['every'][] =
+    n === 1 ? [own, own === 'year' ? 'month' : 'year'] : [own]
+  const repeat = units
+    .map((every): Repeat => ({
+      every,
+      ...(by ? { by } : {}),
+      ...(n > 1 ? { interval: n } : {}),
+      ...(until ? { until } : {}),
+    }))
+    .find((x) => repeatDays(x, start, start, to).map(dayKey).join() === wanted)
+  if (!repeat) return null
   const skipped = leftOut(event, changed, zones).days
   const end = new Date(start.getTime() + usualLength(event))
   return entryFrom(event, idFor(event.uid), start, end, {
-    every,
-    ...(until ? { until } : {}),
+    ...repeat,
     ...(skipped.length > 0 ? { skipped } : {}),
   })
 }

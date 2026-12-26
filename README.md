@@ -211,12 +211,13 @@ An .ics file from another calendar, such as one exported from Google Calendar,
 Outlook or Apple Calendar, can be brought in with the same Import button. An
 event becomes a time block with its place, description and alert, and one
 without a length a reminder. An event for a whole day becomes a reminder at
-9:00. Events that repeat every day, week, month or year, such as a birthday or a
-course with a last day, repeat here the same way, without the days taken out
-there. Others, such as the first Monday of the month or every other week, come
-in one by one, from a year ago to two years ahead. Bringing the same calendar in
-again adds only what is new and updates what has changed there since, and a file
-exported from here gives back the entries it was made from.
+9:00. Events that repeat in a way this calendar knows, such as a birthday, a
+club on the first Monday of the month or a course with a last day, repeat here
+the same way, without the days taken out there. Others, such as the last working
+day of the month, come in one by one, from a year ago to two years ahead.
+Bringing the same calendar in again adds only what is new and updates what has
+changed there since, and a file exported from here gives back the entries it was
+made from.
 
 ## Running the sync server
 

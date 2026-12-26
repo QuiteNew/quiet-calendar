@@ -361,18 +361,26 @@ test('events that repeat in other ways come in one by one', () => {
       ...backup.blocks!.map((b) => b.start),
     ]
   }
-  // The first Monday of the month, from last year's to the one in two years.
-  const mondays = starts(
-    'DTSTART;VALUE=DATE:20200106',
-    'RRULE:FREQ=MONTHLY;BYDAY=1MO',
+  // The last working day, from last year's to the one in two years.
+  const working = starts(
+    'DTSTART;VALUE=DATE:20200131',
+    'RRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1',
   )
-  assert.equal(mondays.length, 36)
-  assert.equal(mondays[0], at(2026, 1, 5, 9).toISOString())
-  // Every second year, and a 31st that leaves out the shorter months.
-  assert.deepEqual(
-    starts('DTSTART;VALUE=DATE:20220412', 'RRULE:FREQ=YEARLY;INTERVAL=2'),
-    [2026, 2028].map((y) => at(y, 4, 12, 9).toISOString()),
-  )
+  assert.equal(working.length, 36)
+  assert.equal(working[0], at(2025, 12, 31, 9).toISOString())
+  // Two days a month, a fifth Friday, which not every month has, and weeks
+  // from Sunday, so that Sunday and the Wednesday after it go together.
+  for (const [start, rule, count] of [
+    ['20260112', 'FREQ=MONTHLY;BYDAY=2MO,4MO', 71],
+    ['20260130', 'FREQ=MONTHLY;BYDAY=5FR', 12],
+    ['20260104', 'FREQ=WEEKLY;INTERVAL=2;WKST=SU;BYDAY=SU,WE', 156],
+    ['20260105', 'FREQ=DAILY;INTERVAL=2;BYDAY=MO', 78],
+    ['20260105', 'FREQ=WEEKLY;INTERVAL=100', 2],
+  ] as const) {
+    const all = starts(`DTSTART;VALUE=DATE:${start}`, `RRULE:${rule}`)
+    assert.equal(all.length, count, rule)
+  }
+  // A 31st that leaves out the shorter months.
   assert.equal(
     starts('DTSTART;VALUE=DATE:20250131', 'RRULE:FREQ=MONTHLY').length,
     21,
@@ -418,6 +426,67 @@ test('events that repeat in other ways come in one by one', () => {
     ),
     three,
   )
+})
+
+test('events every few weeks or on the first Monday repeat here too', () => {
+  const one = (start: string, rule: string) => {
+    const { backup, oneByOne } = read(
+      file(event(`DTSTART;VALUE=DATE:${start}`, `RRULE:${rule}`)),
+    )
+    assert.equal(oneByOne, 0, rule)
+    const [x] = backup.reminders!
+    const { days, every, by, interval, until } = x
+    const said = { days, every, by, interval, until }
+    return [dayKey(new Date(x.at)), JSON.parse(JSON.stringify(said))]
+  }
+  for (const [start, rule, repeat] of [
+    // Thursday first, then the Monday of the second week after.
+    [
+      '20270107',
+      'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH',
+      { days: [0, 3], interval: 2 },
+    ],
+    ['20270104', 'FREQ=WEEKLY;INTERVAL=3;WKST=SU', { days: [0], interval: 3 }],
+    ['20270104', 'FREQ=DAILY;INTERVAL=3', { every: 'day', interval: 3 }],
+    [
+      '20270104',
+      'FREQ=DAILY;INTERVAL=3;COUNT=3',
+      { every: 'day', interval: 3, until: '2027-01-10' },
+    ],
+    ['20270104', 'FREQ=MONTHLY;INTERVAL=3', { every: 'month', interval: 3 }],
+    ['20270104', 'FREQ=YEARLY;INTERVAL=10', { every: 'year', interval: 10 }],
+    ['20270104', 'FREQ=MONTHLY;BYDAY=1MO', { every: 'month', by: 'weekday' }],
+    [
+      '20270104',
+      'FREQ=MONTHLY;BYDAY=MO;BYSETPOS=1',
+      { every: 'month', by: 'weekday' },
+    ],
+    ['20270129', 'FREQ=MONTHLY;BYDAY=-1FR', { every: 'month', by: 'last' }],
+    [
+      '20270122',
+      'FREQ=MONTHLY;INTERVAL=2;BYDAY=4FR',
+      { every: 'month', by: 'weekday', interval: 2 },
+    ],
+    // The fourth Thursday of November, which is the last one in most years.
+    [
+      '20291122',
+      'FREQ=YEARLY;BYMONTH=11;BYDAY=4TH',
+      { every: 'year', by: 'weekday' },
+    ],
+    [
+      '20301128',
+      'FREQ=YEARLY;BYMONTH=11;BYDAY=-1TH',
+      { every: 'year', by: 'last' },
+    ],
+  ] as const) {
+    const day = `${start.slice(0, 4)}-${start.slice(4, 6)}-${start.slice(6)}`
+    assert.deepEqual(one(start, rule), [day, repeat], rule)
+  }
+  // From before the calendar begins, it is in the same years as ever.
+  assert.deepEqual(one('19650412', 'FREQ=YEARLY;INTERVAL=10'), [
+    '1975-04-12',
+    { every: 'year', interval: 10 },
+  ])
 })
 
 test('events with an end repeat up to their last day', () => {
@@ -474,6 +543,7 @@ test('events with an end repeat up to their last day', () => {
     ['FREQ=DAILY;UNTIL=20260420', 7, undefined, '2026-04-20'],
     ['FREQ=DAILY;COUNT=3', 3, undefined, '2026-04-14'],
     ['FREQ=YEARLY;COUNT=40', undefined, 'year', '2065-04-12'],
+    ['FREQ=YEARLY;UNTIL=20260601', undefined, 'year', '2026-06-01'],
     ['FREQ=MONTHLY;UNTIL=20270101', undefined, 'month', '2027-01-01'],
     ['FREQ=MONTHLY;UNTIL=20990101', undefined, 'month', '2099-01-01'],
   ] as const) {
@@ -485,7 +555,7 @@ test('one time of a series changed later replaces the one brought in', () => {
   const master = event(
     'UID:m',
     'DTSTART:20261201T090000Z',
-    'RRULE:FREQ=MONTHLY;INTERVAL=2;COUNT=2',
+    'RRULE:FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=1,15;COUNT=3',
   )
   const before = read(file(master)).backup.reminders!
   const after = read(
@@ -511,7 +581,7 @@ test('rules by the hour, and a file whose events are long over', () => {
   assert.match(String(readIcs(file(hourly), NOW)), /could be read/)
   const over = event(
     'DTSTART:20101201T090000Z',
-    'RRULE:FREQ=WEEKLY;INTERVAL=2;COUNT=5',
+    'RRULE:FREQ=MONTHLY;BYDAY=1WE,3WE;COUNT=5',
   )
   assert.match(String(readIcs(file(over), NOW)), /more than a year ago/)
 })
@@ -552,6 +622,24 @@ test('a calendar exported from here comes back as it was, not twice', () => {
         updatedAt: 9,
       },
       {
+        id: 'club',
+        title: 'Club',
+        at: at(2026, 12, 7, 19).toISOString(),
+        every: 'month' as const,
+        by: 'weekday' as const,
+        interval: 2,
+        updatedAt: 9,
+      },
+      {
+        id: 'water',
+        title: 'Water',
+        at: at(2026, 12, 7, 19).toISOString(),
+        every: 'day' as const,
+        interval: 3,
+        until: '2027-03-01',
+        updatedAt: 9,
+      },
+      {
         id: 'leap',
         title: 'Leap day',
         at: at(2024, 2, 29, 9).toISOString(),
@@ -587,7 +675,7 @@ test('a calendar exported from here comes back as it was, not twice', () => {
   const { backup } = read(makeIcs(here, NOW))
   const again = importBackup(here, backup, 50)
   assert.deepEqual([again.added, again.updated], [0, 0])
-  assert.equal(again.data.reminders.length, 5)
+  assert.equal(again.data.reminders.length, 7)
 
   const none = { ...here, reminders: [], blocks: [] }
   const back = importBackup(none, backup, 50).data
