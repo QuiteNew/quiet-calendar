@@ -1,5 +1,5 @@
 import { daysLabel, fromDayKey, inWeekOrder } from './dates.ts'
-import { everyOf, type Repeat } from './recurrence.ts'
+import { everyOf, weekdayPlace, type Repeat } from './recurrence.ts'
 import type { Reminder, TimeBlock } from './types.ts'
 
 /** "1st", "22nd", "13th". */
@@ -19,9 +19,30 @@ const weekdays = (days: number[]) =>
     ),
   )
 
+const PLACES = ['first', 'second', 'third', 'fourth']
+
+/**
+ * What an entry first on `first` goes by each month or year: "the 5th",
+ * "Dec 24", "the first Monday" or "the last Friday of November".
+ */
+export function onLabel({ every, by }: Repeat, first: Date): string {
+  const place = weekdayPlace(by, first)
+  if (place) {
+    const weekday = first.toLocaleDateString(undefined, { weekday: 'long' })
+    const which = `the ${PLACES[place - 1] ?? 'last'} ${weekday}`
+    return every === 'month'
+      ? which
+      : `${which} of ${first.toLocaleDateString(undefined, { month: 'long' })}`
+  }
+  return every === 'month'
+    ? `the ${ordinal(first.getDate())}`
+    : first.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+}
+
 /**
  * How a repeating entry first on `first` repeats: "every Mon and Wed", "every
- * other week on Mon", "every month on the 5th", "every 2 years on Dec 24".
+ * other week on Mon", "every month on the first Monday", "every 2 years on
+ * Dec 24".
  */
 export function everyLabel(entry: Repeat, first: Date): string {
   const every = everyOf(entry)
@@ -39,12 +60,7 @@ export function everyLabel(entry: Repeat, first: Date): string {
         : `every ${n} ${unit}s`
   if (!every) return `${often} on ${days}`
   if (every === 'day') return often
-  return every === 'month'
-    ? `${often} on the ${ordinal(first.getDate())}`
-    : `${often} on ${first.toLocaleDateString(undefined, {
-        day: 'numeric',
-        month: 'short',
-      })}`
+  return `${often} on ${onLabel(entry, first)}`
 }
 
 /** ", until Jun 30", with the year if it isn't this one, or nothing. */

@@ -1485,6 +1485,12 @@ input::placeholder {
   font-variant-numeric: tabular-nums;
 }
 
+.sentence select {
+  width: auto;
+  max-width: 100%;
+  padding-block: 0.35rem;
+}
+
 .sentence input:disabled {
   opacity: 0.5;
 }

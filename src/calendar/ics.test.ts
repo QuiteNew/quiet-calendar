@@ -136,10 +136,18 @@ test('a repeating block first on a day the clocks change ends after it starts', 
 })
 
 test('entries every month or year get a rule by their date', () => {
-  const rule = (every: 'month' | 'year', month: number, date: number) => {
+  const rule = (
+    every: 'month' | 'year',
+    month: number,
+    date: number,
+    by?: 'weekday' | 'last',
+  ) => {
     const at = new Date(2028, month, date, 9).toISOString()
     const lines = unfold(
-      makeIcs({ ...empty, reminders: [{ id: 'r', title: 'R', at, every }] }),
+      makeIcs({
+        ...empty,
+        reminders: [{ id: 'r', title: 'R', at, every, by }],
+      }),
     )
     return lines.find((x) => x.startsWith('RRULE:'))
   }
@@ -152,6 +160,12 @@ test('entries every month or year get a rule by their date', () => {
   assert.equal(
     rule('year', 11, 24),
     'RRULE:FREQ=YEARLY;BYMONTH=12;BYMONTHDAY=24',
+  )
+  // January 3, 2028 is a Monday, November 24 a Friday.
+  assert.equal(rule('month', 0, 3, 'weekday'), 'RRULE:FREQ=MONTHLY;BYDAY=1MO')
+  assert.equal(
+    rule('year', 10, 24, 'last'),
+    'RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=-1FR',
   )
   assert.equal(
     rule('year', 1, 29),

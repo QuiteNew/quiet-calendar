@@ -1,5 +1,11 @@
-import { addDays, fromDayKey } from './dates.ts'
-import { everyOf, isRepeating, repeatDays, type Repeat } from './recurrence.ts'
+import { addDays, fromDayKey, weekdayOf } from './dates.ts'
+import {
+  everyOf,
+  isRepeating,
+  repeatDays,
+  type Repeat,
+  weekdayPlace,
+} from './recurrence.ts'
 import type { CalendarData, Reminder, TimeBlock } from './types.ts'
 
 const FREQ = { day: 'DAILY', week: 'WEEKLY', month: 'MONTHLY', year: 'YEARLY' }
@@ -84,20 +90,23 @@ function alarm(minutes: number, title: string): string[] {
 }
 
 /** The first day an entry repeats on, whether or not that one is skipped. */
-function firstDay({ days, every, interval }: Repeat, at: Date): Date {
+function firstDay({ days, every, by, interval }: Repeat, at: Date): Date {
   const within = addDays(at, 7 * (interval ?? 1))
-  return repeatDays({ days, every, interval }, at, at, within)[0] ?? at
+  return repeatDays({ days, every, by, interval }, at, at, within)[0] ?? at
 }
 
 /**
- * The part of a rule that says it is on the date of `start`. A calendar leaves
+ * The part of a rule that says it is on the date of `start`, or on its
+ * weekday, such as the first Monday of the month. A calendar leaves
  * out months without that date, so from the 29th on it says the last of the
  * dates up to it that the month has.
  */
-function dateRule(every: 'day' | 'month' | 'year', start: Date): string {
+function dateRule({ every, by }: Repeat, start: Date): string {
   if (every === 'day') return ''
   const date = start.getDate()
+  const place = weekdayPlace(by, start)
   const month = every === 'year' ? `;BYMONTH=${start.getMonth() + 1}` : ''
+  if (place) return `${month};BYDAY=${place}${BYDAY[weekdayOf(start)]}`
   if (date <= 28) return `${month};BYMONTHDAY=${date}`
   const dates = [28, 29, 30, 31].filter((d) => d <= date)
   return `${month};BYMONTHDAY=${dates.join(',')};BYSETPOS=-1`
@@ -123,7 +132,7 @@ function timing(entry: Repeat, start: Date, end?: Date): string[] {
   const n = entry.interval ?? 1
   const interval = n === 1 ? '' : `;INTERVAL=${n}${every ? '' : ';WKST=MO'}`
   const on = every
-    ? dateRule(every, start)
+    ? dateRule(entry, start)
     : `;BYDAY=${entry.days!.map((d) => BYDAY[d]).join(',')}`
   const minutes = end ? (end.getTime() - start.getTime()) / 60_000 : 0
   return [

@@ -72,6 +72,7 @@ export function isReminder(v: unknown): v is Reminder {
     optional(v.days, isWeekdays) &&
     // One only a newer version knows is kept, and shows once.
     optional(v.every, isText) &&
+    optional(v.by, isText) &&
     optional(v.interval, isInterval) &&
     optional(v.until, isDayKey) &&
     optional(v.skipped, isDayList) &&
@@ -91,6 +92,7 @@ export function isBlock(v: unknown): v is TimeBlock {
     !optional(v.description, isNote) ||
     !optional(v.days, isWeekdays) ||
     !optional(v.every, isText) ||
+    !optional(v.by, isText) ||
     !optional(v.interval, isInterval) ||
     !optional(v.until, isDayKey) ||
     !optional(v.skipped, isDayList) ||

@@ -253,3 +253,63 @@ test('every few days counts days, not hours', () => {
   const daily = { ...water(new Date(2027, 11, 30, 9), 1), interval: undefined }
   assert.equal(daysIn(daily, 2027).length, 2)
 })
+
+test('the first Monday or the last Friday of a month', () => {
+  const club = reminder('month', new Date(2027, 0, 4, 9), { by: 'weekday' })
+  assert.deepEqual(daysIn(club, 2027), [
+    '2027-01-04',
+    '2027-02-01',
+    '2027-03-01',
+    '2027-04-05',
+    '2027-05-03',
+    '2027-06-07',
+    '2027-07-05',
+    '2027-08-02',
+    '2027-09-06',
+    '2027-10-04',
+    '2027-11-01',
+    '2027-12-06',
+  ])
+  const payday = reminder('month', new Date(2027, 0, 29, 9), { by: 'last' })
+  const fridays = daysIn(payday, 2027)
+  assert.deepEqual(fridays.slice(0, 5), [
+    '2027-01-29',
+    '2027-02-26',
+    '2027-03-26',
+    '2027-04-30',
+    '2027-05-28',
+  ])
+  // A fifth one is the last, as not every month has five.
+  assert.deepEqual(daysIn({ ...payday, by: 'weekday' }, 2027), fridays)
+  const holiday = reminder('year', new Date(2026, 10, 26, 9), { by: 'weekday' })
+  assert.deepEqual(daysIn(holiday, 2026, 2028), [
+    '2026-11-26',
+    '2027-11-25',
+    '2028-11-23',
+  ])
+  assert.ok(isReminder(club))
+  // A way only a newer version knows goes by the date.
+  const newer = { ...club, by: 'moon' } as unknown as Reminder
+  assert.ok(isReminder(newer))
+  assert.equal(daysIn(newer, 2027)[1], '2027-02-04')
+})
+
+test('a weekday of the month is that one in every month', () => {
+  for (let date = 1; date <= 31; date++) {
+    for (const by of ['weekday', 'last'] as const) {
+      const first = new Date(2026, 11, date, 9)
+      if (by === 'last' && date < 25) continue
+      const all = daysIn(reminder('month', first, { by }), 2026, 2031)
+      assert.equal(all.length, 61)
+      for (const key of all) {
+        const [y, m, d] = key.split('-').map(Number)
+        const day = new Date(y, m - 1, d)
+        assert.equal(day.getDay(), first.getDay())
+        const week = new Date(y, m - 1, d + 7)
+        if (by === 'last' || date > 28) {
+          assert.notEqual(week.getMonth(), day.getMonth())
+        } else assert.equal(Math.ceil(d / 7), Math.ceil(date / 7))
+      }
+    }
+  }
+})

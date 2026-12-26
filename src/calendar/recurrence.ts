@@ -5,7 +5,7 @@ import type { Reminder, TimeBlock, Weekday } from './types.ts'
 /** The parts of an entry that say on which days it happens again. */
 export type Repeat = Pick<
   Reminder,
-  'days' | 'every' | 'interval' | 'until' | 'skipped'
+  'days' | 'every' | 'by' | 'interval' | 'until' | 'skipped'
 >
 
 /** Set for an entry that repeats by the day or the date, not on weekdays. */
@@ -20,9 +20,30 @@ export const isRepeating = (entry: Repeat) =>
 export const isOver = (entry: Repeat, day: Date) =>
   isRepeating(entry) && !!entry.until && entry.until < dayKey(day)
 
-/** The day in a month for something on the `date`th: its last if it is short. */
-const dateIn = (year: number, month: number, date: number) =>
-  new Date(year, month, Math.min(date, new Date(year, month + 1, 0).getDate()))
+/**
+ * Which weekday of the month an entry first on `first` is on: 1 for the first
+ * to 4, or -1 for the last. Undefined for one that goes by the date.
+ */
+export function weekdayPlace(by: Repeat['by'], first: Date) {
+  if (by !== 'weekday' && by !== 'last') return undefined
+  // Not every month has a fifth one, so that is the last.
+  const place = Math.ceil(first.getDate() / 7)
+  return by === 'last' || place > 4 ? -1 : place
+}
+
+/** The day in a month that an entry first on `first` is on. */
+function dayIn(year: number, month: number, by: Repeat['by'], first: Date) {
+  const last = new Date(year, month + 1, 0)
+  const place = weekdayPlace(by, first)
+  // Something on the 31st is on the last day of a shorter month.
+  if (!place) {
+    return new Date(year, month, Math.min(first.getDate(), last.getDate()))
+  }
+  const back = (weekdayOf(last) - weekdayOf(first) + 7) % 7
+  if (place < 0) return new Date(year, month, last.getDate() - back)
+  const ahead = (weekdayOf(first) - weekdayOf(new Date(year, month, 1)) + 7) % 7
+  return new Date(year, month, 1 + ahead + (place - 1) * 7)
+}
 
 /** Which day, week, month or year `day` is in, counted from some fixed one. */
 function periodOf(every: Repeat['every'], day: Date): number {
@@ -49,7 +70,7 @@ function repeatsOn(entry: Repeat, first: Date, day: Date): boolean {
     return false
   }
   const { year, month } = { year: day.getFullYear(), month: day.getMonth() }
-  return day.getDate() === dateIn(year, month, first.getDate()).getDate()
+  return day.getDate() === dayIn(year, month, entry.by, first).getDate()
 }
 
 /** The days from that of `from` up to `to` that a repeating entry is on. */
@@ -66,7 +87,8 @@ export function repeatDays(
     const month = entry.every === 'year' ? first.getMonth() : from.getMonth()
     for (let k = 0; ; k += months) {
       const start = new Date(from.getFullYear(), month + k, 1)
-      const day = dateIn(start.getFullYear(), start.getMonth(), first.getDate())
+      const [y, m] = [start.getFullYear(), start.getMonth()]
+      const day = dayIn(y, m, entry.by, first)
       if (!(day <= to)) return days
       if (day >= startOfDay(from) && repeatsOn(entry, first, day)) {
         days.push(day)

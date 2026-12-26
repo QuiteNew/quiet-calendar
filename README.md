@@ -35,16 +35,17 @@ a time block takes its end along.
 
 Reminders have a title, an optional description that is shown in the
 notification, and a time. They can repeat daily, weekly on chosen days, or every
-month or year on their date, and can be sent again every few minutes, a set
-number of times. Something on the 31st is on the last day of shorter months. It
-can also be every 3 days, every other week, every 3 months or every 5 years.
-Repeating can have a last day, for a course or a treatment. Time blocks reserve
-a stretch of time, can repeat in the same ways, can have a note of their own,
-and can alert you a chosen number of minutes before they start. The note shows
-under the block in Today and the list, and in its alert. A repeating reminder or
-block opened from a day in Today, the week or the month can skip just that day,
-which can be undone, and the rest of its days stay as they are. Upcoming skipped
-days are listed in its sheet, where one can be brought back.
+month or year on their date or on a weekday such as the first Monday or the last
+Friday, and can be sent again every few minutes, a set number of times.
+Something on the 31st is on the last day of shorter months. It can also be every
+3 days, every other week, every 3 months or every 5 years. Repeating can have a
+last day, for a course or a treatment. Time blocks reserve a stretch of time,
+can repeat in the same ways, can have a note of their own, and can alert you a
+chosen number of minutes before they start. The note shows under the block in
+Today and the list, and in its alert. A repeating reminder or block opened from
+a day in Today, the week or the month can skip just that day, which can be
+undone, and the rest of its days stay as they are. Upcoming skipped days are
+listed in its sheet, where one can be brought back.
 
 The app opens on Today. At the top it shows what is on now and how long is
 left, or what comes next and how soon, then today's checklists with how many

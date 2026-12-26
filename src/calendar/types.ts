@@ -19,6 +19,11 @@ export interface Reminder {
    */
   every?: 'day' | 'month' | 'year'
   /**
+   * Every month or year on the weekday it starts on instead of the date: the
+   * same one of the month, such as the first Monday, or the last one.
+   */
+  by?: 'weekday' | 'last'
+  /**
    * Repeats only every so many days, weeks, months or years, counted from the
    * one it starts in. Missing means every one.
    */
@@ -59,6 +64,11 @@ export interface TimeBlock {
    * instead. In a month too short for that date it is on the last day.
    */
   every?: 'day' | 'month' | 'year'
+  /**
+   * Every month or year on the weekday it starts on instead of the date: the
+   * same one of the month, such as the first Monday, or the last one.
+   */
+  by?: 'weekday' | 'last'
   /**
    * Repeats only every so many days, weeks, months or years, counted from the
    * one it starts in. Missing means every one.

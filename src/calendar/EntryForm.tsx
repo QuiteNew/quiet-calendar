@@ -13,7 +13,7 @@ import { DateField } from './DateField'
 import { TimeField } from './TimeField'
 import { parseQuickEntry, type QuickEntry } from './quickAdd'
 import { everyOf, isRepeating, repeatDays, type Repeat } from './recurrence'
-import { everyLabel, untilLabel } from './repeatLabel'
+import { everyLabel, onLabel, untilLabel } from './repeatLabel'
 import { MAX_FOLLOW_UP_MINUTES, MAX_INTERVAL, isDayKey } from './shape'
 import type { Reminder, TimeBlock, Weekday } from './types'
 
@@ -99,15 +99,26 @@ function describe(entry: QuickEntry): string {
   return `Reminder on ${date(entry.at)} at ${formatTime(entry.at)}`
 }
 
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
-
 /** What happens in a month without the date of `first`, if there is one. */
 function shortened(every: 'month' | 'year', first: Date): string {
   if (every === 'month' && first.getDate() > 28) {
-    return ', or the last day of a shorter month'
+    return 'On the last day of a month too short for it.'
   }
   const leap = first.getMonth() === 1 && first.getDate() === 29
-  return leap ? ', or the 28th when February has no 29th' : ''
+  return leap ? 'On the 28th in years without a 29th of February.' : ''
+}
+
+type By = NonNullable<Repeat['by']> | 'date'
+
+/** What something first on `first` can go by each month or year. */
+function waysToGoBy(first: Date): By[] {
+  const length = new Date(first.getFullYear(), first.getMonth() + 1, 0)
+  const date = first.getDate()
+  return [
+    'date',
+    ...(date <= 28 ? (['weekday'] as const) : []),
+    ...(date + 7 > length.getDate() ? (['last'] as const) : []),
+  ]
 }
 
 /** A skipped day such as 2026-12-21 as "Mon, Dec 21". */
@@ -208,11 +219,19 @@ export function EntryForm({
   const [repeats, setRepeats] = useState<Repeats>(repeatsOf(from?.entry))
   const [days, setDays] = useState<Weekday[]>(from?.entry.days ?? [])
   const [apart, setApart] = useState(String(from?.entry.interval ?? 1))
+  const [goesBy, setGoesBy] = useState<By>(from?.entry.by ?? 'date')
   const [until, setUntil] = useState(from?.entry.until ?? '')
   /** Set for every month or year, which the date it starts on decides. */
   const every = repeats === 'month' || repeats === 'year' ? repeats : undefined
   const repeating =
     repeats === 'day' || !!every || (repeats === 'week' && days.length > 0)
+  const firstDay = new Date(start)
+  const ways = Number.isNaN(+firstDay) ? [] : waysToGoBy(firstDay)
+  // The fourth Friday may be the last one of the next month picked, or not.
+  const by =
+    goesBy === 'date' || ways.includes(goesBy)
+      ? goesBy
+      : (ways.find((x) => x !== 'date') ?? 'date')
   // Only the entry being edited keeps its skipped days, not a copy.
   const [skipped, setSkipped] = useState(editing?.entry.skipped ?? [])
   const today = dayKey(new Date())
@@ -242,6 +261,7 @@ export function EntryForm({
     setDays(entry.days ?? [])
     setRepeats(repeatsOf(entry))
     setApart('1')
+    setGoesBy('date')
     setUntil(entry.until ?? '')
     if (entry.kind === 'block') {
       setStart(toLocalInputValue(entry.start))
@@ -316,6 +336,7 @@ export function EntryForm({
       days:
         daily && !interval ? EVERY_DAY : repeats === 'week' ? days : undefined,
       every: daily && interval ? 'day' : every,
+      by: every && by !== 'date' ? by : undefined,
       interval,
       until: lastDay,
     }
@@ -498,6 +519,25 @@ export function EntryForm({
               }}
             />
             {toInt(apart) === 1 ? repeats : `${repeats}s`}
+            {every && ways.length > 0 && (
+              <>
+                {' on '}
+                <select
+                  aria-label="On which day"
+                  value={by}
+                  onChange={(e) => setGoesBy(e.target.value as By)}
+                >
+                  {ways.map((x) => (
+                    <option key={x} value={x}>
+                      {onLabel(
+                        { every, by: x === 'date' ? undefined : x },
+                        firstDay,
+                      )}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
           </p>
         )}
         {repeats === 'week' && (
@@ -509,16 +549,8 @@ export function EntryForm({
             }}
           />
         )}
-        {every && !Number.isNaN(Date.parse(start)) && (
-          <small className="field-hint">
-            {capital(
-              everyLabel(
-                { every, interval: toInt(apart) || 1 },
-                new Date(start),
-              ),
-            )}
-            {shortened(every, new Date(start))}.
-          </small>
+        {every && by === 'date' && shortened(every, firstDay) && (
+          <small className="field-hint">{shortened(every, firstDay)}</small>
         )}
         {repeats !== 'never' && (
           <div className="field repeat-until">
