@@ -14,13 +14,13 @@ export interface Reminder {
   /** Weekdays to repeat on. Empty or missing means it goes off once. */
   days?: Weekday[]
   /**
-   * Repeats every month or year instead, on the date it starts on. In a month
-   * too short for that date it is on the last day.
+   * Repeats by the day, or every month or year on the date it starts on,
+   * instead. In a month too short for that date it is on the last day.
    */
-  every?: 'month' | 'year'
+  every?: 'day' | 'month' | 'year'
   /**
-   * Repeats only every so many weeks, months or years, counted from the one
-   * it starts in. Missing means every one.
+   * Repeats only every so many days, weeks, months or years, counted from the
+   * one it starts in. Missing means every one.
    */
   interval?: number
   /** The last day a repeating one can be on, as a local date (2026-12-21). */
@@ -55,13 +55,13 @@ export interface TimeBlock {
    */
   days?: Weekday[]
   /**
-   * Repeats every month or year instead, on the date it starts on. In a month
-   * too short for that date it is on the last day.
+   * Repeats by the day, or every month or year on the date it starts on,
+   * instead. In a month too short for that date it is on the last day.
    */
-  every?: 'month' | 'year'
+  every?: 'day' | 'month' | 'year'
   /**
-   * Repeats only every so many weeks, months or years, counted from the one
-   * it starts in. Missing means every one.
+   * Repeats only every so many days, weeks, months or years, counted from the
+   * one it starts in. Missing means every one.
    */
   interval?: number
   /** The last day a repeating one can be on, as a local date (2026-12-21). */

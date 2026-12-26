@@ -179,3 +179,11 @@ test('every few weeks start on the first day they are on', () => {
   assert.ok(lines.includes('DTSTART:20270118T090000'), lines.join())
   assert.ok(lines.includes('RRULE:FREQ=WEEKLY;INTERVAL=2;WKST=MO;BYDAY=MO'))
 })
+
+test('every few days is a daily rule', () => {
+  const at = new Date(2027, 0, 5, 9).toISOString()
+  const plants = { id: 'r', title: 'P', at, every: 'day' as const, interval: 3 }
+  const lines = unfold(makeIcs({ ...empty, reminders: [plants] }))
+  assert.ok(lines.includes('DTSTART:20270105T090000'))
+  assert.ok(lines.includes('RRULE:FREQ=DAILY;INTERVAL=3'), lines.join())
+})

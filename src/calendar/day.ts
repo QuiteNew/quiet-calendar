@@ -74,7 +74,8 @@ export function entryMeta(item: DayItem): string {
   }
   if (isRepeating(item.entry)) {
     const { entry } = item
-    const weekly = !everyOf(entry) && (entry.interval ?? 1) === 1
+    const weekly =
+      !everyOf(entry) && entry.days?.length !== 7 && (entry.interval ?? 1) === 1
     const how = weekly ? 'weekly' : everyLabel(entry, new Date(entry.at))
     return `Repeats ${how}${untilLabel(entry.until)}`
   }

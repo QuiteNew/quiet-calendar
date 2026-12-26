@@ -19,6 +19,12 @@ test('how an entry repeats, in words', () => {
     everyLabel({ every: 'year', interval: 5 }, first),
     `every 5 years on ${on}`,
   )
+  assert.equal(everyLabel({ every: 'day' }, first), 'every day')
+  assert.equal(
+    everyLabel({ every: 'day', interval: 2 }, first),
+    'every other day',
+  )
+  assert.equal(everyLabel({ days: [0, 1, 2, 3, 4, 5, 6] }, first), 'every day')
   const day = first.toLocaleDateString(undefined, { weekday: 'short' })
   assert.equal(everyLabel({ days: [4] }, first), `every ${day}`)
   assert.equal(

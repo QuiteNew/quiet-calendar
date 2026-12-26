@@ -27,7 +27,9 @@ export function everyLabel(entry: Repeat, first: Date): string {
   const every = everyOf(entry)
   const n = entry.interval ?? 1
   const days = weekdays(entry.days ?? [])
-  if (!every && n === 1) return `every ${days}`
+  if (!every && n === 1) {
+    return entry.days?.length === 7 ? 'every day' : `every ${days}`
+  }
   const unit = every ?? 'week'
   const often =
     n === 1
@@ -36,6 +38,7 @@ export function everyLabel(entry: Repeat, first: Date): string {
         ? `every other ${unit}`
         : `every ${n} ${unit}s`
   if (!every) return `${often} on ${days}`
+  if (every === 'day') return often
   return every === 'month'
     ? `${often} on the ${ordinal(first.getDate())}`
     : `${often} on ${first.toLocaleDateString(undefined, {

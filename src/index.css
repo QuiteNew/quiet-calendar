@@ -3083,6 +3083,16 @@ input::placeholder {
 /* Phones */
 
 @media (max-width: 640px) {
+  .field .repeats {
+    align-self: stretch;
+  }
+
+  .repeats label {
+    flex: auto;
+    padding-inline: 0.2rem;
+    text-align: center;
+  }
+
   .habit {
     column-gap: 0.5rem;
   }

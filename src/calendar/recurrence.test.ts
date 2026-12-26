@@ -229,3 +229,27 @@ test('every other week stays on the same weeks for years', () => {
     if (i > 0) assert.equal(at(day) - at(all[i - 1]), 14, day)
   })
 })
+
+test('every few days counts days, not hours', () => {
+  const water = (at: Date, interval: number) => ({
+    ...reminder('month', at, { interval }),
+    every: 'day' as const,
+  })
+  assert.deepEqual(
+    daysIn(water(new Date(2026, 11, 30, 9), 3), 2027).slice(0, 3),
+    ['2027-01-02', '2027-01-05', '2027-01-08'],
+  )
+  // Each time at the same hour, also over the days the clocks change.
+  const all = firingsBetween(
+    water(new Date(2027, 0, 1, 23, 30), 2),
+    +new Date(2027, 0, 1),
+    +new Date(2029, 0, 1),
+  ).map(({ at }) => new Date(at))
+  assert.equal(all.length, 366)
+  all.forEach((at, i) => {
+    assert.equal(dayKey(at), dayKey(new Date(2027, 0, 1 + i * 2)))
+    assert.equal(at.getHours(), 23)
+  })
+  const daily = { ...water(new Date(2027, 11, 30, 9), 1), interval: undefined }
+  assert.equal(daysIn(daily, 2027).length, 2)
+})

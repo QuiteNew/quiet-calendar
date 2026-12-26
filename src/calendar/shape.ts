@@ -58,7 +58,7 @@ function isFollowUp(v: unknown) {
   )
 }
 
-/** The most weeks, months or years between two times of an entry. */
+/** The most days, weeks, months or years between two times of an entry. */
 export const MAX_INTERVAL = 99
 const isInterval = (v: unknown) => isWhole(v, 1, MAX_INTERVAL)
 

@@ -2,7 +2,7 @@ import { addDays, fromDayKey } from './dates.ts'
 import { everyOf, isRepeating, repeatDays, type Repeat } from './recurrence.ts'
 import type { CalendarData, Reminder, TimeBlock } from './types.ts'
 
-const FREQ = { week: 'WEEKLY', month: 'MONTHLY', year: 'YEARLY' }
+const FREQ = { day: 'DAILY', week: 'WEEKLY', month: 'MONTHLY', year: 'YEARLY' }
 const BYDAY = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
 
 /** Ends the ids of events this app writes, so it knows them again. */
@@ -94,7 +94,8 @@ function firstDay({ days, every, interval }: Repeat, at: Date): Date {
  * out months without that date, so from the 29th on it says the last of the
  * dates up to it that the month has.
  */
-function dateRule(every: 'month' | 'year', start: Date): string {
+function dateRule(every: 'day' | 'month' | 'year', start: Date): string {
+  if (every === 'day') return ''
   const date = start.getDate()
   const month = every === 'year' ? `;BYMONTH=${start.getMonth() + 1}` : ''
   if (date <= 28) return `${month};BYMONTHDAY=${date}`

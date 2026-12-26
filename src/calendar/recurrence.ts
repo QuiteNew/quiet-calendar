@@ -8,11 +8,11 @@ export type Repeat = Pick<
   'days' | 'every' | 'interval' | 'until' | 'skipped'
 >
 
-/** Set for an entry on the same date every month or year. */
+/** Set for an entry that repeats by the day or the date, not on weekdays. */
 export const everyOf = ({ every }: Repeat) =>
-  every === 'month' || every === 'year' ? every : undefined
+  every === 'day' || every === 'month' || every === 'year' ? every : undefined
 
-/** Whether a reminder or time block repeats, on weekdays or by the date. */
+/** Whether a reminder or time block repeats, in any way. */
 export const isRepeating = (entry: Repeat) =>
   !!everyOf(entry) || (entry.days?.length ?? 0) > 0
 
@@ -24,14 +24,15 @@ export const isOver = (entry: Repeat, day: Date) =>
 const dateIn = (year: number, month: number, date: number) =>
   new Date(year, month, Math.min(date, new Date(year, month + 1, 0).getDate()))
 
-/** Which week, month or year `day` is in, counted from some fixed one. */
-function periodOf(every: 'month' | 'year' | undefined, day: Date): number {
+/** Which day, week, month or year `day` is in, counted from some fixed one. */
+function periodOf(every: Repeat['every'], day: Date): number {
   const [year, month] = [day.getFullYear(), day.getMonth()]
   if (every === 'year') return year
   if (every === 'month') return year * 12 + month
+  const date = dayNumber(year, month, day.getDate())
+  if (every === 'day') return date
   // From Monday to Sunday, whichever day this device's weeks start on.
-  const monday = dayNumber(year, month, day.getDate()) - weekdayOf(day)
-  return Math.floor(monday / 7)
+  return Math.floor((date - weekdayOf(day)) / 7)
 }
 
 /** Whether an entry first on `first` repeats on the start of a day, `day`. */
@@ -43,6 +44,7 @@ function repeatsOn(entry: Repeat, first: Date, day: Date): boolean {
   const apart = periodOf(every, day) - periodOf(every, first)
   if (apart % (entry.interval ?? 1) !== 0) return false
   if (!every) return !!entry.days?.includes(weekdayOf(day) as Weekday)
+  if (every === 'day') return true
   if (entry.every === 'year' && day.getMonth() !== first.getMonth()) {
     return false
   }
@@ -58,7 +60,7 @@ export function repeatDays(
   to: Date,
 ): Date[] {
   const days: Date[] = []
-  if (everyOf(entry)) {
+  if (entry.every === 'month' || entry.every === 'year') {
     // Straight to its day in each month, or in its one month of the year.
     const months = entry.every === 'year' ? 12 : 1
     const month = entry.every === 'year' ? first.getMonth() : from.getMonth()

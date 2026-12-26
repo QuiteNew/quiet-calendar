@@ -20,15 +20,20 @@ import type { Reminder, TimeBlock, Weekday } from './types'
 type Kind = 'reminder' | 'block'
 
 /** How an entry repeats, as the form asks for it. */
-type Repeats = 'never' | 'week' | 'month' | 'year'
+type Repeats = 'never' | 'day' | 'week' | 'month' | 'year'
 const REPEATS: { value: Repeats; label: string }[] = [
   { value: 'never', label: 'Never' },
+  { value: 'day', label: 'Daily' },
   { value: 'week', label: 'Weekly' },
   { value: 'month', label: 'Monthly' },
   { value: 'year', label: 'Yearly' },
 ]
-const repeatsOf = (entry: Repeat = {}): Repeats =>
-  everyOf(entry) ?? (isRepeating(entry) ? 'week' : 'never')
+const EVERY_DAY: Weekday[] = [0, 1, 2, 3, 4, 5, 6]
+const repeatsOf = (entry: Repeat = {}): Repeats => {
+  if (!isRepeating(entry)) return 'never'
+  const daily = entry.days?.length === 7 && (entry.interval ?? 1) === 1
+  return everyOf(entry) ?? (daily ? 'day' : 'week')
+}
 
 /** An existing entry loaded into the form for editing. */
 export type Editing =
@@ -206,7 +211,8 @@ export function EntryForm({
   const [until, setUntil] = useState(from?.entry.until ?? '')
   /** Set for every month or year, which the date it starts on decides. */
   const every = repeats === 'month' || repeats === 'year' ? repeats : undefined
-  const repeating = !!every || (repeats === 'week' && days.length > 0)
+  const repeating =
+    repeats === 'day' || !!every || (repeats === 'week' && days.length > 0)
   // Only the entry being edited keeps its skipped days, not a copy.
   const [skipped, setSkipped] = useState(editing?.entry.skipped ?? [])
   const today = dayKey(new Date())
@@ -295,7 +301,6 @@ export function EntryForm({
     if (repeats === 'week' && days.length === 0) {
       return setError('Pick at least one day to repeat on.')
     }
-    const onDays = repeats === 'week' ? days : undefined
     const lastDay = repeating && until ? until : undefined
     if (lastDay && lastDay < dayKey(startDate)) {
       return setError('The last day is before the first.')
@@ -305,7 +310,15 @@ export function EntryForm({
       return setError(`Repeat between 1 and ${MAX_INTERVAL} ${repeats}s apart.`)
     }
     const interval = repeating && n > 1 ? n : undefined
-    const repeat = { days: onDays, every, interval, until: lastDay }
+    // Every day is saved as all the weekdays, which older versions know too.
+    const daily = repeats === 'day'
+    const repeat: Repeat = {
+      days:
+        daily && !interval ? EVERY_DAY : repeats === 'week' ? days : undefined,
+      every: daily && interval ? 'day' : every,
+      interval,
+      until: lastDay,
+    }
     // Its first time is in the weeks up to the next one it is on, or never.
     const soon = addDays(startDate, 7 * n)
     if (lastDay && !repeatDays(repeat, startDate, startDate, soon).length) {

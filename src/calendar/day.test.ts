@@ -223,3 +223,18 @@ test('a month of days is quick to fill with years of entries', () => {
   assert.ok(performance.now() - begun < 100)
   assert.ok(items > 42)
 })
+
+test('a repeating reminder says how often', () => {
+  const meta = (more: object) => {
+    const entry = { id: 'r', title: 'R', at: at(16, 9), ...more }
+    return entryMeta({ kind: 'reminder', entry, at: new Date(entry.at) })
+  }
+  assert.equal(meta({ days: [0, 2] }), 'Repeats weekly')
+  assert.equal(meta({ days: [0, 1, 2, 3, 4, 5, 6] }), 'Repeats every day')
+  assert.equal(meta({ every: 'day', interval: 3 }), 'Repeats every 3 days')
+  assert.equal(meta({ every: 'month' }), 'Repeats every month on the 16th')
+  assert.match(
+    meta({ days: [2], interval: 2 }),
+    /^Repeats every other week on /,
+  )
+})
