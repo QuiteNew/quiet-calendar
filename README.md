@@ -26,7 +26,8 @@ with a year or without, "in 3 days", "in 2 weeks", "next month", times like 4pm,
 min", "in 20 min" or "in an hour and a half", and "every" with days, "day",
 "weekday" or "weekend". A range with "every", like "gym every tue thu 7-8pm",
 makes a repeating time block. "Rent every month on the 5th 9am", "every 5th" and
-"every dec 24" repeat by the date.
+"every dec 24" repeat by the date. "From jan 4" and "until june" or "until mar
+1" say when something that repeats begins and ends.
 
 Days are picked from a small calendar and times from a list of quarter hours,
 or typed the way they come to mind: 930, 17.30 or 5:30 pm. Moving the start of

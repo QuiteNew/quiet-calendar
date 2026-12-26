@@ -6,7 +6,9 @@ import {
   everyLabel,
   formatTime,
   inWeekOrder,
+  startOfDay,
   toLocalInputValue,
+  untilLabel,
   weekdayOf,
 } from './dates'
 import { WeekdayPicker } from './WeekdayPicker'
@@ -89,16 +91,19 @@ function describe(entry: QuickEntry): string {
       ),
     )
   const first = entry.kind === 'block' ? entry.start : entry.at
+  // The weekdays don't say when it starts, if that isn't today.
+  const later = entry.days && startOfDay(first) > new Date()
+  const end = (later ? `, from ${date(first)}` : '') + untilLabel(entry.until)
   const again = entry.every
     ? everyLabel(entry.every, first)
     : entry.days && `every ${every(entry.days)}`
   if (entry.kind === 'block') {
     const times = `${formatTime(entry.start)} – ${formatTime(entry.end)}`
     return again
-      ? `Time block ${again}, ${times}`
+      ? `Time block ${again}, ${times}${end}`
       : `Time block on ${date(entry.start)}, ${times}`
   }
-  if (again) return `Reminder ${again} at ${formatTime(entry.at)}`
+  if (again) return `Reminder ${again} at ${formatTime(entry.at)}${end}`
   return `Reminder on ${date(entry.at)} at ${formatTime(entry.at)}`
 }
 
@@ -242,6 +247,7 @@ export function EntryForm({
     setTitle(entry.title)
     setDays(entry.days ?? [])
     setRepeats(repeatsOf(entry))
+    setUntil(entry.until ?? '')
     if (entry.kind === 'block') {
       setStart(toLocalInputValue(entry.start))
       setEnd(toLocalInputValue(entry.end))

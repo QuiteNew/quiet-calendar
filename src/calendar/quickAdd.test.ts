@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { dayKey } from './dates.ts'
 import { parseQuickEntry, type QuickEntry } from './quickAdd.ts'
 
 // Wednesday 16 December 2026, 10:00 local time.
@@ -394,4 +395,53 @@ test('monthly and yearly can be part of a title', () => {
     const x = parse(text)
     assert.deepEqual([x?.title, x?.every], [title, undefined])
   }
+})
+
+test('until says the last day of something that repeats', () => {
+  const said = (text: string) => {
+    const x = parse(text)
+    if (!x) return null
+    const at = x.kind === 'block' ? x.start : x.at
+    return [x.title, x.until, dayKey(at)]
+  }
+  for (const [text, until] of [
+    ['gym every tue thu 7-8pm until jan 30', '2027-01-30'],
+    ['gym until jan 30 every tue thu 7-8pm', '2027-01-30'],
+    ['gym every tue 7pm till 30.1.', '2027-01-30'],
+    ['gym every tue 7pm until 2027-01-30', '2027-01-30'],
+    ['gym every tue 7pm until friday', '2026-12-18'],
+    ['gym every tue 7pm until the 5th', '2027-01-05'],
+    ['gym every tue 7pm until next month', '2027-01-16'],
+    ['gym every tue until june 7pm', '2027-06-30'],
+    ['gym every tue 7pm until december', '2026-12-31'],
+    ['gym every tue 7pm until feb 2028', '2028-02-29'],
+    ['gym every tue 7pm until 2027', '2027-12-31'],
+    ['gym every month 9am until 11am until june', '2027-06-30'],
+  ]) {
+    assert.deepEqual(said(text), ['Gym', until, '2026-12-16'], text)
+  }
+  // With a first day too, for days of the week and for a date.
+  assert.deepEqual(said('course every tue 7pm from jan 4 until mar 1'), [
+    'Course',
+    '2027-03-01',
+    '2027-01-04',
+  ])
+  assert.deepEqual(said('rent every 5th 9am until june'), [
+    'Rent',
+    '2027-06-30',
+    '2027-01-05',
+  ])
+})
+
+test('until something that is no last day reads as before', () => {
+  // Without repeating, the date is the day it is on.
+  assert.deepEqual(parse('pay until fri 9am'), {
+    kind: 'reminder',
+    title: 'Pay',
+    at: on(18, 9),
+  })
+  assert.equal(parse('wait until june 9am')?.title, 'Wait until june')
+  assert.equal(parse('gym every tue 9am until 11am')?.until, undefined)
+  assert.equal(parse('gym every tue 9am until 11am')?.kind, 'block')
+  assert.equal(parse('gym every tue 9am until 1999')?.until, undefined)
 })

@@ -1,4 +1,4 @@
-import { addDays, startOfDay, weekdayOf } from './dates.ts'
+import { addDays, dayKey, startOfDay, weekdayOf } from './dates.ts'
 import type { Weekday } from './types.ts'
 
 /** What a typed line like "dentist tue 4pm" turns into. */
@@ -6,6 +6,8 @@ export type QuickEntry = {
   title: string
   days?: Weekday[]
   every?: 'month' | 'year'
+  /** The last day of a repeating one, as 2026-12-21. */
+  until?: string
 } & ({ kind: 'reminder'; at: Date } | { kind: 'block'; start: Date; end: Date })
 
 const DAY_NAMES = [
@@ -129,6 +131,28 @@ function writtenDate(
   return m[3]
     ? exactDate(+m[3], month - 1, day)
     : calendarDate(month - 1, day, now)
+}
+
+/**
+ * The end of "june", "june 2027" or "2027" and how many words it takes, or
+ * null. A month without a year is the next one to end.
+ */
+function endOfPeriod(
+  words: string[],
+  at: number,
+  now: Date,
+): { day: Date; words: number } | null {
+  const yearIn = (text = '') => {
+    const year = /^\d{4}$/.test(text) ? Number(text) : 0
+    return year >= now.getFullYear() ? year : null
+  }
+  const only = yearIn(words[at])
+  if (only) return { day: new Date(only, 11, 31), words: 1 }
+  const m = month(words[at] ?? '')
+  if (m === null) return null
+  const year = yearIn(words[at + 1])
+  const next = now.getFullYear() + (m < now.getMonth() ? 1 : 0)
+  return { day: new Date(year ?? next, m + 1, 0), words: year ? 2 : 1 }
 }
 
 /** The day in "24" or "24th", or null. */
@@ -266,6 +290,8 @@ export function parseQuickEntry(
   let day: Date | null = null
   let repeat: Weekday[] = []
   let every: 'month' | 'year' | undefined
+  /** The last day, and the words that say it if they only mean that. */
+  let until: { day: Date; at: number[]; before: Date | null } | null = null
   let start: number | null = null
   let end: number | null = null
   let inMinutes: number | null = null
@@ -295,6 +321,8 @@ export function parseQuickEntry(
   for (let i = 0; i < lower.length; i++) {
     const w = lower[i]
     const next = lower[i + 1] ?? ''
+    const last = /^(until|till)$/.test(lower[i - 1] ?? '')
+    const before: Date | null = day
 
     if (w === 'today' || w === 'tonight') {
       day = startOfDay(now)
@@ -352,6 +380,7 @@ export function parseQuickEntry(
       if (days.length > 0) {
         repeat = [...new Set(days)].sort()
         for (let x = i; x < k; x++) take(x)
+        i = k - 1
       }
     } else if (weekday(w) !== null) {
       const ahead = (weekday(w)! - weekdayOf(now) + 7) % 7
@@ -376,6 +405,11 @@ export function parseQuickEntry(
         take(i, i + 1, ...(year ? [i + 2] : []))
         if (year) i += 2
       }
+    } else if (last && endOfPeriod(lower, i, now)) {
+      const { day: end, words } = endOfPeriod(lower, i, now)!
+      const at = Array.from({ length: words }, (_, k) => i + k)
+      until = { day: end, at, before }
+      i += words - 1
     } else if (
       (w === 'the' && ORDINAL.test(next)) ||
       (every === 'month' && ORDINAL.test(w))
@@ -473,6 +507,13 @@ export function parseQuickEntry(
       }
       i = last
     }
+    // "Until friday" is the last day of something that repeats.
+    if (last && day && day !== before) until = { day, at: [], before }
+  }
+  const repeats = every !== undefined || repeat.length > 0
+  if (until && repeats) {
+    take(...until.at)
+    if (until.at.length === 0) day = until.before
   }
 
   // A length needs a start and no other end. A day or more is left alone.
@@ -521,8 +562,7 @@ export function parseQuickEntry(
     either &&
     (tonight ||
       (day?.getTime() === startOfDay(now).getTime() &&
-        repeat.length === 0 &&
-        !every &&
+        !repeats &&
         over(day) &&
         atTime(day, start + 12 * 60) > now))
   ) {
@@ -531,15 +571,17 @@ export function parseQuickEntry(
     if (end !== null) end = (end + 12 * 60) % (24 * 60)
   }
 
-  // A repeating entry starts from today. Otherwise, with no day given, the
+  // A repeating entry starts from the day given or today. Otherwise, with no day given, the
   // time is the next one to come: today or tomorrow.
   // "Friday midnight" is where Friday ends.
   let base = day ?? startOfDay(now)
   if (midnight && day) base = addDays(day, 1)
-  if (every) base = day ?? startOfDay(now)
-  else if (repeat.length > 0) base = startOfDay(now)
+  if (repeats) base = day ?? startOfDay(now)
   else if (!day && atTime(base, start) <= now) base = addDays(base, 1)
-  const again = every ? { every } : repeat.length > 0 ? { days: repeat } : {}
+  const again = {
+    ...(every ? { every } : repeat.length > 0 ? { days: repeat } : {}),
+    ...(until && repeats ? { until: dayKey(until.day) } : {}),
+  }
   if (lasts) end = (start + lasts.minutes) % (24 * 60)
 
   if (end !== null) {
