@@ -87,15 +87,17 @@ function describe(entry: QuickEntry): string {
         }),
       ),
     )
+  const first = entry.kind === 'block' ? entry.start : entry.at
+  const again = entry.every
+    ? everyLabel(entry.every, first)
+    : entry.days && `every ${every(entry.days)}`
   if (entry.kind === 'block') {
     const times = `${formatTime(entry.start)} – ${formatTime(entry.end)}`
-    return entry.days
-      ? `Time block every ${every(entry.days)}, ${times}`
+    return again
+      ? `Time block ${again}, ${times}`
       : `Time block on ${date(entry.start)}, ${times}`
   }
-  if (entry.days) {
-    return `Reminder every ${every(entry.days)} at ${formatTime(entry.at)}`
-  }
+  if (again) return `Reminder ${again} at ${formatTime(entry.at)}`
   return `Reminder on ${date(entry.at)} at ${formatTime(entry.at)}`
 }
 

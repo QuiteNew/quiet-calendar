@@ -2,9 +2,11 @@ import { addDays, startOfDay, weekdayOf } from './dates.ts'
 import type { Weekday } from './types.ts'
 
 /** What a typed line like "dentist tue 4pm" turns into. */
-export type QuickEntry =
-  | { kind: 'reminder'; title: string; at: Date; days?: Weekday[] }
-  | { kind: 'block'; title: string; start: Date; end: Date; days?: Weekday[] }
+export type QuickEntry = {
+  title: string
+  days?: Weekday[]
+  every?: 'month' | 'year'
+} & ({ kind: 'reminder'; at: Date } | { kind: 'block'; start: Date; end: Date })
 
 const DAY_NAMES = [
   'monday',
@@ -73,12 +75,14 @@ function range(text: string): [number, number] | null {
   return [start, end]
 }
 
-/** The next `day` of `month` from today on, this year or next. */
+/**
+ * The next `day` of `month` from today on. A 29th of February can be up to
+ * eight years away.
+ */
 function calendarDate(month: number, day: number, now: Date): Date | null {
-  for (const year of [now.getFullYear(), now.getFullYear() + 1]) {
-    const d = new Date(year, month, day)
-    if (d.getMonth() !== month) return null
-    if (d >= startOfDay(now)) return d
+  for (let ahead = 0; ahead <= 8; ahead++) {
+    const d = exactDate(now.getFullYear() + ahead, month, day)
+    if (d && d >= startOfDay(now)) return d
   }
   return null
 }
@@ -131,6 +135,17 @@ function writtenDate(
 function dayNumber(text: string): number | null {
   const m = /^(\d{1,2})(st|nd|rd|th)?$/.exec(text)
   return m ? +m[1] : null
+}
+
+const ORDINAL = /^\d{1,2}(st|nd|rd|th)$/
+
+/** The next date in "dec 24" or "24th december", or null. */
+function namedDate(a: string, b: string, now: Date): Date | null {
+  const [m, d] = month(a) !== null ? [a, b] : [b, a]
+  const [inMonth, day] = [month(m), dayNumber(d)]
+  return inMonth === null || day === null
+    ? null
+    : calendarDate(inMonth, day, now)
 }
 
 const NUMBERS = 'one two three four five six seven eight nine ten'.split(' ')
@@ -233,7 +248,8 @@ const LINKS = new Set([
 
 /**
  * Reads a short line like "dentist tue 4pm", "pilates every mon wed 8am",
- * "deep work tomorrow 9-11" or "gym every tue thu 7-8pm" and returns the entry it describes, or null when
+ * "deep work tomorrow 9-11", "gym every tue thu 7-8pm" or "rent every month on
+ * the 5th 9am" and returns the entry it describes, or null when
  * it has no title or no time. The words it understands are taken out and the
  * rest becomes the title.
  */
@@ -249,6 +265,7 @@ export function parseQuickEntry(
 
   let day: Date | null = null
   let repeat: Weekday[] = []
+  let every: 'month' | 'year' | undefined
   let start: number | null = null
   let end: number | null = null
   let inMinutes: number | null = null
@@ -305,6 +322,24 @@ export function parseQuickEntry(
     } else if (w === 'every' && next === 'weekend') {
       repeat = [5, 6]
       take(i, i + 1)
+    } else if (/^(every|each)$/.test(w) && /^(month|year)$/.test(next)) {
+      every = next as 'month' | 'year'
+      take(i, i + 1)
+      i++
+    } else if (
+      /^(monthly|yearly|annually)$/.test(w) &&
+      // Not in "monthly report", where it is part of the title.
+      (pausesAt(i + 1) || /^(at|the)$/.test(next) || clock(next) !== null)
+    ) {
+      every = w === 'monthly' ? 'month' : 'year'
+      take(i)
+    } else if (w === 'every' && namedDate(next, lower[i + 2] ?? '', now)) {
+      // "every dec 24": the date itself is read next.
+      every = 'year'
+      take(i)
+    } else if (w === 'every' && ORDINAL.test(next) && dayNumber(next)! <= 31) {
+      every = 'month'
+      take(i)
     } else if (w === 'every') {
       // "every mon wed", "every mon and thu", "every mon, wed"
       let k = i + 1
@@ -341,14 +376,33 @@ export function parseQuickEntry(
         take(i, i + 1, ...(year ? [i + 2] : []))
         if (year) i += 2
       }
-    } else if (w === 'the' && /^\d{1,2}(st|nd|rd|th)$/.test(next)) {
+    } else if (
+      (w === 'the' && ORDINAL.test(next)) ||
+      (every === 'month' && ORDINAL.test(w))
+    ) {
       // "On the 5th": this month's, or the next one that has such a day.
+      const at = w === 'the' ? i + 1 : i
       for (let ahead = 0; ahead < 12; ahead++) {
         const m = new Date(now.getFullYear(), now.getMonth() + ahead, 1)
-        const d = exactDate(m.getFullYear(), m.getMonth(), dayNumber(next)!)
+        const d = exactDate(
+          m.getFullYear(),
+          m.getMonth(),
+          dayNumber(lower[at])!,
+        )
         if (!d || d < startOfDay(now)) continue
         day = d
-        take(i, i + 1)
+        take(i, at)
+        // "The 5th of every month", "every 5th of the month".
+        const [of, which, unit] = lower.slice(at + 1, at + 4)
+        if (
+          of === 'of' &&
+          unit === 'month' &&
+          (/^(every|each)$/.test(which) || (every && which === 'the'))
+        ) {
+          every = 'month'
+          take(at + 1, at + 2, at + 3)
+          i = at + 3
+        } else i = at
         break
       }
     } else if (
@@ -468,6 +522,7 @@ export function parseQuickEntry(
     (tonight ||
       (day?.getTime() === startOfDay(now).getTime() &&
         repeat.length === 0 &&
+        !every &&
         over(day) &&
         atTime(day, start + 12 * 60) > now))
   ) {
@@ -481,16 +536,17 @@ export function parseQuickEntry(
   // "Friday midnight" is where Friday ends.
   let base = day ?? startOfDay(now)
   if (midnight && day) base = addDays(day, 1)
-  if (repeat.length > 0) base = startOfDay(now)
+  if (every) base = day ?? startOfDay(now)
+  else if (repeat.length > 0) base = startOfDay(now)
   else if (!day && atTime(base, start) <= now) base = addDays(base, 1)
-  const days = repeat.length > 0 ? { days: repeat } : {}
+  const again = every ? { every } : repeat.length > 0 ? { days: repeat } : {}
   if (lasts) end = (start + lasts.minutes) % (24 * 60)
 
   if (end !== null) {
     const from = atTime(base, start)
     let to = atTime(base, end)
     if (to <= from) to = addDays(to, 1)
-    return { kind: 'block', title, start: from, end: to, ...days }
+    return { kind: 'block', title, start: from, end: to, ...again }
   }
-  return { kind: 'reminder', title, at: atTime(base, start), ...days }
+  return { kind: 'reminder', title, at: atTime(base, start), ...again }
 }

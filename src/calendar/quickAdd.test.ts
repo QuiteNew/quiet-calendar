@@ -319,3 +319,79 @@ test('noon, midnight and hours with to between them', () => {
   assert.equal(parse('midnight mass 11pm')?.title, 'Midnight mass')
   assert.equal(parse('read 2 to 3 chapters 8pm')?.title, 'Read 2 to 3 chapters')
 })
+
+test('every month or year, with the date said in different ways', () => {
+  const said = (text: string) => {
+    const x = parse(text)
+    if (!x) return null
+    const at = x.kind === 'block' ? x.start : x.at
+    return [x.title, x.every, at.getMonth() + 1, at.getDate(), at.getHours()]
+  }
+  for (const text of [
+    'rent every month on the 5th 9am',
+    'rent every month on 5th at 9am',
+    'rent on the 5th of every month 9am',
+    'rent every 5th 9am',
+    'rent every 5th of the month 9am',
+    'rent 9am monthly on the 5th',
+    'every month the 5th rent 9am',
+  ]) {
+    assert.deepEqual(said(text), ['Rent', 'month', 1, 5, 9], text)
+  }
+  for (const text of [
+    "ana's birthday every year dec 24 8am",
+    "ana's birthday every dec 24 8am",
+    "ana's birthday every 24th december at 8am",
+    "ana's birthday dec 24 8am yearly",
+    "ana's birthday 24.12. annually 8am",
+  ]) {
+    assert.deepEqual(said(text), ["Ana's birthday", 'year', 12, 24, 8], text)
+  }
+  // Without a date it is today's, and a year said is where it starts.
+  assert.deepEqual(said('backup every month 6pm'), [
+    'Backup',
+    'month',
+    12,
+    16,
+    18,
+  ])
+  const born = parse('ben every year march 3 1990 10am') as { at: Date }
+  assert.equal(born.at.getFullYear(), 1990)
+  // One already over today still goes by today's date, at the time typed.
+  assert.deepEqual(said('backup every month 9am'), [
+    'Backup',
+    'month',
+    12,
+    16,
+    9,
+  ])
+  assert.deepEqual(said('tea today 7:30 every month'), [
+    'Tea',
+    'month',
+    12,
+    16,
+    7,
+  ])
+  // The next leap day, and a date that never comes stays in the title.
+  assert.deepEqual(said('party every feb 29 8pm'), ['Party', 'year', 2, 29, 20])
+  const leap = parse('party feb 29 every year 8pm') as { at: Date }
+  assert.equal(leap.at.getFullYear(), 2028)
+  assert.equal(parse('party every feb 30 8pm')?.every, undefined)
+  assert.equal(parse('party every 45th 8pm')?.title, 'Party every 45th')
+  const block = parse('review every month on the 20th 2-3pm')
+  assert.deepEqual(
+    [block?.kind, block?.every, block?.days],
+    ['block', 'month', undefined],
+  )
+})
+
+test('monthly and yearly can be part of a title', () => {
+  for (const [text, title] of [
+    ['monthly report fri 3pm', 'Monthly report'],
+    ['write the yearly review tomorrow 10am', 'Write the yearly review'],
+    ['the 5th of every kind 9am', 'Of every kind'],
+  ]) {
+    const x = parse(text)
+    assert.deepEqual([x?.title, x?.every], [title, undefined])
+  }
+})
