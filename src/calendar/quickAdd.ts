@@ -1,13 +1,11 @@
 import { addDays, dayKey, startOfDay, weekdayOf } from './dates.ts'
+import { MAX_INTERVAL } from './shape.ts'
+import type { Repeat } from './recurrence.ts'
 import type { Weekday } from './types.ts'
 
 /** What a typed line like "dentist tue 4pm" turns into. */
-export type QuickEntry = {
+export type QuickEntry = Omit<Repeat, 'skipped'> & {
   title: string
-  days?: Weekday[]
-  every?: 'month' | 'year'
-  /** The last day of a repeating one, as 2026-12-21. */
-  until?: string
 } & ({ kind: 'reminder'; at: Date } | { kind: 'block'; start: Date; end: Date })
 
 const DAY_NAMES = [
@@ -155,6 +153,108 @@ function endOfPeriod(
   return { day: new Date(year ?? next, m + 1, 0), words: year ? 2 : 1 }
 }
 
+/** The weekdays in "mon wed", "mon and thu" or "mon, wed", and where they end. */
+function weekdaysAt(words: string[], at: number) {
+  const days: Weekday[] = []
+  let end = at
+  for (; end < words.length; end++) {
+    const d = weekday(words[end])
+    if (d !== null) days.push(d)
+    else if (words[end] !== 'and' || days.length === 0) break
+  }
+  return { days: [...new Set(days)].sort(), end }
+}
+
+const PLACES = ['first', 'second', 'third', 'fourth']
+
+/** 2 for "2nd" or "second", -1 for "last", or null. */
+function place(word: string): number | null {
+  if (word === 'last') return -1
+  const n = ORDINAL.test(word) ? parseInt(word) : PLACES.indexOf(word) + 1
+  return n > 0 ? n : null
+}
+
+const EVERY_DAY: Weekday[] = [0, 1, 2, 3, 4, 5, 6]
+
+/** How often something repeats, as "every" goes on to say. */
+interface Often {
+  every?: Repeat['every']
+  interval?: number
+  days?: Weekday[]
+  /** Where the words that say so end. */
+  end: number
+}
+
+/**
+ * What follows "every" at `words[at]` in "every other week on mon", "every 3
+ * days", "every other tue" or "every 2nd month", or null.
+ */
+function apartAt(words: string[], at: number): Often | null {
+  const word = words[at] ?? ''
+  const count = word === 'other' ? 2 : word === 'a' ? null : amount(word)
+  const nameless = /^(day|week)$/.test(word)
+  const ordinal = place(word) ?? 0
+  const n = nameless ? 1 : (count ?? (ordinal > 1 ? ordinal : 0))
+  if (n < 1 || n > MAX_INTERVAL) return null
+  const named = nameless ? at : at + 1
+  const interval = n > 1 ? n : undefined
+  const unit = /^(day|week|month|year)s?$/.exec(words[named] ?? '')?.[1]
+  if (unit === 'week') {
+    const on = words[named + 1] === 'on' ? named + 2 : named + 1
+    const { days, end } = weekdaysAt(words, on)
+    return { interval, days, end: days.length > 0 ? end : named + 1 }
+  }
+  if (unit === 'day' && n === 1) return { days: EVERY_DAY, end: named + 1 }
+  if (unit) return { interval, every: unit as Repeat['every'], end: named + 1 }
+  // "Every other tue" or "every 2nd tue", but "every 2 tue" is a slip.
+  if (count !== null && word !== 'other') return null
+  const { days, end } = weekdaysAt(words, named)
+  return days.length > 0 && n > 1 ? { interval, days, end } : null
+}
+
+/** "The first Monday" of each month, or of one month each year. */
+interface Nth {
+  place: number
+  weekday: Weekday
+  month: number | null
+}
+
+/**
+ * "The first monday", "last fri of the month" or "4th thu of november" at
+ * `words[at]`, where that ends, and whether it says "of the month" or
+ * "of every month" as well, or null.
+ */
+function nthAt(
+  words: string[],
+  at: number,
+): { nth: Nth; end: number; of: 'month' | 'every' | null } | null {
+  const from = words[at] === 'the' ? at + 1 : at
+  const which = place(words[from] ?? '')
+  const day = weekday(words[from + 1] ?? '')
+  if (which === null || which > 4 || day === null) return null
+  const nth: Nth = { place: which, weekday: day, month: null }
+  const [of, a, b] = words.slice(from + 2, from + 5)
+  if (of !== 'of') return { nth, end: from + 2, of: null }
+  if (b === 'month' && /^(the|every|each)$/.test(a)) {
+    return { nth, end: from + 5, of: a === 'the' ? 'month' : 'every' }
+  }
+  const named = month(a ?? '')
+  if (named === null) return { nth, end: from + 2, of: null }
+  return { nth: { ...nth, month: named }, end: from + 4, of: 'month' }
+}
+
+/** The first day from `from` on that is such a weekday of its month. */
+function nextNth({ place, weekday, month }: Nth, from: Date) {
+  const by = place < 0 ? 'last' : 'weekday'
+  for (let day = startOfDay(from); ; day = addDays(day, 1)) {
+    if (month !== null && day.getMonth() !== month) continue
+    if (weekdayOf(day) !== weekday) continue
+    const inWeeks = Math.ceil(day.getDate() / 7)
+    const isLast = addDays(day, 7).getMonth() !== day.getMonth()
+    if (by === 'last' ? isLast : inWeeks === place) return { day, by } as const
+  }
+}
+
 /** The day in "24" or "24th", or null. */
 function dayNumber(text: string): number | null {
   const m = /^(\d{1,2})(st|nd|rd|th)?$/.exec(text)
@@ -289,7 +389,16 @@ export function parseQuickEntry(
 
   let day: Date | null = null
   let repeat: Weekday[] = []
-  let every: 'month' | 'year' | undefined
+  let every: Repeat['every']
+  let interval: number | undefined
+  let nth: Nth | null = null
+  /** "Every 2 weeks", also when it doesn't say on which days. */
+  let weeks = false
+  /** Whether it says somewhere that it is every month or year. */
+  const byDate =
+    /\b(every|each) (\w+ )?(month|year)s?\b|\b(monthly|yearly|annually)\b/.test(
+      lower.join(' '),
+    )
   /** The last day, and the words that say it if they only mean that. */
   let until: { day: Date; at: number[]; before: Date | null } | null = null
   let start: number | null = null
@@ -323,6 +432,11 @@ export function parseQuickEntry(
     const next = lower[i + 1] ?? ''
     const last = /^(until|till)$/.test(lower[i - 1] ?? '')
     const before: Date | null = day
+    const says = /^(every|each)$/.test(w)
+    const found = nthAt(lower, says ? i + 1 : i)
+    const from = i
+    const takeTo = (end: number) =>
+      take(...Array.from({ length: end - from }, (_, k) => from + k))
 
     if (w === 'today' || w === 'tonight') {
       day = startOfDay(now)
@@ -350,17 +464,47 @@ export function parseQuickEntry(
     } else if (w === 'every' && next === 'weekend') {
       repeat = [5, 6]
       take(i, i + 1)
+    } else if (
+      found &&
+      (says
+        ? found.of !== null || Math.abs(found.nth.place) === 1
+        : found.of === 'every' || byDate)
+    ) {
+      // "Every first monday", "the last friday of every month".
+      nth = found.nth
+      every = nth.month !== null || every === 'year' ? 'year' : 'month'
+      takeTo(found.end)
+      i = found.end - 1
+    } else if (says && apartAt(lower, i + 1)) {
+      const { end, days, ...often } = apartAt(lower, i + 1)!
+      ;({ every, interval } = often)
+      if (days) {
+        repeat = days
+        weeks = true
+      }
+      takeTo(end)
+      i = end - 1
     } else if (/^(every|each)$/.test(w) && /^(month|year)$/.test(next)) {
       every = next as 'month' | 'year'
       take(i, i + 1)
       i++
     } else if (
-      /^(monthly|yearly|annually)$/.test(w) &&
+      /^(weekly|monthly|yearly|annually)$/.test(w) &&
       // Not in "monthly report", where it is part of the title.
       (pausesAt(i + 1) || /^(at|the)$/.test(next) || clock(next) !== null)
     ) {
-      every = w === 'monthly' ? 'month' : 'year'
-      take(i)
+      if (w === 'weekly') {
+        const { days, end } = weekdaysAt(lower, next === 'on' ? i + 2 : i + 1)
+        repeat = days
+        weeks = true
+        if (days.length > 0) {
+          takeTo(end)
+          i = end - 1
+        } else take(i)
+      } else {
+        every = w === 'monthly' ? 'month' : 'year'
+        take(i)
+      }
     } else if (w === 'every' && namedDate(next, lower[i + 2] ?? '', now)) {
       // "every dec 24": the date itself is read next.
       every = 'year'
@@ -370,17 +514,11 @@ export function parseQuickEntry(
       take(i)
     } else if (w === 'every') {
       // "every mon wed", "every mon and thu", "every mon, wed"
-      let k = i + 1
-      const days: Weekday[] = []
-      for (; k < lower.length; k++) {
-        const d = weekday(lower[k])
-        if (d !== null) days.push(d)
-        else if (lower[k] !== 'and' || days.length === 0) break
-      }
+      const { days, end } = weekdaysAt(lower, i + 1)
       if (days.length > 0) {
-        repeat = [...new Set(days)].sort()
-        for (let x = i; x < k; x++) take(x)
-        i = k - 1
+        repeat = days
+        takeTo(end)
+        i = end - 1
       }
     } else if (weekday(w) !== null) {
       const ahead = (weekday(w)! - weekdayOf(now) + 7) % 7
@@ -510,7 +648,7 @@ export function parseQuickEntry(
     // "Until friday" is the last day of something that repeats.
     if (last && day && day !== before) until = { day, at: [], before }
   }
-  const repeats = every !== undefined || repeat.length > 0
+  const repeats = every !== undefined || repeat.length > 0 || weeks
   if (until && repeats) {
     take(...until.at)
     if (until.at.length === 0) day = until.before
@@ -576,10 +714,26 @@ export function parseQuickEntry(
   // "Friday midnight" is where Friday ends.
   let base = day ?? startOfDay(now)
   if (midnight && day) base = addDays(day, 1)
-  if (repeats) base = day ?? startOfDay(now)
-  else if (!day && atTime(base, start) <= now) base = addDays(base, 1)
+  const tooLate = atTime(startOfDay(now), start) <= now
+  let by: Repeat['by']
+  if (repeats) {
+    base = day ?? startOfDay(now)
+    if (nth && (every === 'month' || every === 'year'))
+      ({ day: base, by } = nextNth(nth, base))
+    else if (!every && repeat.length === 0)
+      repeat = [weekdayOf(base) as Weekday]
+    else if (interval && (!every || every === 'day')) {
+      // The weeks or days between are counted from the next one to come.
+      if (!day && tooLate) base = addDays(base, 1)
+      while (!every && !repeat.includes(weekdayOf(base) as Weekday)) {
+        base = addDays(base, 1)
+      }
+    }
+  } else if (!day && atTime(base, start) <= now) base = addDays(base, 1)
   const again = {
     ...(every ? { every } : repeat.length > 0 ? { days: repeat } : {}),
+    ...(by ? { by } : {}),
+    ...(repeats && interval ? { interval } : {}),
     ...(until && repeats ? { until: dayKey(until.day) } : {}),
   }
   if (lasts) end = (start + lasts.minutes) % (24 * 60)

@@ -445,3 +445,135 @@ test('until something that is no last day reads as before', () => {
   assert.equal(parse('gym every tue 9am until 11am')?.kind, 'block')
   assert.equal(parse('gym every tue 9am until 1999')?.until, undefined)
 })
+
+test('every few days, weeks, months or years', () => {
+  const said = (text: string) => {
+    const { kind, title, ...x } = parse(text)!
+    const { days, every, by, interval, until } = x
+    const at = 'at' in x ? x.at : x.start
+    const repeat = { days, every, by, interval, until }
+    return [title, dayKey(at), JSON.parse(JSON.stringify(repeat)), kind].slice(
+      0,
+      3,
+    )
+  }
+  // It is Wednesday the 16th, 10:00.
+  // Half typed, the "and" isn't part of the title.
+  assert.equal(parse('gym 7pm every mon and')?.title, 'Gym')
+  for (const [text, first, repeat] of [
+    [
+      'bins every other week on mon 7am',
+      '2026-12-21',
+      { days: [0], interval: 2 },
+    ],
+    ['bins every 2 weeks tue 7am', '2026-12-22', { days: [1], interval: 2 }],
+    [
+      'bins every two weeks on tue and thu 7am',
+      '2026-12-17',
+      { days: [1, 3], interval: 2 },
+    ],
+    ['bins every other tue 7am', '2026-12-22', { days: [1], interval: 2 }],
+    ['bins every 3rd fri 7am', '2026-12-18', { days: [4], interval: 3 }],
+    ['bins every 2 weeks 7pm', '2026-12-16', { days: [2], interval: 2 }],
+    // Its time today is over, so the weeks count from the next one.
+    ['bins every other wed 7am', '2026-12-23', { days: [2], interval: 2 }],
+    [
+      'bins every 2 weeks on mon from jan 5 7am',
+      '2027-01-11',
+      { days: [0], interval: 2 },
+    ],
+    ['bins every 3 days 6pm', '2026-12-16', { every: 'day', interval: 3 }],
+    ['bins every other day 8am', '2026-12-17', { every: 'day', interval: 2 }],
+    [
+      'bins every 3 months on the 5th 9am',
+      '2027-01-05',
+      { every: 'month', interval: 3 },
+    ],
+    [
+      'bins every 10 years on june 1 9am',
+      '2027-06-01',
+      { every: 'year', interval: 10 },
+    ],
+    [
+      'bins every other week 7pm until march',
+      '2026-12-16',
+      { days: [2], interval: 2, until: '2027-03-31' },
+    ],
+    // Each of them.
+    ['bins every week on tue and thu 7pm', '2026-12-16', { days: [1, 3] }],
+    ['bins weekly on fri 7pm', '2026-12-16', { days: [4] }],
+    ['bins each day 7pm', '2026-12-16', { days: [0, 1, 2, 3, 4, 5, 6] }],
+  ] as const) {
+    assert.deepEqual(said(text), ['Bins', first, repeat], text)
+  }
+  for (const [text, first, repeat] of [
+    [
+      'club every first monday 7pm',
+      '2027-01-04',
+      { every: 'month', by: 'weekday' },
+    ],
+    [
+      'club the first monday of every month 7pm',
+      '2027-01-04',
+      { every: 'month', by: 'weekday' },
+    ],
+    [
+      'club every month on the 1st monday 7pm',
+      '2027-01-04',
+      { every: 'month', by: 'weekday' },
+    ],
+    [
+      'club every second tue of the month 7pm',
+      '2027-01-12',
+      { every: 'month', by: 'weekday' },
+    ],
+    [
+      'club every last fri 7pm until june',
+      '2026-12-25',
+      { every: 'month', by: 'last', until: '2027-06-30' },
+    ],
+    [
+      'club every 3 months on the last fri 7pm',
+      '2026-12-25',
+      { every: 'month', by: 'last', interval: 3 },
+    ],
+    [
+      'club every third wed of the month 7pm',
+      '2026-12-16',
+      { every: 'month', by: 'weekday' },
+    ],
+    [
+      'club every 4th thu of november 7pm',
+      '2027-11-25',
+      { every: 'year', by: 'weekday' },
+    ],
+    [
+      'club last mon of may 7pm every year',
+      '2027-05-31',
+      { every: 'year', by: 'last' },
+    ],
+    [
+      'club every year on the first mon of may 7pm',
+      '2027-05-03',
+      { every: 'year', by: 'weekday' },
+    ],
+  ] as const) {
+    assert.deepEqual(said(text), ['Club', first, repeat], text)
+  }
+})
+
+test('words that only look like repeating stay in the title', () => {
+  for (const [text, title] of [
+    ['read every second page 9am', 'Read every second page'],
+    ['call every other friend 9am', 'Call every other friend'],
+    ['stretch every 2 hours 9am', 'Stretch every 2 hours'],
+    ['check every 100 days 9am', 'Check every 100 days'],
+    ['weekly report fri 3pm', 'Weekly report'],
+    ['last call fri 3pm', 'Last call'],
+    ['call every 2 tue 3pm', 'Call every 2'],
+    ['dentist first mon of january 3pm', 'Dentist first of january'],
+  ]) {
+    const x = parse(text)!
+    assert.deepEqual([x.title, x.every, x.days], [title, undefined, undefined])
+  }
+})

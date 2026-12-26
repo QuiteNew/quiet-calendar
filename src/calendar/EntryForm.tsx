@@ -85,8 +85,9 @@ function describe(entry: QuickEntry): string {
       month: 'short',
     })
   const first = entry.kind === 'block' ? entry.start : entry.at
-  // The weekdays don't say when it starts, if that isn't today.
-  const later = entry.days && startOfDay(first) > new Date()
+  // The weekdays don't say when it starts, if that isn't today, and nor does
+  // every other of anything.
+  const later = (entry.days || entry.interval) && startOfDay(first) > new Date()
   const end = (later ? `, from ${date(first)}` : '') + untilLabel(entry.until)
   const again = isRepeating(entry) && everyLabel(entry, first)
   if (entry.kind === 'block') {
@@ -260,8 +261,8 @@ export function EntryForm({
     setTitle(entry.title)
     setDays(entry.days ?? [])
     setRepeats(repeatsOf(entry))
-    setApart('1')
-    setGoesBy('date')
+    setApart(String(entry.interval ?? 1))
+    setGoesBy(entry.by ?? 'date')
     setUntil(entry.until ?? '')
     if (entry.kind === 'block') {
       setStart(toLocalInputValue(entry.start))
