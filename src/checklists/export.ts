@@ -5,6 +5,7 @@ import type {
   DayChecks,
   TimeBlock,
 } from '../calendar/types.ts'
+import { energyOn, firstEnergyDay } from '../energy/energy.ts'
 import {
   blockOn,
   inOrder,
@@ -114,6 +115,27 @@ function goalSheet(list: Checklist): Sheet {
   }
 }
 
+/** The energy set for each day, from the first it was, empty where it wasn't. */
+function energySheet(checks: DayChecks[], first: string, last: string): Sheet {
+  return {
+    name: 'Energy',
+    widths: [12, 10],
+    rows: [
+      [
+        { text: 'Date', bold: true },
+        { text: 'Energy', bold: true },
+      ],
+      ...daysBetween(first, last).map((day): Cell[] => {
+        const level = energyOn(checks, day)
+        return [
+          { day },
+          level === undefined ? null : { number: level / 100, percent: true },
+        ]
+      }),
+    ],
+  }
+}
+
 /** How many days the summary looks back over. */
 export const SUMMARY_DAYS = 30
 
@@ -179,7 +201,8 @@ function summarySheet(
 /**
  * The checklists as sheets for an Excel workbook: a summary first when any
  * list is ticked each day, then a sheet per list, habits and Every day first,
- * up to and including `today`. Lists with nothing on them are left out.
+ * up to and including `today`. Lists with nothing on them are left out. The
+ * day's energy comes last, if it was ever set.
  */
 export function checklistSheets(
   checklists: Checklist[],
@@ -193,9 +216,14 @@ export function checklistSheets(
       ? goalSheet(list)
       : dailySheet(list, checks, blocks, today),
   )
-  return lists.some((list) => list.kind !== 'goal')
-    ? [summarySheet(lists, checks, blocks, today), ...sheets]
-    : sheets
+  const first = firstEnergyDay(checks)
+  return [
+    ...(lists.some((list) => list.kind !== 'goal')
+      ? [summarySheet(lists, checks, blocks, today)]
+      : []),
+    ...sheets,
+    ...(first && first <= today ? [energySheet(checks, first, today)] : []),
+  ]
 }
 
 /** A file name such as quiet-calendar-checklists-2026-12-18.xlsx. */

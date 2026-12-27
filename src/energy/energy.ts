@@ -1,3 +1,4 @@
+import { addDays, dayKey, fromDayKey, weekdayOf } from '../calendar/dates.ts'
 import { recordFor, update } from '../checklists/checklist.ts'
 import type { DayChecks } from '../calendar/types.ts'
 
@@ -41,3 +42,66 @@ export function setEnergy(
       : { [LEVEL]: Math.min(100, Math.max(LEAST_ENERGY, Math.round(level))) }
   return update(checks, ENERGY, day, { amounts }, now)
 }
+
+/** How the energy went over some days, of the ones it was set on. */
+export interface EnergyStats {
+  /** Every day of the period, oldest first. */
+  days: { day: string; level?: number }[]
+  /** On how many it was set. */
+  set: number
+  average?: number
+  /** The average over as many days before these. */
+  before?: number
+  /** The weekday (Monday = 0) it is lowest on, when one stands out. */
+  lowest?: { weekday: number; average: number }
+}
+
+const averageOf = (levels: number[]) =>
+  levels.length > 0
+    ? Math.round(levels.reduce((sum, x) => sum + x, 0) / levels.length)
+    : undefined
+
+/** The energy over the `span` days up to and including `today`. */
+export function energyStats(
+  checks: DayChecks[],
+  today: string,
+  span: number,
+): EnergyStats {
+  const end = fromDayKey(today)
+  const daysUpTo = (last: Date) =>
+    Array.from({ length: span }, (_, i) => {
+      const day = dayKey(addDays(last, i + 1 - span))
+      return { day, level: energyOn(checks, day) }
+    })
+  const levelsOf = (days: EnergyStats['days']) =>
+    days.flatMap((x) => (x.level === undefined ? [] : [x.level]))
+  const days = daysUpTo(end)
+  const levels = levelsOf(days)
+  // One bad Monday says nothing about Mondays.
+  const weekdays = [0, 1, 2, 3, 4, 5, 6]
+    .map((weekday) => ({
+      weekday,
+      levels: levelsOf(
+        days.filter((x) => weekdayOf(fromDayKey(x.day)) === weekday),
+      ),
+    }))
+    .filter((x) => x.levels.length > 1)
+    .map((x) => ({ weekday: x.weekday, average: averageOf(x.levels)! }))
+    .sort((a, b) => a.average - b.average)
+  const standsOut =
+    weekdays.length > 1 && weekdays[0].average < weekdays[1].average
+  return {
+    days,
+    set: levels.length,
+    average: averageOf(levels),
+    before: averageOf(levelsOf(daysUpTo(addDays(end, -span)))),
+    ...(standsOut ? { lowest: weekdays[0] } : {}),
+  }
+}
+
+/** The first day energy was ever set on, if it was. */
+export const firstEnergyDay = (checks: DayChecks[]): string | undefined =>
+  checks
+    .filter((x) => x.checklist === ENERGY && energyOn(checks, x.day))
+    .map((x) => x.day)
+    .sort()[0]

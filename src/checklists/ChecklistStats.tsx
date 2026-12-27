@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import { weekOrder } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
+import { firstEnergyDay } from '../energy/energy'
+import { EnergyStatistics } from '../energy/EnergyStatistics'
 import { inOrder } from './checklist'
 import { DaySquare } from './DaySquare'
-import { inUtc, longDate } from './dayNames'
+import { longDate, weekdayName } from './dayNames'
 import { HabitChart } from './HabitChart'
 import { hueOf } from './habitColours'
 import {
@@ -23,15 +25,6 @@ interface Props {
 /** The periods the statistics can cover, in days. */
 const SPANS = [7, 30, 90] as const
 type Span = (typeof SPANS)[number]
-
-const weekdayFormats = {
-  short: inUtc({ weekday: 'short' }),
-  long: inUtc({ weekday: 'long' }),
-}
-
-// 1 January 2024 was a Monday, so weekday `d` is the (1 + d)th.
-const weekdayName = (d: number, weekday: 'short' | 'long') =>
-  weekdayFormats[weekday].format(Date.UTC(2024, 0, 1 + d))
 
 /** 6, or 6.4: an average with one decimal where it has any. */
 const average = (n: number) =>
@@ -184,15 +177,17 @@ function GoalStats({ list, today }: { list: Checklist; today: string }) {
 /**
  * Every checklist with something on it: for lists ticked each day, each
  * item's streak, best run and how the last 7, 30 or 90 days went; for goals,
- * each step.
+ * each step. The day's energy comes first, once it was ever set.
  */
 export function ChecklistStats({ checklists, ...rest }: Props) {
   const [span, setSpan] = useState<Span>(30)
   const lists = inOrder(checklists).filter((x) => x.items.length > 0)
-  if (lists.length === 0) {
+  const energy = firstEnergyDay(rest.checks) !== undefined
+  if (lists.length === 0 && !energy) {
     return (
       <p className="list-empty">
-        Statistics show here once a checklist has something on it.
+        Statistics show here once a checklist has something on it, or the day’s
+        energy was set on Today.
       </p>
     )
   }
@@ -212,6 +207,9 @@ export function ChecklistStats({ checklists, ...rest }: Props) {
           </label>
         ))}
       </fieldset>
+      {energy && (
+        <EnergyStatistics checks={rest.checks} today={rest.today} span={span} />
+      )}
       {lists.map((list) =>
         list.kind === 'goal' ? (
           <GoalStats key={list.id} list={list} today={rest.today} />

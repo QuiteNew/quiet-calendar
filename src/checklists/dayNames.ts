@@ -12,3 +12,12 @@ export const longDate = (day: string) => {
   const [y, m, d] = day.split('-').map(Number)
   return dayFormat.format(Date.UTC(y, m - 1, d))
 }
+
+const weekdayFormats = {
+  short: inUtc({ weekday: 'short' }),
+  long: inUtc({ weekday: 'long' }),
+}
+
+// 1 January 2024 was a Monday, so weekday `d` is the (1 + d)th.
+export const weekdayName = (d: number, weekday: 'short' | 'long') =>
+  weekdayFormats[weekday].format(Date.UTC(2024, 0, 1 + d))

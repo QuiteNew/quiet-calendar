@@ -23,6 +23,7 @@ import { ChecklistMissed } from './ChecklistMissed'
 import { ChecklistMonth } from './ChecklistMonth'
 import { ChecklistStats } from './ChecklistStats'
 import { Habits } from './Habits'
+import { firstEnergyDay } from '../energy/energy'
 import { checklistFileName, checklistSheets } from './export'
 import { missedCount } from './stats'
 import { makeXlsx } from './xlsx'
@@ -340,7 +341,9 @@ export function ChecklistsView({
   const [error, setError] = useState('')
   // The workbook is made only when asked for: with years of ticks, making
   // it on every change held up each tick by half a second.
-  const exportable = checklists.some((list) => list.items.length > 0)
+  const exportable =
+    checklists.some((list) => list.items.length > 0) ||
+    firstEnergyDay(rest.checks) !== undefined
 
   const missed = missedCount(checklists, rest.checks, rest.blocks, rest.today)
 
@@ -460,7 +463,8 @@ export function ChecklistsView({
           <p>
             A summary of the last 30 days first, then a sheet for each checklist
             with the days down the side and 1 on green for done or 0 on red for
-            not done. Counted habits have how much was done each day.
+            not done. Counted habits have how much was done each day, and the
+            day’s energy has a sheet of its own.
           </p>
           {error && (
             <p className="form-error" role="alert">

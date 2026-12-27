@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { setEnergy } from '../energy/energy.ts'
 import { checklistSheets } from './export.ts'
 import { columnName, crc32, excelDay, makeXlsx, sheetNames } from './xlsx.ts'
 
@@ -239,4 +240,20 @@ test('a habit has empty cells on the weekdays it is not for', () => {
     sheet.rows.slice(1).map((row) => row[1]),
     [{ number: 1, fill: 'green' }, null, { number: 0, fill: 'red' }, null],
   )
+})
+
+test("the day's energy is a sheet of its own", () => {
+  let checks = setEnergy([], '2026-12-16', 60, 1)
+  checks = setEnergy(checks, '2026-12-18', 15, 2)
+  // Not over yet, so not in it.
+  checks = setEnergy(checks, '2026-12-20', 90, 3)
+  const [sheet, ...others] = checklistSheets([], checks, [], '2026-12-18')
+  assert.equal(others.length, 0)
+  assert.equal(sheet.name, 'Energy')
+  assert.deepEqual(sheet.rows.slice(1), [
+    [{ day: '2026-12-16' }, { number: 0.6, percent: true }],
+    [{ day: '2026-12-17' }, null],
+    [{ day: '2026-12-18' }, { number: 0.15, percent: true }],
+  ])
+  assert.deepEqual(checklistSheets([], checks, [], '2026-12-10'), [])
 })
