@@ -1973,6 +1973,21 @@ textarea::placeholder {
   color: var(--muted);
 }
 
+.all-lines-open {
+  margin-top: 0.75rem;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.8rem;
+}
+
+.all-lines input[type='search'] {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.all-lines .past-line-day {
+  padding-top: 0.55rem;
+}
+
 @media (max-width: 480px) {
   .past-lines li {
     grid-template-columns: minmax(0, 1fr);

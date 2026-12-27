@@ -1,7 +1,10 @@
+import { useState } from 'react'
+import { Sheet } from '../Sheet'
 import type { DayChecks } from '../calendar/types'
 import { longDate } from '../checklists/dayNames'
 import { lineOn, linesBefore } from './dayLine'
 import { LineField } from './LineField'
+import { PastLines } from './PastLines'
 
 /** How many earlier lines show under today's. */
 const EARLIER = 3
@@ -17,6 +20,7 @@ export function LineToday({
   day: string
   onText: (day: string, text: string) => void
 }) {
+  const [looking, setLooking] = useState(false)
   const earlier = linesBefore(checks, day)
   return (
     <section className="day-line" aria-labelledby="day-line">
@@ -37,6 +41,21 @@ export function LineToday({
           ))}
         </ul>
       )}
+      <button className="all-lines-open" onClick={() => setLooking(true)}>
+        {earlier.length > 0 ? 'All your lines' : 'Write one for yesterday'}
+      </button>
+      <Sheet
+        open={looking}
+        onClose={() => setLooking(false)}
+        label="Your lines"
+      >
+        <PastLines
+          checks={checks}
+          day={day}
+          onText={onText}
+          onClose={() => setLooking(false)}
+        />
+      </Sheet>
     </section>
   )
 }

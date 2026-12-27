@@ -80,7 +80,9 @@ before, one button brings it over. What is written on two devices before they
 sync is put together line by line, as ticks are.
 
 One line about today is a place for what is worth remembering about the day,
-with the lines of the last few days under it.
+with the lines of the last few days under it. All your lines opens every one of
+them, to search, read again and change, with a place for yesterday when it was
+forgotten. The Excel export has them on a sheet.
 
 The month view shows the month as weeks from Monday, or from Sunday when
 **Week** in Settings says so, with each day's first few entries in the grid, or
@@ -512,6 +514,7 @@ quiet-calendar/
 │   ├── daily/
 │   │   ├── dayLine.ts          # one line about each day
 │   │   ├── LineToday.tsx       # today's, with the last few under it
+│   │   ├── PastLines.tsx       # every line, to search and change
 │   │   ├── LineField.tsx       # the field a line is written in
 │   │   ├── top.ts              # the three things that matter most on a day
 │   │   └── TopThree.tsx        # writing them down and ticking them off

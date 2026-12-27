@@ -26,6 +26,7 @@ import { ChecklistMissed } from './ChecklistMissed'
 import { ChecklistMonth } from './ChecklistMonth'
 import { ChecklistStats } from './ChecklistStats'
 import { Habits } from './Habits'
+import { lineOn, linesBefore } from '../daily/dayLine'
 import { firstEnergyDay } from '../energy/energy'
 import { checklistFileName, checklistSheets } from './export'
 import { missedCount } from './stats'
@@ -350,7 +351,9 @@ export function ChecklistsView({
   // it on every change held up each tick by half a second.
   const exportable =
     checklists.some((list) => list.items.length > 0) ||
-    firstEnergyDay(rest.checks) !== undefined
+    firstEnergyDay(rest.checks) !== undefined ||
+    lineOn(rest.checks, rest.today) !== '' ||
+    linesBefore(rest.checks, rest.today).length > 0
 
   const missed = missedCount(checklists, rest.checks, rest.blocks, rest.today)
 
@@ -480,7 +483,8 @@ export function ChecklistsView({
             A summary of the last 30 days first, then a sheet for each checklist
             with the days down the side and 1 on green for done or 0 on red for
             not done. Counted habits have how much was done each day, and things
-            to avoid and the day’s energy have sheets of their own.
+            to avoid, the day’s energy and the line about each day have sheets
+            of their own.
           </p>
           {error && (
             <p className="form-error" role="alert">

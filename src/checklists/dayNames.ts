@@ -7,11 +7,23 @@ export const inUtc = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' })
 const dayFormat = inUtc({ weekday: 'short', day: 'numeric', month: 'short' })
 
-/** A local date such as 2026-12-18 as "Fri, Dec 18". */
-export const longDate = (day: string) => {
+const yearFormat = inUtc({
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+
+const utcOf = (day: string) => {
   const [y, m, d] = day.split('-').map(Number)
-  return dayFormat.format(Date.UTC(y, m - 1, d))
+  return Date.UTC(y, m - 1, d)
 }
+
+/** A local date such as 2026-12-18 as "Fri, Dec 18". */
+export const longDate = (day: string) => dayFormat.format(utcOf(day))
+
+/** The same with the year, "Fri, Dec 18, 2026". */
+export const longDateAndYear = (day: string) => yearFormat.format(utcOf(day))
 
 const weekdayFormats = {
   short: inUtc({ weekday: 'short' }),

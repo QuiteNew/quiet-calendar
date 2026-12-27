@@ -1,3 +1,5 @@
+import { addDays, dayKey, fromDayKey } from '../calendar/dates.ts'
+import { matches } from '../calendar/search.ts'
 import type { DayChecks } from '../calendar/types.ts'
 import { setText, textOn } from '../checklists/checklist.ts'
 
@@ -34,3 +36,20 @@ export const linesBefore = (checks: DayChecks[], day: string): DayLine[] =>
     .map((x) => ({ day: x.day, text: lineOn(checks, x.day) }))
     .filter((x) => x.text)
     .sort((a, b) => (a.day < b.day ? 1 : -1))
+
+/**
+ * The days to list for a search: those with a line that has `query` in it. For
+ * none it is every day with a line, and yesterday, which may have been
+ * forgotten.
+ */
+export function daysToShow(
+  checks: DayChecks[],
+  today: string,
+  query: string,
+): string[] {
+  const days = linesBefore(checks, today)
+    .filter((x) => matches(query, x.text))
+    .map((x) => x.day)
+  const yesterday = dayKey(addDays(fromDayKey(today), -1))
+  return query.trim() || days[0] === yesterday ? days : [yesterday, ...days]
+}

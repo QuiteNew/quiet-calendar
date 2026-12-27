@@ -5,6 +5,7 @@ import type {
   DayChecks,
   TimeBlock,
 } from '../calendar/types.ts'
+import { lineOn, linesBefore } from '../daily/dayLine.ts'
 import { energyOn, firstEnergyDay } from '../energy/energy.ts'
 import { avoidedDays } from './avoid.ts'
 import {
@@ -170,6 +171,25 @@ function energySheet(checks: DayChecks[], first: string, last: string): Sheet {
   }
 }
 
+/** The line written about each day that has one, up to `today`. */
+function lineSheet(checks: DayChecks[], today: string): Sheet | null {
+  const lines = linesBefore(checks, today).reverse()
+  const last = lineOn(checks, today)
+  if (last) lines.push({ day: today, text: last })
+  if (lines.length === 0) return null
+  return {
+    name: 'One line a day',
+    widths: [12, 90],
+    rows: [
+      [
+        { text: 'Date', bold: true },
+        { text: 'Line', bold: true },
+      ],
+      ...lines.map(({ day, text }): Cell[] => [{ day }, { text }]),
+    ],
+  }
+}
+
 /** How many days the summary looks back over. */
 export const SUMMARY_DAYS = 30
 
@@ -236,7 +256,7 @@ function summarySheet(
  * The checklists as sheets for an Excel workbook: a summary first when any
  * list is ticked each day, then a sheet per list, habits and Every day first,
  * up to and including `today`. Lists with nothing on them are left out. Things
- * to avoid and the day's energy come last.
+ * to avoid, the day's energy and the line about each day come last.
  */
 export function checklistSheets(
   checklists: Checklist[],
@@ -254,6 +274,7 @@ export function checklistSheets(
   )
   const first = firstEnergyDay(checks)
   const avoided = checklists.find((x) => x.id === AVOID)
+  const lines = lineSheet(checks, today)
   return [
     ...(lists.some((list) => list.kind !== 'goal')
       ? [summarySheet(lists, checks, blocks, today)]
@@ -263,6 +284,7 @@ export function checklistSheets(
       ? [avoidSheet(avoided, checks, today)]
       : []),
     ...(first && first <= today ? [energySheet(checks, first, today)] : []),
+    ...(lines ? [lines] : []),
   ]
 }
 

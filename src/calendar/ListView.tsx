@@ -4,6 +4,7 @@ import { addDays, isSameDay, startOfDay } from './dates'
 import { isAhead, type DayItem } from './day'
 import { isOver, isRepeating } from './recurrence'
 import { repeatLabel } from './repeatLabel'
+import { matches } from './search'
 import type { Reminder, TimeBlock } from './types'
 
 interface Props {
@@ -27,11 +28,6 @@ function formatDay(d: Date) {
   if (isSameDay(d, new Date())) return `Today, ${date}`
   if (isSameDay(d, addDays(new Date(), 1))) return `Tomorrow, ${date}`
   return date
-}
-
-function matches(query: string, ...texts: (string | undefined)[]) {
-  const q = query.trim().toLowerCase()
-  return !q || texts.some((t) => t?.toLowerCase().includes(q))
 }
 
 /** Groups entries by day, keeping their order. */
