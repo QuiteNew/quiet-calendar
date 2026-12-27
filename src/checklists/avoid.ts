@@ -1,4 +1,4 @@
-import { fromDayKey } from '../calendar/dates.ts'
+import { addDays, dayKey, fromDayKey } from '../calendar/dates.ts'
 import type { ChecklistItem, DayChecks } from '../calendar/types.ts'
 import { AVOID, checksId } from './checklist.ts'
 
@@ -64,3 +64,34 @@ const MARKS = [1, 3, 7, 14, 30, 60, 90, 180, 365]
 /** The next number of days worth reaching: later on, every full year. */
 export const nextMark = (days: number): number =>
   MARKS.find((x) => x > days) ?? (Math.floor(days / 365) + 1) * 365
+
+/** One day of something to avoid. */
+export interface AvoidedDay {
+  day: string
+  /** The days since it happened, or missing while it wasn't counted. */
+  days?: number
+  happened: boolean
+}
+
+/** How `item` went on each day from `first` to `last`, both included. */
+export function avoidedDays(
+  checks: DayChecks[],
+  item: ChecklistItem,
+  first: string,
+  last: string,
+): AvoidedDay[] {
+  const happened = new Set(happenedOn(checks, item.id))
+  const all: AvoidedDay[] = []
+  let days = -1
+  // From where its count starts, to know how far it was by the first day.
+  let d = fromDayKey(item.since < first ? item.since : first)
+  for (; dayKey(d) <= last; d = addDays(d, 1)) {
+    const day = dayKey(d)
+    const counts = day >= item.since && (!item.until || day < item.until)
+    const did = counts && happened.has(day)
+    days = did || day === item.since ? 0 : days + 1
+    if (day < first) continue
+    all.push(counts ? { day, days, happened: did } : { day, happened: false })
+  }
+  return all
+}

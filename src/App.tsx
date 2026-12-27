@@ -764,6 +764,7 @@ function App() {
               calendar.toggleCheck(HABITS, day, habit)
             }
             onHabitAmount={calendar.setHabitAmount}
+            onHappened={(item, day) => calendar.toggleCheck(AVOID, day, item)}
             onEnergy={calendar.setEnergy}
             onMoveLater={moveLater}
           />

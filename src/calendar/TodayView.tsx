@@ -1,3 +1,4 @@
+import { AvoidToday } from '../checklists/AvoidToday'
 import { ChecklistSummary } from '../checklists/ChecklistSummary'
 import { HabitsToday } from '../checklists/HabitsToday'
 import { energyOn, powerOf } from '../energy/energy'
@@ -30,6 +31,8 @@ interface Props {
   /** Ticks a habit on `day`, or unticks it. */
   onHabitToggle: (habit: string, day: string) => void
   onHabitAmount: (habit: ChecklistItem, day: string, amount: number) => void
+  /** Notes that something to avoid happened on `day`, or takes it back. */
+  onHappened: (item: string, day: string) => void
   /** Sets the energy for `day`, or takes it away. */
   onEnergy: (day: string, level: number | undefined) => void
   /** Moves entries of today to later days. */
@@ -40,9 +43,10 @@ const minutesBetween = (from: Date, to: Date) =>
   (to.getTime() - from.getTime()) / 60_000
 
 /**
- * Today at a glance: what is on now or next, the energy for it, how today's checklists are
- * going, the rest of the day, the habits to keep up, and tomorrow. What has
- * already happened is folded away at the bottom.
+ * Today at a glance: what is on now or next, the energy for it, how today's
+ * checklists are going, the rest of the day, the habits to keep up and things
+ * to avoid, and tomorrow. What has already happened is folded away at the
+ * bottom.
  */
 export function TodayView({
   reminders,
@@ -54,6 +58,7 @@ export function TodayView({
   onOpenChecklists,
   onHabitToggle,
   onHabitAmount,
+  onHappened,
   onEnergy,
   onMoveLater,
 }: Props) {
@@ -159,6 +164,13 @@ export function TodayView({
         day={dayKey(now)}
         onToggle={(habit) => onHabitToggle(habit, dayKey(now))}
         onAmount={(habit, amount) => onHabitAmount(habit, dayKey(now), amount)}
+      />
+
+      <AvoidToday
+        checklists={checklists}
+        checks={checks}
+        day={dayKey(now)}
+        onHappened={(item) => onHappened(item, dayKey(now))}
       />
 
       {tomorrow.length > 0 && (

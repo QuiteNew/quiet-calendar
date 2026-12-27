@@ -6,7 +6,9 @@ import type {
   TimeBlock,
 } from '../calendar/types.ts'
 import { energyOn, firstEnergyDay } from '../energy/energy.ts'
+import { avoidedDays } from './avoid.ts'
 import {
+  AVOID,
   blockOn,
   inOrder,
   isDone,
@@ -116,6 +118,37 @@ function goalSheet(list: Checklist): Sheet {
   }
 }
 
+/**
+ * The things to avoid: for each day the days since they last happened, with a
+ * 0 on red for one they happened on, and nothing while they weren't counted.
+ */
+function avoidSheet(list: Checklist, checks: DayChecks[], last: string): Sheet {
+  const items = list.items.filter((x) => x.since <= last)
+  const first = items.map((x) => x.since).sort()[0]
+  const columns = items.map((x) => avoidedDays(checks, x, first, last))
+  return {
+    name: list.title,
+    widths: [
+      12,
+      ...items.map((x) => Math.min(30, Math.max(8, x.title.length + 2))),
+    ],
+    rows: [
+      [
+        { text: 'Date', bold: true },
+        ...items.map((x) => ({ text: x.title, bold: true })),
+      ],
+      ...(columns[0] ?? []).map(({ day }, i): Cell[] => [
+        { day },
+        ...columns.map((column): Cell => {
+          const { days, happened } = column[i]
+          if (days === undefined) return null
+          return happened ? { number: days, fill: 'red' } : { number: days }
+        }),
+      ]),
+    ],
+  }
+}
+
 /** The energy set for each day, from the first it was, empty where it wasn't. */
 function energySheet(checks: DayChecks[], first: string, last: string): Sheet {
   return {
@@ -202,8 +235,8 @@ function summarySheet(
 /**
  * The checklists as sheets for an Excel workbook: a summary first when any
  * list is ticked each day, then a sheet per list, habits and Every day first,
- * up to and including `today`. Lists with nothing on them are left out. The
- * day's energy comes last, if it was ever set.
+ * up to and including `today`. Lists with nothing on them are left out. Things
+ * to avoid and the day's energy come last.
  */
 export function checklistSheets(
   checklists: Checklist[],
@@ -220,11 +253,15 @@ export function checklistSheets(
       : dailySheet(list, checks, blocks, today),
   )
   const first = firstEnergyDay(checks)
+  const avoided = checklists.find((x) => x.id === AVOID)
   return [
     ...(lists.some((list) => list.kind !== 'goal')
       ? [summarySheet(lists, checks, blocks, today)]
       : []),
     ...sheets,
+    ...(avoided?.items.some((x) => x.since <= today)
+      ? [avoidSheet(avoided, checks, today)]
+      : []),
     ...(first && first <= today ? [energySheet(checks, first, today)] : []),
   ]
 }

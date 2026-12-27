@@ -8,7 +8,15 @@ const LABELS: Record<Exclude<DayResult, null>, string> = {
 }
 
 /** How a day went for one item: filled, partly filled, an outline or a dot. */
-export function DaySquare({ day, result, share }: ItemStats['days'][number]) {
+export function DaySquare({
+  day,
+  result,
+  share,
+  label = result ? LABELS[result] : 'not counted',
+}: ItemStats['days'][number] & {
+  /** What the day is said to be, when it isn't about ticking something off. */
+  label?: string
+}) {
   return (
     <span
       className={`stats-day ${result ?? 'off'}`}
@@ -20,7 +28,7 @@ export function DaySquare({ day, result, share }: ItemStats['days'][number]) {
             }
           : undefined
       }
-      title={`${longDate(day)}: ${result ? LABELS[result] : 'not counted'}`}
+      title={`${longDate(day)}: ${label}`}
     />
   )
 }

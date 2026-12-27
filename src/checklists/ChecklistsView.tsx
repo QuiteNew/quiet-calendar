@@ -349,7 +349,7 @@ export function ChecklistsView({
   // The workbook is made only when asked for: with years of ticks, making
   // it on every change held up each tick by half a second.
   const exportable =
-    listsToTick(checklists).some((list) => list.items.length > 0) ||
+    checklists.some((list) => list.items.length > 0) ||
     firstEnergyDay(rest.checks) !== undefined
 
   const missed = missedCount(checklists, rest.checks, rest.blocks, rest.today)
@@ -479,8 +479,8 @@ export function ChecklistsView({
           <p>
             A summary of the last 30 days first, then a sheet for each checklist
             with the days down the side and 1 on green for done or 0 on red for
-            not done. Counted habits have how much was done each day, and the
-            day’s energy has a sheet of its own.
+            not done. Counted habits have how much was done each day, and things
+            to avoid and the day’s energy have sheets of their own.
           </p>
           {error && (
             <p className="form-error" role="alert">

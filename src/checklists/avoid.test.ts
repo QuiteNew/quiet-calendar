@@ -2,7 +2,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { isChecklist } from '../calendar/shape.ts'
 import type { ChecklistItem, DayChecks } from '../calendar/types.ts'
-import { daysBetween, daysSince, didHappen, nextMark } from './avoid.ts'
+import {
+  avoidedDays,
+  daysBetween,
+  daysSince,
+  didHappen,
+  nextMark,
+} from './avoid.ts'
 import {
   AVOID,
   emptyAvoid,
@@ -75,7 +81,7 @@ test('the next mark', () => {
   )
 })
 
-test('a thing to avoid is never due, missed or on a sheet to tick', () => {
+test('a thing to avoid is never due or missed', () => {
   const list = { ...emptyAvoid(), items: [coffee] }
   assert.ok(isChecklist(list))
   assert.deepEqual(emptyList(AVOID), emptyAvoid())
@@ -84,9 +90,64 @@ test('a thing to avoid is never due, missed or on a sheet to tick', () => {
     assert.ok(!listsOn([list], day).includes(list))
   }
   assert.equal(missedCount([list], [], [], '2026-12-27'), 0)
-  assert.deepEqual(checklistSheets([list], [], [], '2026-12-27'), [])
   // It starts on the day given, not with the list.
   assert.equal(firstDayFor(list, '2026-12-05'), '2026-12-05')
   assert.deepEqual(removeItem(list, 'c', '2026-12-01').items, [])
   assert.equal(removeItem(list, 'c', '2026-12-10').items[0].until, '2026-12-10')
+})
+
+test('each day of a thing to avoid, as it was then', () => {
+  const checks = happened('2026-12-04', '2026-12-06')
+  const item = { ...coffee, since: '2026-12-02', until: '2026-12-08' }
+  const read = (first: string, last: string) =>
+    avoidedDays(checks, item, first, last).map((x) =>
+      x.happened ? 'x' : x.days,
+    )
+  assert.deepEqual(read('2026-12-01', '2026-12-09'), [
+    undefined,
+    0,
+    1,
+    'x',
+    1,
+    'x',
+    1,
+    undefined,
+    undefined,
+  ])
+  // Starting in the middle, it knows what came before.
+  assert.deepEqual(read('2026-12-03', '2026-12-05'), [1, 'x', 1])
+  // The same as the count shown for the day.
+  for (const { day, days } of avoidedDays(
+    checks,
+    coffee,
+    '2026-12-01',
+    '2027-04-01',
+  )) {
+    assert.equal(daysSince(checks, coffee, day).days, days, day)
+  }
+})
+
+test('things to avoid are a sheet with the days since', () => {
+  const tea = { id: 't', title: 'Tea', since: '2026-12-03' }
+  const list = { ...emptyAvoid(), items: [coffee, tea] }
+  const checks = happened('2026-12-03')
+  const [sheet, ...others] = checklistSheets([list], checks, [], '2026-12-04')
+  assert.equal(others.length, 0)
+  assert.equal(sheet.name, 'Days since')
+  assert.deepEqual(sheet.rows.slice(1), [
+    [{ day: '2026-12-01' }, { number: 0 }, null],
+    [{ day: '2026-12-02' }, { number: 1 }, null],
+    [{ day: '2026-12-03' }, { number: 0, fill: 'red' }, { number: 0 }],
+    [{ day: '2026-12-04' }, { number: 1 }, { number: 1 }],
+  ])
+  assert.deepEqual(checklistSheets([emptyAvoid()], [], [], '2026-12-04'), [])
+  // One that starts later, on a device a day ahead, has no column yet.
+  const later = {
+    ...emptyAvoid(),
+    items: [coffee, { ...tea, since: '2027-01-01' }],
+  }
+  assert.equal(
+    checklistSheets([later], [], [], '2026-12-04')[0].rows[0].length,
+    2,
+  )
 })

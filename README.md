@@ -168,7 +168,9 @@ coffee. Each counts the days since it last happened, with a bar to the next
 mark, first 1, 3, 7 and 14 days and later on every full year, and the longest it
 has been. When it does happen, one button starts the count again, on any day
 shown, and takes it back if that was a mistake. The count can start in the past.
-Nothing here is ever due or missed.
+Nothing here is ever due or missed. They are on the Today page too, Statistics
+says how often each happened lately, and the Excel export has a sheet with the
+count of every day.
 
 New checklist in the header adds more lists: ones kept forever like Every day,
 or ones running between two dates, such as "Exam weeks" from Dec 14 to Dec 31. A
@@ -482,6 +484,8 @@ quiet-calendar/
 │   │   ├── avoid.ts            # days since something to avoid happened
 │   │   ├── AvoidCard.tsx       # those things, on the Checklists tab
 │   │   ├── AvoidTile.tsx       # one of them, with its days
+│   │   ├── AvoidToday.tsx      # them on the Today page
+│   │   ├── AvoidStatistics.tsx # and in Statistics
 │   │   ├── AvoidForm.tsx       # the sheet to add or change one
 │   │   ├── DayChart.tsx        # an amount for each day as bars
 │   │   ├── HabitChart.tsx      # how much of a habit was done each day

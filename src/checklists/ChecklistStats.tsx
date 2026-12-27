@@ -3,7 +3,8 @@ import { weekOrder } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { firstEnergyDay } from '../energy/energy'
 import { EnergyStatistics } from '../energy/EnergyStatistics'
-import { inOrder, listsToTick } from './checklist'
+import { AvoidStatistics } from './AvoidStatistics'
+import { AVOID, inOrder, isListed, listsToTick } from './checklist'
 import { DaySquare } from './DaySquare'
 import { longDate, weekdayName } from './dayNames'
 import { HabitChart } from './HabitChart'
@@ -177,7 +178,8 @@ function GoalStats({ list, today }: { list: Checklist; today: string }) {
 /**
  * Every checklist with something on it: for lists ticked each day, each
  * item's streak, best run and how the last 7, 30 or 90 days went; for goals,
- * each step. The day's energy comes first, once it was ever set.
+ * each step. The day's energy comes first, once it was ever set, and things to
+ * avoid last.
  */
 export function ChecklistStats({ checklists, ...rest }: Props) {
   const [span, setSpan] = useState<Span>(30)
@@ -185,7 +187,10 @@ export function ChecklistStats({ checklists, ...rest }: Props) {
     (x) => x.items.length > 0,
   )
   const energy = firstEnergyDay(rest.checks) !== undefined
-  if (lists.length === 0 && !energy) {
+  const avoided = checklists.find(
+    (x) => x.id === AVOID && x.items.some((y) => isListed(y, rest.today)),
+  )
+  if (lists.length === 0 && !energy && !avoided) {
     return (
       <p className="list-empty">
         Statistics show here once a checklist has something on it, or the day’s
@@ -218,6 +223,14 @@ export function ChecklistStats({ checklists, ...rest }: Props) {
         ) : (
           <DailyStats key={list.id} list={list} span={span} {...rest} />
         ),
+      )}
+      {avoided && (
+        <AvoidStatistics
+          list={avoided}
+          checks={rest.checks}
+          today={rest.today}
+          span={span}
+        />
       )}
     </>
   )
