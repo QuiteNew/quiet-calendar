@@ -1,7 +1,9 @@
 import { ChecklistSummary } from '../checklists/ChecklistSummary'
 import { HabitsToday } from '../checklists/HabitsToday'
-import { energyOn } from '../energy/energy'
+import { energyOn, powerOf } from '../energy/energy'
 import { EnergyBattery } from '../energy/EnergyBattery'
+import { laterDays, tooMuch, type Move } from '../energy/lighter'
+import { TooMuch } from '../energy/TooMuch'
 import { useNow } from '../useNow'
 import { AgendaRow } from './AgendaRow'
 import { addDays, dayKey, formatTime } from './dates'
@@ -30,6 +32,8 @@ interface Props {
   onHabitAmount: (habit: ChecklistItem, day: string, amount: number) => void
   /** Sets the energy for `day`, or takes it away. */
   onEnergy: (day: string, level: number | undefined) => void
+  /** Moves entries of today to later days. */
+  onMoveLater: (moves: Move[]) => void
 }
 
 const minutesBetween = (from: Date, to: Date) =>
@@ -51,6 +55,7 @@ export function TodayView({
   onHabitToggle,
   onHabitAmount,
   onEnergy,
+  onMoveLater,
 }: Props) {
   const now = useNow()
   const today = itemsOn(now, reminders, blocks)
@@ -63,6 +68,9 @@ export function TodayView({
       x.kind === 'block' && x.at <= now,
   )
   const next = ahead.find((x) => x.at > now)
+
+  const energy = energyOn(checks, dayKey(now))
+  const heavy = energy === undefined ? [] : tooMuch(ahead, powerOf(energy), now)
 
   const open = (item: DayItem) =>
     item.kind === 'block'
@@ -116,11 +124,19 @@ export function TodayView({
         )}
       </section>
 
-      <EnergyBattery
-        key={dayKey(now)}
-        level={energyOn(checks, dayKey(now))}
-        onChange={(level) => onEnergy(dayKey(now), level)}
-      />
+      <section className="energy" aria-label="Energy today">
+        <EnergyBattery
+          key={dayKey(now)}
+          level={energy}
+          onChange={(level) => onEnergy(dayKey(now), level)}
+        />
+        {heavy.length > 0 && (
+          <TooMuch
+            moves={laterDays(heavy, now, reminders, blocks)}
+            onMove={onMoveLater}
+          />
+        )}
+      </section>
 
       <ChecklistSummary
         checklists={checklists}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { Move } from './energy/lighter'
 import { EntryForm, type Editing } from './calendar/EntryForm'
 import { ListView } from './calendar/ListView'
 import { TodayView } from './calendar/TodayView'
@@ -254,6 +255,33 @@ function App() {
     calendar.removeChecklistItem(listId, itemId, dayKey(checkDay))
     offerRestore(`Removed “${item.title}”`, item.id, () =>
       calendar.restoreChecklistItem(listId, item, at),
+    )
+  }
+
+  // Puts what is too much for today on later days, all undone together.
+  const moveLater = (moves: Move[]) => {
+    for (const { item, at, end } of moves) {
+      if (item.kind === 'block') {
+        calendar.updateBlock(item.entry.id, {
+          ...item.entry,
+          start: at.toISOString(),
+          end: end!.toISOString(),
+        })
+      } else {
+        calendar.updateReminder(item.entry.id, {
+          ...item.entry,
+          at: at.toISOString(),
+        })
+      }
+    }
+    offerRestore(
+      moves.length === 1
+        ? movedTo(moves[0].item.entry.title, moves[0].at)
+        : `Moved ${moves.length} to later days`,
+      `later ${Date.now()}`,
+      () => {
+        for (const { item } of moves) calendar.restore(item.kind, item.entry)
+      },
     )
   }
 
@@ -656,6 +684,7 @@ function App() {
             }
             onHabitAmount={calendar.setHabitAmount}
             onEnergy={calendar.setEnergy}
+            onMoveLater={moveLater}
           />
         )}
         {view === 'month' && (

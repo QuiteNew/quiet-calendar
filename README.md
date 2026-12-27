@@ -62,6 +62,13 @@ arrow keys, and it says what the day is good for: small things only, about half,
 or everything. Each day has its own, it syncs with your other devices and goes
 into backups with the checklists, and Clear takes it away again.
 
+When that isn't enough for everything still to come today, it lists what may be
+too much: under 70% what takes a lot, and under 35% all but what takes a little.
+Each has a later day beside it, picked so that the next six days fill evenly and
+blocks don't overlap, and one button moves the ticked ones there at the same
+time of day, which can be undone. Entries that don't say what they take, such as
+an appointment, are only moved when ticked, and repeating ones stay.
+
 The month view shows the month as weeks from Monday, or from Sunday when
 **Week** in Settings says so, with each day's first few entries in the grid, or
 a dot for each on a phone. Picking a day lists everything on it underneath, and
@@ -471,6 +478,8 @@ quiet-calendar/
 │   │   └── ChecklistsView.tsx  # the checklists on the day shown
 │   ├── energy/
 │   │   ├── energy.ts           # the day's energy, kept like a day's ticks
+│   │   ├── lighter.ts          # what is too much today, and days for it
+│   │   ├── TooMuch.tsx         # moves that to later days
 │   │   ├── effort.ts           # how much an entry takes, in words
 │   │   └── EnergyBattery.tsx   # the battery to drag on the Today page
 │   ├── notifications/

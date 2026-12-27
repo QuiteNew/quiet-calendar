@@ -37,9 +37,9 @@ export function EnergyBattery({ level, onChange }: Props) {
   }, [onChange])
 
   return (
-    <section className="energy" aria-labelledby="energy-title">
+    <div className="energy-now">
       <div className="energy-said">
-        <h2 id="energy-title">
+        <h2>
           {shown === undefined ? (
             'Energy today'
           ) : (
@@ -85,6 +85,6 @@ export function EnergyBattery({ level, onChange }: Props) {
           Clear
         </button>
       )}
-    </section>
+    </div>
   )
 }
