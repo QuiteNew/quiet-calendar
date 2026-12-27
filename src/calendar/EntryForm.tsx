@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
+import { EFFORTS, effortLabel } from '../energy/effort'
 import {
   addDays,
   dayKey,
@@ -15,7 +16,7 @@ import { parseQuickEntry, type QuickEntry } from './quickAdd'
 import { everyOf, isRepeating, repeatDays, type Repeat } from './recurrence'
 import { everyLabel, onLabel, untilLabel } from './repeatLabel'
 import { MAX_FOLLOW_UP_MINUTES, MAX_INTERVAL, isDayKey } from './shape'
-import type { Reminder, TimeBlock, Weekday } from './types'
+import type { Effort, Reminder, TimeBlock, Weekday } from './types'
 
 type Kind = 'reminder' | 'block'
 
@@ -78,6 +79,11 @@ function nextFullHour(): Date {
 
 /** A line under the quick add field saying what it understood. */
 function describe(entry: QuickEntry): string {
+  const takes = effortLabel(entry.effort)
+  return describeTime(entry) + (takes && `, ${takes}`)
+}
+
+function describeTime(entry: QuickEntry): string {
   const date = (d: Date) =>
     d.toLocaleDateString(undefined, {
       weekday: 'short',
@@ -247,6 +253,7 @@ export function EntryForm({
       ? String(fromBlock.alertMinutesBefore)
       : '',
   )
+  const [effort, setEffort] = useState<Effort | undefined>(from?.entry.effort)
   const [error, setError] = useState('')
   const [quick, setQuick] = useState('')
   const [understood, setUnderstood] = useState<QuickEntry | null>(null)
@@ -259,6 +266,7 @@ export function EntryForm({
     if (!entry) return
     setKind(entry.kind)
     setTitle(entry.title)
+    setEffort(entry.effort)
     setDays(entry.days ?? [])
     setRepeats(repeatsOf(entry))
     setApart(String(entry.interval ?? 1))
@@ -361,6 +369,7 @@ export function EntryForm({
         description: description.trim() || undefined,
         at: startDate.toISOString(),
         ...repeat,
+        effort,
         followUp: minutes > 0 ? { everyMinutes: minutes, times } : undefined,
         skipped: keptSkipped,
       }
@@ -379,6 +388,7 @@ export function EntryForm({
         start: startDate.toISOString(),
         end: endDate.toISOString(),
         ...repeat,
+        effort,
         skipped: keptSkipped,
         alertMinutesBefore:
           blockAlert.trim() === '' ? undefined : toInt(blockAlert),
@@ -649,6 +659,23 @@ export function EntryForm({
           <small className="field-hint">Leave it empty for no alert.</small>
         </fieldset>
       )}
+
+      <fieldset className="field">
+        <legend>Energy it takes</legend>
+        <div className="segmented">
+          {[{ value: undefined, label: 'Not set' }, ...EFFORTS].map((x) => (
+            <label key={x.label}>
+              <input
+                type="radio"
+                name="effort"
+                checked={effort === x.value}
+                onChange={() => setEffort(x.value)}
+              />
+              {x.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       {kind === 'block' && blockChecklists.length > 0 && occurrence && (
         <div className="field">

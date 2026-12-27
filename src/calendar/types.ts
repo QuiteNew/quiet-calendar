@@ -1,6 +1,9 @@
 /** Monday = 0 … Sunday = 6. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
+/** How much energy something takes. */
+export type Effort = 'little' | 'some' | 'lot'
+
 /** A notification you set yourself, once or on repeat. */
 export interface Reminder {
   id: string
@@ -34,6 +37,8 @@ export interface Reminder {
   skipped?: string[]
   /** Send the notification again `times` more times, `everyMinutes` apart. */
   followUp?: { everyMinutes: number; times: number }
+  /** How much energy it takes, if that was said. */
+  effort?: Effort
   /**
    * The time zone its time was set in, such as Europe/Berlin, so the same
    * time on the clock can be found in another. Entries from before this was
@@ -80,6 +85,8 @@ export interface TimeBlock {
   skipped?: string[]
   /** Notify this many minutes before the block starts (0 = at the start). */
   alertMinutesBefore?: number
+  /** How much energy it takes, if that was said. */
+  effort?: Effort
   /**
    * The time zone its time was set in, such as Europe/Berlin, so the same
    * time on the clock can be found in another. Entries from before this was

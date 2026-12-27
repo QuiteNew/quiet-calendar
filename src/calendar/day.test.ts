@@ -71,6 +71,21 @@ test("a block's line shows its length, alert and note", () => {
     entryMeta(item({ ...block, alertMinutesBefore: 5, description: 'Laptop' })),
     '2 hours 30 minutes, alert 5 minutes before · Laptop',
   )
+  assert.equal(
+    entryMeta(item({ ...block, effort: 'lot' })),
+    '2 hours 30 minutes · takes a lot',
+  )
+  // Said by a newer version of the app, in a way not known here.
+  assert.equal(entryMeta(item({ ...block, effort: '?' })), '2 hours 30 minutes')
+  const call = { id: 'c', title: 'Call', at: block.start }
+  assert.equal(
+    entryMeta({
+      kind: 'reminder',
+      entry: { ...call, effort: 'little' },
+      at: new Date(call.at),
+    }),
+    'Takes a little',
+  )
 })
 
 test('a repeating reminder is left out on a day it skips', () => {

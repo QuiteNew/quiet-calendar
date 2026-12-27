@@ -1,3 +1,4 @@
+import { effortLabel } from '../energy/effort.ts'
 import { addDays, startOfDay } from './dates.ts'
 import {
   blockTimes,
@@ -58,9 +59,17 @@ export function formatDuration(minutes: number): string {
 
 /**
  * The short line under a title: how long a block runs and its note, or a
- * reminder's description.
+ * reminder's description, and how much it takes.
  */
 export function entryMeta(item: DayItem): string {
+  const takes = effortLabel(item.entry.effort)
+  const line = aboutEntry(item)
+  if (!takes) return line
+  const alone = takes[0].toUpperCase() + takes.slice(1)
+  return line ? `${line} · ${takes}` : alone
+}
+
+function aboutEntry(item: DayItem): string {
   if (item.kind === 'block') {
     const minutes = (item.end.getTime() - item.at.getTime()) / 60_000
     const alert = item.entry.alertMinutesBefore

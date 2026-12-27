@@ -1,11 +1,13 @@
+import { effortAt } from '../energy/effort.ts'
 import { addDays, dayKey, startOfDay, weekdayOf } from './dates.ts'
 import { MAX_INTERVAL } from './shape.ts'
 import type { Repeat } from './recurrence.ts'
-import type { Weekday } from './types.ts'
+import type { Effort, Weekday } from './types.ts'
 
 /** What a typed line like "dentist tue 4pm" turns into. */
 export type QuickEntry = Omit<Repeat, 'skipped'> & {
   title: string
+  effort?: Effort
 } & ({ kind: 'reminder'; at: Date } | { kind: 'block'; start: Date; end: Date })
 
 const DAY_NAMES = [
@@ -406,6 +408,7 @@ export function parseQuickEntry(
   let inMinutes: number | null = null
   /** "For an hour", and where it says so: it only counts beside a time. */
   let lasts: { minutes: number; at: number[] } | null = null
+  let effort: Effort | undefined
   let midnight = false
   let tonight = false
   // Whether the start time could be either half of the day: "7" or "7:30",
@@ -438,7 +441,18 @@ export function parseQuickEntry(
     const takeTo = (end: number) =>
       take(...Array.from({ length: end - from }, (_, k) => from + k))
 
-    if (w === 'today' || w === 'tonight') {
+    const takes = w === 'takes' ? effortAt(lower, i + 1) : null
+    const after = takes ? (lower[takes.end] ?? '') : ''
+
+    if (
+      takes &&
+      // Not in "takes a lot of courage", where it is part of the title.
+      (pausesAt(takes.end) || after === 'at' || clock(after) !== null)
+    ) {
+      effort = takes.effort
+      takeTo(takes.end)
+      i = takes.end - 1
+    } else if (w === 'today' || w === 'tonight') {
       day = startOfDay(now)
       tonight ||= w === 'tonight'
       take(i)
@@ -673,15 +687,16 @@ export function parseQuickEntry(
   const title = rest.charAt(0).toUpperCase() + rest.slice(1)
   if (!title) return null
 
+  const named = { title, ...(effort ? { effort } : {}) }
   if (inMinutes !== null) {
     const at = new Date(now.getTime() + inMinutes * 60_000)
     at.setSeconds(0, 0)
     if (Number.isNaN(at.getTime()) || at.getFullYear() > 9999) return null
     if (lasts) {
       const to = new Date(at.getTime() + lasts.minutes * 60_000)
-      return { kind: 'block', title, start: at, end: to }
+      return { kind: 'block', ...named, start: at, end: to }
     }
-    return { kind: 'reminder', title, at }
+    return { kind: 'reminder', ...named, at }
   }
   if (start === null) return null
 
@@ -742,7 +757,7 @@ export function parseQuickEntry(
     const from = atTime(base, start)
     let to = atTime(base, end)
     if (to <= from) to = addDays(to, 1)
-    return { kind: 'block', title, start: from, end: to, ...again }
+    return { kind: 'block', ...named, start: from, end: to, ...again }
   }
-  return { kind: 'reminder', title, at: atTime(base, start), ...again }
+  return { kind: 'reminder', ...named, at: atTime(base, start), ...again }
 }

@@ -29,7 +29,8 @@ makes a repeating time block. "Rent every month on the 5th 9am", "every 5th" and
 "every dec 24" repeat by the date. "Every other week on mon", "every 3 days",
 "every first monday" and "the last friday of every month" work too. "From jan 4"
 and "until june" or "until mar 1" say when something that repeats begins and
-ends.
+ends, and "takes a lot", "takes some" or "takes a little" how much energy it
+takes.
 
 Days are picked from a small calendar and times from a list of quarter hours,
 or typed the way they come to mind: 930, 17.30 or 5:30 pm. Moving the start of
@@ -44,8 +45,9 @@ Something on the 31st is on the last day of shorter months. It can also be every
 last day, for a course or a treatment. Time blocks reserve a stretch of time,
 can repeat in the same ways, can have a note of their own, and can alert you a
 chosen number of minutes before they start. The note shows under the block in
-Today and the list, and in its alert. A repeating reminder or block opened from
-a day in Today, the week or the month can skip just that day, which can be
+Today and the list, and in its alert. Either can say how much energy it takes, a
+little, some or a lot, which shows with it. A repeating reminder or block opened
+from a day in Today, the week or the month can skip just that day, which can be
 undone, and the rest of its days stay as they are. Upcoming skipped days are
 listed in its sheet, where one can be brought back.
 
@@ -469,6 +471,7 @@ quiet-calendar/
 │   │   └── ChecklistsView.tsx  # the checklists on the day shown
 │   ├── energy/
 │   │   ├── energy.ts           # the day's energy, kept like a day's ticks
+│   │   ├── effort.ts           # how much an entry takes, in words
 │   │   └── EnergyBattery.tsx   # the battery to drag on the Today page
 │   ├── notifications/
 │   │   ├── schedule.ts         # which alerts are due in a time window

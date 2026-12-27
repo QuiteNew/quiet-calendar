@@ -577,3 +577,34 @@ test('words that only look like repeating stay in the title', () => {
     assert.deepEqual([x.title, x.every, x.days], [title, undefined, undefined])
   }
 })
+
+test('how much energy it takes', () => {
+  for (const [text, title, effort] of [
+    ['taxes tue 4pm takes a lot', 'Taxes', 'lot'],
+    ['taxes takes a lot tue 4pm', 'Taxes', 'lot'],
+    ['taxes takes a lot 4pm', 'Taxes', 'lot'],
+    ['call mum at 7pm takes a little', 'Call mum', 'little'],
+    ['deep work tomorrow 9-11 takes some', 'Deep work', 'some'],
+    ['gym every tue 7-8pm Takes A Lot until june', 'Gym', 'lot'],
+    ['stretch in 20 min takes a little', 'Stretch', 'little'],
+    ['walk in 20 min for 30 min takes a little', 'Walk', 'little'],
+    // Part of what it is called.
+    [
+      'talk takes a lot of courage 4pm',
+      'Talk takes a lot of courage',
+      undefined,
+    ],
+    ['mum takes some pills 9am', 'Mum takes some pills', undefined],
+    ['maya takes a bow 9pm', 'Maya takes a bow', undefined],
+    ['sleep a lot 9pm', 'Sleep a lot', undefined],
+  ] as const) {
+    const x = parse(text)!
+    assert.deepEqual([x.title, x.effort], [title, effort], text)
+  }
+  // Nothing else of the line changes with it.
+  assert.deepEqual(parse('gym every tue 7-8pm takes a lot until june'), {
+    ...parse('gym every tue 7-8pm until june'),
+    effort: 'lot',
+  })
+  assert.equal(parse('takes a lot 9pm'), null)
+})
