@@ -11,6 +11,8 @@ import {
   emptyHabits,
   setAmount,
   setRestDay,
+  setText,
+  textOn,
   toggleCheck,
   toggleGoalItem,
 } from '../checklists/checklist.ts'
@@ -62,10 +64,12 @@ const shown = (entry: object) => {
   delete x.times
   if (x.done) x.done = [...x.done].sort()
   const amounts = Object.entries(x.amounts ?? {}).sort()
+  const texts = Object.entries(x.texts ?? {}).sort()
   return JSON.stringify([
     amounts,
+    texts,
     Object.entries(x)
-      .filter(([key]) => key !== 'amounts')
+      .filter(([key]) => key !== 'amounts' && key !== 'texts')
       .sort(([a], [b]) => a.localeCompare(b)),
   ])
 }
@@ -132,7 +136,7 @@ function run(seeds: number, oldDevices: number) {
     const stateOf = (c: DayChecks | undefined, item: string) =>
       item === 'rest'
         ? String(!!c?.rest)
-        : `${!!c?.done.includes(item)} ${c?.amounts?.[item] ?? 0}`
+        : `${!!c?.done.includes(item)} ${c?.amounts?.[item] ?? 0} ${c?.texts?.[item] ?? ''}`
     const note = (dev: Device, id: string, item: string) => {
       const record = dev.data.checks.find((x) => x.id === id)!
       const key = `${id} ${item}`
@@ -221,6 +225,18 @@ function run(seeds: number, oldDevices: number) {
         // The same few days on the same list, so devices tick the same record.
         const day = pick(['2026-12-18', '2026-12-19', '2026-12-20'])
         const item = pick(['read', 'walk', 'tea'])
+        // Something written down for it, or taken away. The older app can't.
+        if (!dev.old && rand() < 0.4) {
+          const text = rand() < 0.3 ? '' : `Text ${pick([1, 2, 3])}`
+          if (text === textOn(d.checks, 'every-day', day, item)) continue
+          dev.data = {
+            ...d,
+            checks: setText(d.checks, 'every-day', day, item, text, at),
+            unsynced: unsynced(d, `every-day@${day}`),
+          }
+          note(dev, `every-day@${day}`, item)
+          continue
+        }
         dev.data = {
           ...d,
           checks: toggleCheck(d.checks, 'every-day', day, item, at),

@@ -74,6 +74,11 @@ blocks don't overlap, and one button moves the ticked ones there at the same
 time of day, which can be undone. Entries that don't say what they take, such as
 an appointment, are only moved when ticked, and repeating ones stay.
 
+Top 3 is for the three things that matter most that day. Write them down and
+tick them off. Each day starts empty, and when something was left undone the day
+before, one button brings it over. What is written on two devices before they
+sync is put together line by line, as ticks are.
+
 The month view shows the month as weeks from Monday, or from Sunday when
 **Week** in Settings says so, with each day's first few entries in the grid, or
 a dot for each on a phone. Picking a day lists everything on it underneath, and
@@ -501,6 +506,9 @@ quiet-calendar/
 │   │   ├── export.ts           # checklists as sheets for Excel
 │   │   ├── xlsx.ts             # a small .xlsx writer
 │   │   └── ChecklistsView.tsx  # the checklists on the day shown
+│   ├── daily/
+│   │   ├── top.ts              # the three things that matter most on a day
+│   │   └── TopThree.tsx        # writing them down and ticking them off
 │   ├── energy/
 │   │   ├── energy.ts           # the day's energy, kept like a day's ticks
 │   │   ├── lighter.ts          # what is too much today, and days for it

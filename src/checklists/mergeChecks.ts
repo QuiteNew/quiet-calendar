@@ -40,15 +40,24 @@ const amountIn = (record: DayChecks, item: string) =>
     ? record.amounts[item]
     : 0
 
-/** The items ticked or counted on `record`. */
+const textIn = (record: DayChecks, item: string) =>
+  record.texts && Object.hasOwn(record.texts, item) ? record.texts[item] : ''
+
+/** Any fixed order does, for every device to pick the same. */
+const longerFirst = (a: string, b: string) =>
+  b.length - a.length || (a < b ? -1 : a > b ? 1 : 0)
+
+/** The items ticked, counted or written down on `record`. */
 const itemsIn = (record: DayChecks) => [
   ...record.done,
   ...Object.keys(record.amounts ?? {}),
+  ...Object.keys(record.texts ?? {}),
 ]
 
 const sameItem = (a: DayChecks, b: DayChecks, item: string) =>
   a.done.includes(item) === b.done.includes(item) &&
-  amountIn(a, item) === amountIn(b, item)
+  amountIn(a, item) === amountIn(b, item) &&
+  textIn(a, item) === textIn(b, item)
 
 /** Whether two versions of a day say the same, whenever it was noted. */
 export const sameTicks = (a: DayChecks, b: DayChecks): boolean =>
@@ -61,7 +70,13 @@ export function timesAfter(
   next: DayChecks,
 ): TickTimes {
   const before = old ? timesOf(old) : { base: 0, items: {} }
-  const from = old ?? { ...next, done: [], amounts: undefined, rest: undefined }
+  const from = old ?? {
+    ...next,
+    done: [],
+    amounts: undefined,
+    texts: undefined,
+    rest: undefined,
+  }
   const at = next.updatedAt ?? 0
   const items = { ...before.items }
   for (const x of [...itemsIn(from), ...itemsIn(next)]) {
@@ -86,6 +101,7 @@ export function mergeChecks(a: DayChecks, b: DayChecks): DayChecks {
   const base = Math.max(ta.base, tb.base)
   const done: string[] = []
   const amounts: Record<string, number> = {}
+  const texts: Record<string, string> = {}
   const items: Record<string, number> = {}
   const all = new Set([
     ...itemsIn(a),
@@ -95,7 +111,8 @@ export function mergeChecks(a: DayChecks, b: DayChecks): DayChecks {
   ])
   for (const x of all) {
     const [at, bt] = [timeOf(ta, x), timeOf(tb, x)]
-    // Changed at the very same moment, being done and the larger amount win.
+    // Changed at the very same moment, being done, the larger amount and the
+    // longer text win.
     const from =
       at !== bt
         ? [at > bt ? a : b]
@@ -105,6 +122,8 @@ export function mergeChecks(a: DayChecks, b: DayChecks): DayChecks {
     if (from[0].done.includes(x)) done.push(x)
     const amount = Math.max(...from.map((r) => amountIn(r, x)))
     if (amount > 0) amounts[x] = amount
+    const text = from.map((r) => textIn(r, x)).sort(longerFirst)[0]
+    if (text) texts[x] = text
     if (Math.max(at, bt) !== base) items[x] = Math.max(at, bt)
   }
   const [ar, br] = [ta.rest ?? ta.base, tb.rest ?? tb.base]
@@ -115,6 +134,7 @@ export function mergeChecks(a: DayChecks, b: DayChecks): DayChecks {
     ...a,
     done,
     amounts,
+    texts,
     rest,
     updatedAt,
     times: {
@@ -125,6 +145,7 @@ export function mergeChecks(a: DayChecks, b: DayChecks): DayChecks {
     },
   }
   if (Object.keys(amounts).length === 0) delete both.amounts
+  if (Object.keys(texts).length === 0) delete both.texts
   if (!rest) delete both.rest
   return both
 }

@@ -400,8 +400,39 @@ export function update(
   }
   if (!record.rest) delete record.rest
   if (Object.keys(record.amounts ?? {}).length === 0) delete record.amounts
+  if (Object.keys(record.texts ?? {}).length === 0) delete record.texts
   record.times = timesAfter(old, record)
   return [...checks.filter((c) => c.id !== id), record]
+}
+
+/** What is written down for `item` of `list` on `day`, or nothing. */
+export function textOn(
+  checks: DayChecks[],
+  list: string,
+  day: string,
+  item: string,
+): string {
+  const texts = recordFor(checks, list, day)?.texts
+  return texts && Object.hasOwn(texts, item) ? texts[item] : ''
+}
+
+/** The checks with `text` for `item`. Without any, it isn't done either. */
+export function setText(
+  checks: DayChecks[],
+  list: string,
+  day: string,
+  item: string,
+  text: string,
+  now = Date.now(),
+): DayChecks[] {
+  const old = recordFor(checks, list, day)
+  const texts = { ...old?.texts }
+  delete texts[item]
+  // Spaces in front would be a text that looks like none.
+  const kept = text.trimStart()
+  if (kept) texts[item] = kept
+  const done = (old?.done ?? []).filter((x) => kept || x !== item)
+  return update(checks, list, day, { texts, done }, now)
 }
 
 /** The checks with `item` ticked, or unticked if it was, on `list` on `day`. */

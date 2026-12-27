@@ -135,6 +135,8 @@ const isAmounts = (v: unknown) =>
   isObject(v) &&
   Object.values(v).every((n) => typeof n === 'number' && n >= 0 && n < Infinity)
 
+const isTexts = (v: unknown) => isObject(v) && Object.values(v).every(isText)
+
 const isEarlier = (v: unknown) =>
   Array.isArray(v) &&
   v.every(
@@ -197,6 +199,7 @@ export function isChecks(v: unknown): v is DayChecks {
     Array.isArray(v.done) &&
     v.done.every(isText) &&
     optional(v.amounts, isAmounts) &&
+    optional(v.texts, isTexts) &&
     optional(v.rest, (r) => typeof r === 'boolean') &&
     optional(v.updatedAt, isChangeTime)
   )

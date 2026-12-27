@@ -10,12 +10,14 @@ import {
   setAmount,
   setDone,
   setRestDay,
+  setText,
   toggleCheck,
   toggleGoalItem,
   withDays,
 } from '../checklists/checklist'
 import { changedList, stampedList } from '../checklists/mergeLists'
 import type { HabitFields } from '../checklists/habitColours'
+import { TOP, setTop } from '../daily/top'
 import { ENERGY, setEnergy } from '../energy/energy'
 import {
   isSaved,
@@ -412,6 +414,20 @@ export function useCalendarData() {
         ...d,
         checks: setEnergy(d.checks, day, level),
         unsynced: markUnsynced(d, checksId(ENERGY, day)),
+      })),
+    /** Writes `text` down for a place on `day`, or clears it. */
+    setText: (list: string, day: string, item: string, text: string) =>
+      setData((d) => ({
+        ...d,
+        checks: setText(d.checks, list, day, item, text),
+        unsynced: markUnsynced(d, checksId(list, day)),
+      })),
+    /** Fills the top 3 of `day`. */
+    setTop: (day: string, texts: string[]) =>
+      setData((d) => ({
+        ...d,
+        checks: setTop(d.checks, day, texts),
+        unsynced: markUnsynced(d, checksId(TOP, day)),
       })),
     /** Ticks exactly the items `done` on a daily checklist on `day`. */
     setChecks: (list: string, day: string, done: string[]) =>

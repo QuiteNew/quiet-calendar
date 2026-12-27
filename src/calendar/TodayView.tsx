@@ -1,6 +1,7 @@
 import { AvoidToday } from '../checklists/AvoidToday'
 import { ChecklistSummary } from '../checklists/ChecklistSummary'
 import { HabitsToday } from '../checklists/HabitsToday'
+import { TopThree } from '../daily/TopThree'
 import { energyOn, powerOf } from '../energy/energy'
 import { EnergyBattery } from '../energy/EnergyBattery'
 import { laterDays, tooMuch, type Move } from '../energy/lighter'
@@ -33,6 +34,10 @@ interface Props {
   onHabitAmount: (habit: ChecklistItem, day: string, amount: number) => void
   /** Notes that something to avoid happened on `day`, or takes it back. */
   onHappened: (item: string, day: string) => void
+  /** Writes one of the day's top 3 down, ticks one, or fills them. */
+  onTopText: (day: string, place: string, text: string) => void
+  onTopToggle: (day: string, place: string) => void
+  onTopFill: (day: string, texts: string[]) => void
   /** Sets the energy for `day`, or takes it away. */
   onEnergy: (day: string, level: number | undefined) => void
   /** Moves entries of today to later days. */
@@ -43,10 +48,10 @@ const minutesBetween = (from: Date, to: Date) =>
   (to.getTime() - from.getTime()) / 60_000
 
 /**
- * Today at a glance: what is on now or next, the energy for it, how today's
- * checklists are going, the rest of the day, the habits to keep up and things
- * to avoid, and tomorrow. What has already happened is folded away at the
- * bottom.
+ * Today at a glance: what is on now or next, the energy for it, the three
+ * things that matter most, how today's checklists are going, the rest of the
+ * day, the habits to keep up and things to avoid, and tomorrow. What has
+ * already happened is folded away at the bottom.
  */
 export function TodayView({
   reminders,
@@ -59,6 +64,9 @@ export function TodayView({
   onHabitToggle,
   onHabitAmount,
   onHappened,
+  onTopText,
+  onTopToggle,
+  onTopFill,
   onEnergy,
   onMoveLater,
 }: Props) {
@@ -142,6 +150,14 @@ export function TodayView({
           />
         )}
       </section>
+
+      <TopThree
+        checks={checks}
+        day={dayKey(now)}
+        onText={(place, text) => onTopText(dayKey(now), place, text)}
+        onToggle={(place) => onTopToggle(dayKey(now), place)}
+        onBringOver={(texts) => onTopFill(dayKey(now), texts)}
+      />
 
       <ChecklistSummary
         checklists={checklists}

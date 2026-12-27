@@ -37,6 +37,7 @@ import { AvoidForm } from './checklists/AvoidForm'
 import { ChecklistForm } from './checklists/ChecklistForm'
 import { HabitForm } from './checklists/HabitForm'
 import { ChecklistsView, type ChecklistMode } from './checklists/ChecklistsView'
+import { TOP } from './daily/top'
 import { DueBanner } from './notifications/DueBanner'
 import { SaveWarning } from './SaveWarning'
 import { onSettingsFromElsewhere } from './settingsElsewhere'
@@ -765,6 +766,11 @@ function App() {
             }
             onHabitAmount={calendar.setHabitAmount}
             onHappened={(item, day) => calendar.toggleCheck(AVOID, day, item)}
+            onTopText={(day, place, text) =>
+              calendar.setText(TOP, day, place, text)
+            }
+            onTopToggle={(day, place) => calendar.toggleCheck(TOP, day, place)}
+            onTopFill={calendar.setTop}
             onEnergy={calendar.setEnergy}
             onMoveLater={moveLater}
           />

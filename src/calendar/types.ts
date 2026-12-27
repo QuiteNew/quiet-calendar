@@ -203,6 +203,8 @@ export interface DayChecks {
   done: string[]
   /** How far counted habits got, by their id. */
   amounts?: Record<string, number>
+  /** What was written down that day, by the id of its place. */
+  texts?: Record<string, string>
   /** A day off: what isn't ticked that day doesn't count as missed. */
   rest?: boolean
   times?: TickTimes
