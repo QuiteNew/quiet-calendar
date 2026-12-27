@@ -948,6 +948,40 @@ input::placeholder {
   border: none;
 }
 
+/* Several lines at once, with what each was read as under them. */
+.several textarea {
+  min-height: 8.5rem;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.several-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92rem;
+}
+
+.several-lines li {
+  display: flex;
+  flex-direction: column;
+  padding: 0.45rem 0;
+  overflow-wrap: anywhere;
+}
+
+.several-lines li + li {
+  border-top: 1px solid var(--line);
+}
+
+.several-lines small {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.several-lines .problem {
+  color: var(--danger);
+}
+
 /* A label or legend over its control. */
 .field {
   display: flex;

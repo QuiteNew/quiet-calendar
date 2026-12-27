@@ -32,6 +32,11 @@ and "until june" or "until mar 1" say when something that repeats begins and
 ends, and "takes a lot", "takes some" or "takes a little" how much energy it
 takes.
 
+Several at once, next to New on Today, takes everything on your mind with one
+thing on each line, also pasted from a list. It shows what each line was read as
+before adding them all, with one undo. A line without a time gets one you pick,
+and one that can't be an entry stays to be corrected.
+
 Days are picked from a small calendar and times from a list of quarter hours,
 or typed the way they come to mind: 930, 17.30 or 5:30 pm. Moving the start of
 a time block takes its end along.
@@ -437,6 +442,9 @@ quiet-calendar/
 │   │   ├── recurrence.ts       # when repeating reminders go off
 │   │   ├── repeatLabel.ts      # says how an entry repeats in words
 │   │   ├── quickAdd.ts         # reads "dentist tue 4pm" into an entry
+│   │   ├── quickLines.ts       # reads several such lines at once
+│   │   ├── describe.ts         # says in words what a line was read as
+│   │   ├── SeveralForm.tsx     # the sheet to type them in
 │   │   ├── day.ts              # one day's entries in time order
 │   │   ├── backup.ts           # backup file: make, read, import
 │   │   ├── ics.ts              # .ics export for other calendar apps

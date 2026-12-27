@@ -1,20 +1,14 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
-import { EFFORTS, effortLabel } from '../energy/effort'
-import {
-  addDays,
-  dayKey,
-  formatTime,
-  startOfDay,
-  toLocalInputValue,
-  weekdayOf,
-} from './dates'
+import { EFFORTS } from '../energy/effort'
+import { addDays, dayKey, toLocalInputValue, weekdayOf } from './dates'
 import { WeekdayPicker } from './WeekdayPicker'
 import { DateField } from './DateField'
 import { TimeField } from './TimeField'
+import { describe } from './describe'
 import { parseQuickEntry, type QuickEntry } from './quickAdd'
 import { everyOf, isRepeating, repeatDays, type Repeat } from './recurrence'
-import { everyLabel, onLabel, untilLabel } from './repeatLabel'
+import { onLabel } from './repeatLabel'
 import { MAX_FOLLOW_UP_MINUTES, MAX_INTERVAL, isDayKey } from './shape'
 import type { Effort, Reminder, TimeBlock, Weekday } from './types'
 
@@ -75,35 +69,6 @@ function nextFullHour(): Date {
   d.setMinutes(0, 0, 0)
   d.setHours(d.getHours() + 1)
   return d
-}
-
-/** A line under the quick add field saying what it understood. */
-function describe(entry: QuickEntry): string {
-  const takes = effortLabel(entry.effort)
-  return describeTime(entry) + (takes && `, ${takes}`)
-}
-
-function describeTime(entry: QuickEntry): string {
-  const date = (d: Date) =>
-    d.toLocaleDateString(undefined, {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-    })
-  const first = entry.kind === 'block' ? entry.start : entry.at
-  // The weekdays don't say when it starts, if that isn't today, and nor does
-  // every other of anything.
-  const later = (entry.days || entry.interval) && startOfDay(first) > new Date()
-  const end = (later ? `, from ${date(first)}` : '') + untilLabel(entry.until)
-  const again = isRepeating(entry) && everyLabel(entry, first)
-  if (entry.kind === 'block') {
-    const times = `${formatTime(entry.start)} – ${formatTime(entry.end)}`
-    return again
-      ? `Time block ${again}, ${times}${end}`
-      : `Time block on ${date(entry.start)}, ${times}`
-  }
-  if (again) return `Reminder ${again} at ${formatTime(entry.at)}${end}`
-  return `Reminder on ${date(entry.at)} at ${formatTime(entry.at)}`
 }
 
 /** What happens in a month without the date of `first`, if there is one. */

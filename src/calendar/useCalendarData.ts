@@ -157,6 +157,7 @@ export function useCalendarData() {
     updateAll,
     reminders: data.reminders,
     blocks: data.blocks,
+    /** Adds a reminder, and gives back its id. */
     addReminder: (r: ReminderFields) => {
       const id = newId()
       setData((d) => ({
@@ -167,6 +168,7 @@ export function useCalendarData() {
         ],
         unsynced: markUnsynced(d, id),
       }))
+      return id
     },
     addBlock: (b: BlockFields) => {
       const id = newId()
@@ -178,6 +180,7 @@ export function useCalendarData() {
         ],
         unsynced: markUnsynced(d, id),
       }))
+      return id
     },
     updateReminder: (id: string, r: ReminderFields) =>
       setData((d) => ({

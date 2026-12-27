@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { QuickEntry } from './calendar/quickAdd'
+import { SeveralForm } from './calendar/SeveralForm'
 import type { Move } from './energy/lighter'
 import { EntryForm, type Editing } from './calendar/EntryForm'
 import { ListView } from './calendar/ListView'
@@ -135,6 +137,9 @@ function App() {
   const sheetShows = editing
     ? editing.entry.id
     : `new-${adding?.at?.getTime()}-${adding?.until?.getTime()}-${adding?.copy?.entry.id}`
+  // Several entries typed at once. The text stays if the sheet is closed.
+  const [several, setSeveral] = useState(false)
+  const [severalText, setSeveralText] = useState('')
   const closeSheet = () => {
     setAdding(null)
     setEditing(null)
@@ -255,6 +260,35 @@ function App() {
     calendar.removeChecklistItem(listId, itemId, dayKey(checkDay))
     offerRestore(`Removed “${item.title}”`, item.id, () =>
       calendar.restoreChecklistItem(listId, item, at),
+    )
+  }
+
+  const addSeveral = (entries: QuickEntry[]) => {
+    const added = entries.map((entry) => {
+      if (entry.kind === 'reminder') {
+        const { kind, at, ...rest } = entry
+        const id = calendar.addReminder({ ...rest, at: at.toISOString() })
+        return { kind, id }
+      }
+      const { kind, start, end, ...rest } = entry
+      const id = calendar.addBlock({
+        ...rest,
+        start: start.toISOString(),
+        end: end.toISOString(),
+      })
+      return { kind, id }
+    })
+    offerRestore(
+      added.length === 1
+        ? `Added “${entries[0].title}”`
+        : `Added ${added.length} entries`,
+      added[0].id,
+      () => {
+        for (const { kind, id } of added) {
+          if (kind === 'block') calendar.removeBlock(id)
+          else calendar.removeReminder(id)
+        }
+      },
     )
   }
 
@@ -461,6 +495,11 @@ function App() {
                   </button>
                 </nav>
               )}
+              {view === 'today' && (
+                <button onClick={() => setSeveral(true)}>
+                  Several at once
+                </button>
+              )}
               {onCalendar && (
                 <button className="primary" onClick={() => setAdding({})}>
                   <Icon name="plus" />
@@ -590,6 +629,19 @@ function App() {
               closeSheet()
             }}
             onClose={closeSheet}
+          />
+        </Sheet>
+
+        <Sheet
+          open={several}
+          onClose={() => setSeveral(false)}
+          label="Several at once"
+        >
+          <SeveralForm
+            text={severalText}
+            onText={setSeveralText}
+            onAdd={addSeveral}
+            onClose={() => setSeveral(false)}
           />
         </Sheet>
 
