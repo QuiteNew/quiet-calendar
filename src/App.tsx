@@ -771,6 +771,7 @@ function App() {
             }
             onTopToggle={(day, place) => calendar.toggleCheck(TOP, day, place)}
             onTopFill={calendar.setTop}
+            onLine={calendar.setLine}
             onEnergy={calendar.setEnergy}
             onMoveLater={moveLater}
           />

@@ -79,6 +79,9 @@ tick them off. Each day starts empty, and when something was left undone the day
 before, one button brings it over. What is written on two devices before they
 sync is put together line by line, as ticks are.
 
+One line about today is a place for what is worth remembering about the day,
+with the lines of the last few days under it.
+
 The month view shows the month as weeks from Monday, or from Sunday when
 **Week** in Settings says so, with each day's first few entries in the grid, or
 a dot for each on a phone. Picking a day lists everything on it underneath, and
@@ -507,6 +510,9 @@ quiet-calendar/
 │   │   ├── xlsx.ts             # a small .xlsx writer
 │   │   └── ChecklistsView.tsx  # the checklists on the day shown
 │   ├── daily/
+│   │   ├── dayLine.ts          # one line about each day
+│   │   ├── LineToday.tsx       # today's, with the last few under it
+│   │   ├── LineField.tsx       # the field a line is written in
 │   │   ├── top.ts              # the three things that matter most on a day
 │   │   └── TopThree.tsx        # writing them down and ticking them off
 │   ├── energy/

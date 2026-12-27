@@ -512,6 +512,7 @@ kbd {
 .up-next,
 .energy,
 .top-three,
+.day-line,
 .agenda,
 .week,
 .sheet,
@@ -604,7 +605,8 @@ input[type='radio'] {
   padding: 0;
 }
 
-input::placeholder {
+input::placeholder,
+textarea::placeholder {
   color: var(--muted);
 }
 
@@ -1918,6 +1920,63 @@ input::placeholder {
 .top-left button {
   padding: 0.3rem 0.7rem;
   font-size: 0.8rem;
+}
+
+/* One line about the day, and those of the days before. */
+.day-line {
+  padding: 1rem 1.3rem;
+  border-radius: var(--radius-lg);
+}
+
+.day-line h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.line-text {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.6rem;
+  resize: none;
+  field-sizing: content;
+}
+
+/* Where a field can't grow by itself, there is room for two rows. */
+@supports not (field-sizing: content) {
+  .line-text {
+    min-height: 4rem;
+  }
+}
+
+.past-lines {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92rem;
+}
+
+.past-lines li {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 0.15rem 1rem;
+  padding: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+
+.past-lines li + li {
+  border-top: 1px solid var(--line);
+}
+
+.past-line-day {
+  color: var(--muted);
+}
+
+@media (max-width: 480px) {
+  .past-lines li {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .section-title {

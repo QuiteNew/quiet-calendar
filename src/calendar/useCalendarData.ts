@@ -17,6 +17,7 @@ import {
 } from '../checklists/checklist'
 import { changedList, stampedList } from '../checklists/mergeLists'
 import type { HabitFields } from '../checklists/habitColours'
+import { LINE, setLine } from '../daily/dayLine'
 import { TOP, setTop } from '../daily/top'
 import { ENERGY, setEnergy } from '../energy/energy'
 import {
@@ -421,6 +422,13 @@ export function useCalendarData() {
         ...d,
         checks: setText(d.checks, list, day, item, text),
         unsynced: markUnsynced(d, checksId(list, day)),
+      })),
+    /** Writes the line about `day`, or takes it away. */
+    setLine: (day: string, text: string) =>
+      setData((d) => ({
+        ...d,
+        checks: setLine(d.checks, day, text),
+        unsynced: markUnsynced(d, checksId(LINE, day)),
       })),
     /** Fills the top 3 of `day`. */
     setTop: (day: string, texts: string[]) =>

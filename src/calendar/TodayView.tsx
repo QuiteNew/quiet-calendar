@@ -1,6 +1,7 @@
 import { AvoidToday } from '../checklists/AvoidToday'
 import { ChecklistSummary } from '../checklists/ChecklistSummary'
 import { HabitsToday } from '../checklists/HabitsToday'
+import { LineToday } from '../daily/LineToday'
 import { TopThree } from '../daily/TopThree'
 import { energyOn, powerOf } from '../energy/energy'
 import { EnergyBattery } from '../energy/EnergyBattery'
@@ -38,6 +39,8 @@ interface Props {
   onTopText: (day: string, place: string, text: string) => void
   onTopToggle: (day: string, place: string) => void
   onTopFill: (day: string, texts: string[]) => void
+  /** Writes the line about `day`. */
+  onLine: (day: string, text: string) => void
   /** Sets the energy for `day`, or takes it away. */
   onEnergy: (day: string, level: number | undefined) => void
   /** Moves entries of today to later days. */
@@ -50,8 +53,8 @@ const minutesBetween = (from: Date, to: Date) =>
 /**
  * Today at a glance: what is on now or next, the energy for it, the three
  * things that matter most, how today's checklists are going, the rest of the
- * day, the habits to keep up and things to avoid, and tomorrow. What has
- * already happened is folded away at the bottom.
+ * day, the habits to keep up and things to avoid, one line about the day, and
+ * tomorrow. What has already happened is folded away at the bottom.
  */
 export function TodayView({
   reminders,
@@ -67,6 +70,7 @@ export function TodayView({
   onTopText,
   onTopToggle,
   onTopFill,
+  onLine,
   onEnergy,
   onMoveLater,
 }: Props) {
@@ -188,6 +192,8 @@ export function TodayView({
         day={dayKey(now)}
         onHappened={(item) => onHappened(item, dayKey(now))}
       />
+
+      <LineToday checks={checks} day={dayKey(now)} onText={onLine} />
 
       {tomorrow.length > 0 && (
         <section>
