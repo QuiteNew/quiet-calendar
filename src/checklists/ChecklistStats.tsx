@@ -3,7 +3,7 @@ import { weekOrder } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { firstEnergyDay } from '../energy/energy'
 import { EnergyStatistics } from '../energy/EnergyStatistics'
-import { inOrder } from './checklist'
+import { inOrder, listsToTick } from './checklist'
 import { DaySquare } from './DaySquare'
 import { longDate, weekdayName } from './dayNames'
 import { HabitChart } from './HabitChart'
@@ -181,7 +181,9 @@ function GoalStats({ list, today }: { list: Checklist; today: string }) {
  */
 export function ChecklistStats({ checklists, ...rest }: Props) {
   const [span, setSpan] = useState<Span>(30)
-  const lists = inOrder(checklists).filter((x) => x.items.length > 0)
+  const lists = inOrder(listsToTick(checklists)).filter(
+    (x) => x.items.length > 0,
+  )
   const energy = firstEnergyDay(rest.checks) !== undefined
   if (lists.length === 0 && !energy) {
     return (

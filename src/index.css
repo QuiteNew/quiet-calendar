@@ -2264,6 +2264,44 @@ input::placeholder {
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
+/* Something to avoid: its days in front, how it is going along the bottom. */
+.avoid-days {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 3.2rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.avoid-number {
+  font-size: 1.7rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.avoid-foot {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+}
+
+.avoid-foot .goal-progress {
+  flex: 1;
+  width: auto;
+  margin: 0 0 0 0.4rem;
+}
+
+.avoid-foot button {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.8rem;
+}
+
 /* Along the bottom of a tile: its last seven days, and its streak. */
 .habit-run {
   display: flex;

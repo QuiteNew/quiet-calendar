@@ -12,13 +12,16 @@ import type {
 import { saveFile, wasCancelled } from '../saveFile'
 import { useSlideDirection, useSwipe } from '../useSwipe'
 import {
+  AVOID,
   HABITS,
   blockOn,
   isDone,
   isRestDay,
   itemsOn,
   listsOn,
+  listsToTick,
 } from './checklist'
+import { AvoidCard } from './AvoidCard'
 import { ChecklistMissed } from './ChecklistMissed'
 import { ChecklistMonth } from './ChecklistMonth'
 import { ChecklistStats } from './ChecklistStats'
@@ -54,6 +57,8 @@ interface Props {
   onTick: (list: string, day: string, item: string) => void
   /** Opens the sheet for a habit, or for a new one. */
   onHabit: (habit?: ChecklistItem) => void
+  /** Opens the sheet for something to avoid, or for a new one. */
+  onAvoid: (item?: ChecklistItem) => void
   /** Sets how much of a counted habit was done on the day shown. */
   onHabitAmount: (habit: ChecklistItem, amount: number) => void
   /** One day's lists, what was missed lately, or how they have gone. */
@@ -140,7 +145,7 @@ function NotOnThisDay({
   onEdit: (list: Checklist) => void
 }) {
   const shown = new Set(listsOn(checklists, day, blocks).map((x) => x.id))
-  const others = checklists.filter((x) => !shown.has(x.id))
+  const others = listsToTick(checklists).filter((x) => !shown.has(x.id))
   if (others.length === 0) return null
   return (
     <details className="earlier not-on-day">
@@ -187,6 +192,7 @@ function ChecklistCard({
   | 'onStep'
   | 'onPickDay'
   | 'onHabit'
+  | 'onAvoid'
   | 'onHabitAmount'
 > & {
   list: Checklist
@@ -331,6 +337,7 @@ export function ChecklistsView({
   onStep,
   onPickDay,
   onHabit,
+  onAvoid,
   onHabitAmount,
   ...rest
 }: Props) {
@@ -342,7 +349,7 @@ export function ChecklistsView({
   // The workbook is made only when asked for: with years of ticks, making
   // it on every change held up each tick by half a second.
   const exportable =
-    checklists.some((list) => list.items.length > 0) ||
+    listsToTick(checklists).some((list) => list.items.length > 0) ||
     firstEnergyDay(rest.checks) !== undefined
 
   const missed = missedCount(checklists, rest.checks, rest.blocks, rest.today)
@@ -449,6 +456,15 @@ export function ChecklistsView({
             .map((list) => (
               <ChecklistCard key={list.id} list={list} {...rest} />
             ))}
+          <AvoidCard
+            checklists={checklists}
+            checks={rest.checks}
+            day={rest.day}
+            today={rest.today}
+            onNew={() => onAvoid()}
+            onEdit={onAvoid}
+            onHappened={(item) => rest.onToggle(AVOID, item)}
+          />
           <NotOnThisDay
             checklists={checklists}
             day={rest.day}

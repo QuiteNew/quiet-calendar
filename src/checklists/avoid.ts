@@ -1,0 +1,66 @@
+import { fromDayKey } from '../calendar/dates.ts'
+import type { ChecklistItem, DayChecks } from '../calendar/types.ts'
+import { AVOID, checksId } from './checklist.ts'
+
+/*
+ * Things to avoid, counted in the days since they last happened. They are the
+ * items of a list of their own, on which a tick says that it happened that
+ * day. An item's first day is the day the count starts from.
+ */
+
+/** How long something has been avoided. */
+export interface DaysSince {
+  days: number
+  /** The longest it ever was, the time up to now included. */
+  best: number
+  /** The day it last happened, if it did since the count started. */
+  last?: string
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** How many days `b` is after `a`. As dates, so no clock change matters. */
+export const daysBetween = (a: string, b: string) => {
+  const at = (day: string) => {
+    const d = fromDayKey(day)
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  }
+  return Math.round((at(b) - at(a)) / DAY_MS)
+}
+
+/** The days `item` happened on, oldest first. */
+export const happenedOn = (checks: DayChecks[], item: string): string[] =>
+  checks
+    .filter((x) => x.checklist === AVOID && x.done.includes(item))
+    .map((x) => x.day)
+    .sort()
+
+/** Whether `item` happened on `day`. */
+export const didHappen = (checks: DayChecks[], item: string, day: string) =>
+  checks.some((x) => x.id === checksId(AVOID, day) && x.done.includes(item))
+
+/** How long `item` had been avoided on `day`. */
+export function daysSince(
+  checks: DayChecks[],
+  item: ChecklistItem,
+  day: string,
+): DaysSince {
+  // From before the count started, it says nothing about it.
+  const happened = happenedOn(checks, item.id).filter(
+    (x) => x >= item.since && x <= day,
+  )
+  let from = item.since
+  let best = 0
+  for (const x of happened) {
+    best = Math.max(best, daysBetween(from, x))
+    from = x
+  }
+  const days = Math.max(0, daysBetween(from, day))
+  return { days, best: Math.max(best, days), last: happened.at(-1) }
+}
+
+const MARKS = [1, 3, 7, 14, 30, 60, 90, 180, 365]
+
+/** The next number of days worth reaching: later on, every full year. */
+export const nextMark = (days: number): number =>
+  MARKS.find((x) => x > days) ?? (Math.floor(days / 365) + 1) * 365

@@ -12,6 +12,7 @@ import {
   isDone,
   isRestDay,
   itemsOn,
+  listsToTick,
   notedOn,
 } from './checklist.ts'
 import { listStats } from './stats.ts'
@@ -210,7 +211,9 @@ export function checklistSheets(
   blocks: TimeBlock[],
   today: string,
 ): Sheet[] {
-  const lists = inOrder(checklists).filter((list) => list.items.length > 0)
+  const lists = inOrder(listsToTick(checklists)).filter(
+    (list) => list.items.length > 0,
+  )
   const sheets = lists.map((list) =>
     list.kind === 'goal'
       ? goalSheet(list)

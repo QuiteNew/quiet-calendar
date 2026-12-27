@@ -163,6 +163,13 @@ done. Habits have streaks, missed days, days off and a reminder like any
 checklist. In the statistics, a counted one has a chart of how much was done
 each day.
 
+Days since, under the lists, is for things to avoid, such as smoking or a late
+coffee. Each counts the days since it last happened, with a bar to the next
+mark, first 1, 3, 7 and 14 days and later on every full year, and the longest it
+has been. When it does happen, one button starts the count again, on any day
+shown, and takes it back if that was a mistake. The count can start in the past.
+Nothing here is ever due or missed.
+
 New checklist in the header adds more lists: ones kept forever like Every day,
 or ones running between two dates, such as "Exam weeks" from Dec 14 to Dec 31. A
 list for a period only shows on its days, says which day of the period it is,
@@ -472,6 +479,10 @@ quiet-calendar/
 │   │   ├── HabitTile.tsx       # one habit, tracked its own way
 │   │   ├── HabitGauge.tsx      # the ring, ball, glass and stars that fill up
 │   │   ├── HabitForm.tsx       # the sheet to make or change a habit
+│   │   ├── avoid.ts            # days since something to avoid happened
+│   │   ├── AvoidCard.tsx       # those things, on the Checklists tab
+│   │   ├── AvoidTile.tsx       # one of them, with its days
+│   │   ├── AvoidForm.tsx       # the sheet to add or change one
 │   │   ├── DayChart.tsx        # an amount for each day as bars
 │   │   ├── HabitChart.tsx      # how much of a habit was done each day
 │   │   ├── habitColours.ts     # the colours a habit can have

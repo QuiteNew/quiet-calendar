@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import {
+  AVOID,
   HABITS,
   amountOn,
   checksId,
@@ -382,6 +383,22 @@ export function useCalendarData() {
           unsynced: markUnsynced(next, checksId(HABITS, day)),
         }
       }),
+    /** Renames something to avoid, or counts it from another day. */
+    updateAvoided: (id: string, title: string, since: string) =>
+      setData((d) => ({
+        ...d,
+        checklists: d.checklists.map((x) =>
+          x.id === AVOID
+            ? listChanged(d, {
+                ...x,
+                items: x.items.map((y) =>
+                  y.id === id ? { ...y, title, since } : y,
+                ),
+              })
+            : x,
+        ),
+        unsynced: markUnsynced(d, AVOID),
+      })),
     /** Sets how much of a counted habit was done on `day`. */
     setHabitAmount: (habit: ChecklistItem, day: string, amount: number) =>
       setData((d) => ({

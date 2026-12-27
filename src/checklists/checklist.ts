@@ -32,9 +32,31 @@ export const emptyHabits = (): Checklist => ({
   items: [],
 })
 
+/** Things to avoid, a list of its own on which a tick is nothing good. */
+export const AVOID = 'avoid'
+
+/**
+ * Things to avoid as they start. The list runs on no day at all, so nothing on
+ * it is ever due or missed, also in an app from before it.
+ */
+export const emptyAvoid = (): Checklist => ({
+  id: AVOID,
+  title: 'Days since',
+  kind: 'period',
+  from: '1970-01-02',
+  to: '1970-01-01',
+  items: [],
+})
+
+/** The lists that are for ticking off, without the things to avoid. */
+export const listsToTick = (lists: Checklist[]): Checklist[] =>
+  lists.filter((x) => x.id !== AVOID)
+
+const ALWAYS_THERE = [emptyEveryDay, emptyHabits, emptyAvoid]
+
 /** The list with this id as it starts, if it is one that is always there. */
 export const emptyList = (id: string): Checklist | null =>
-  id === EVERY_DAY ? emptyEveryDay() : id === HABITS ? emptyHabits() : null
+  ALWAYS_THERE.map((x) => x()).find((x) => x.id === id) ?? null
 
 /** When the time block of `list` starts on `day`, if it does. */
 export function blockOn(
@@ -93,7 +115,9 @@ export function listsOn(
  * period the whole period, so it counts on every one of its days.
  */
 export const firstDayFor = (list: Checklist, day: string) =>
-  (list.kind === 'period' || list.kind === 'goal') && list.from
+  (list.kind === 'period' || list.kind === 'goal') &&
+  list.from &&
+  list.id !== AVOID
     ? list.from
     : day
 
@@ -126,7 +150,7 @@ export function toggleGoalItem(
 }
 
 /** Whether `item` had been added by `day` and not taken off before it. */
-const isListed = (item: ChecklistItem, day: string) =>
+export const isListed = (item: ChecklistItem, day: string) =>
   item.since <= day && (!item.until || day < item.until)
 
 /** The pause `item` is on hold for on `day`, if it is. */

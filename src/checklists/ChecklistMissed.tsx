@@ -1,6 +1,7 @@
 import { Icon } from '../Icon'
 import { fromDayKey } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
+import { listsToTick } from './checklist'
 import { MISSED_SPAN, missedDays, overdueGoals } from './stats'
 
 interface Props {
@@ -33,7 +34,8 @@ export function ChecklistMissed({ onTick, ...rest }: Props) {
   )
   const overdue = overdueGoals(rest.checklists, rest.today)
   // The list's name only helps when there is more than one list.
-  const named = rest.checklists.filter((x) => x.items.length > 0).length > 1
+  const named =
+    listsToTick(rest.checklists).filter((x) => x.items.length > 0).length > 1
 
   if (days.length === 0 && overdue.length === 0) {
     return (

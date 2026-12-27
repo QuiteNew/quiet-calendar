@@ -25,6 +25,7 @@ import type {
 } from './calendar/types'
 import { useCalendarData } from './calendar/useCalendarData'
 import {
+  AVOID,
   HABITS,
   amountOn,
   blockProgress,
@@ -32,6 +33,7 @@ import {
   doneOn,
   itemsOn,
 } from './checklists/checklist'
+import { AvoidForm } from './checklists/AvoidForm'
 import { ChecklistForm } from './checklists/ChecklistForm'
 import { HabitForm } from './checklists/HabitForm'
 import { ChecklistsView, type ChecklistMode } from './checklists/ChecklistsView'
@@ -100,6 +102,10 @@ function App() {
   // A habit being made, or changed when one is given.
   const [habitSheet, setHabitSheet] = useState<{
     habit?: ChecklistItem
+  } | null>(null)
+  // Something to avoid being added, or changed when one is given.
+  const [avoidSheet, setAvoidSheet] = useState<{
+    item?: ChecklistItem
   } | null>(null)
   const checklistShows = checklistSheet?.editing
     ? checklistSheet.editing.id
@@ -706,6 +712,29 @@ function App() {
           )}
         </Sheet>
 
+        <Sheet
+          open={avoidSheet !== null}
+          onClose={() => setAvoidSheet(null)}
+          label={avoidSheet?.item ? 'Edit' : 'New thing to avoid'}
+        >
+          {avoidSheet && (
+            <AvoidForm
+              editing={avoidSheet.item}
+              today={dayKey(new Date())}
+              onSave={(title, since) => {
+                const { item } = avoidSheet
+                if (item) calendar.updateAvoided(item.id, title, since)
+                else calendar.addChecklistItem(AVOID, title, since)
+              }}
+              onDelete={() => {
+                if (avoidSheet.item) removeItem(AVOID, avoidSheet.item.id)
+                setAvoidSheet(null)
+              }}
+              onClose={() => setAvoidSheet(null)}
+            />
+          )}
+        </Sheet>
+
         {undo && (
           <UndoBar
             key={undo.key}
@@ -794,6 +823,7 @@ function App() {
             }
             onRemove={removeItem}
             onHabit={(habit) => setHabitSheet({ habit })}
+            onAvoid={(item) => setAvoidSheet({ item })}
             onHabitAmount={(habit, amount) =>
               calendar.setHabitAmount(habit, dayKey(checkDay), amount)
             }
