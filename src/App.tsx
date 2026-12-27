@@ -655,6 +655,7 @@ function App() {
               calendar.toggleCheck(HABITS, day, habit)
             }
             onHabitAmount={calendar.setHabitAmount}
+            onEnergy={calendar.setEnergy}
           />
         )}
         {view === 'month' && (

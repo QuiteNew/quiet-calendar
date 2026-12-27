@@ -15,6 +15,7 @@ import {
 } from '../checklists/checklist'
 import { changedList, stampedList } from '../checklists/mergeLists'
 import type { HabitFields } from '../checklists/habitColours'
+import { ENERGY, setEnergy } from '../energy/energy'
 import {
   isSaved,
   loadData,
@@ -384,6 +385,13 @@ export function useCalendarData() {
         ...d,
         checks: setAmount(d.checks, habit, day, amount),
         unsynced: markUnsynced(d, checksId(HABITS, day)),
+      })),
+    /** Sets how much energy there is on `day`, or takes it away. */
+    setEnergy: (day: string, level: number | undefined) =>
+      setData((d) => ({
+        ...d,
+        checks: setEnergy(d.checks, day, level),
+        unsynced: markUnsynced(d, checksId(ENERGY, day)),
       })),
     /** Ticks exactly the items `done` on a daily checklist on `day`. */
     setChecks: (list: string, day: string, done: string[]) =>

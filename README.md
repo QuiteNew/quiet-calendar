@@ -55,6 +55,11 @@ items each has done, which open the Checklists tab, then the rest of the day
 and tomorrow as a simple list with times on the left. What has already happened
 today is folded away under Earlier today.
 
+Under it is a battery for the day's energy. Drag it to how you feel, or use the
+arrow keys, and it says what the day is good for: small things only, about half,
+or everything. Each day has its own, it syncs with your other devices and goes
+into backups with the checklists, and Clear takes it away again.
+
 The month view shows the month as weeks from Monday, or from Sunday when
 **Week** in Settings says so, with each day's first few entries in the grid, or
 a dot for each on a phone. Picking a day lists everything on it underneath, and
@@ -462,6 +467,9 @@ quiet-calendar/
 │   │   ├── export.ts           # checklists as sheets for Excel
 │   │   ├── xlsx.ts             # a small .xlsx writer
 │   │   └── ChecklistsView.tsx  # the checklists on the day shown
+│   ├── energy/
+│   │   ├── energy.ts           # the day's energy, kept like a day's ticks
+│   │   └── EnergyBattery.tsx   # the battery to drag on the Today page
 │   ├── notifications/
 │   │   ├── schedule.ts         # which alerts are due in a time window
 │   │   ├── useReminderNotifications.ts  # checks every 10 s, shows alerts

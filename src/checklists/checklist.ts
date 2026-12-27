@@ -236,7 +236,7 @@ export const checksId = (list: string, day: string) => `${list}@${day}`
 const indexes = new WeakMap<DayChecks[], Map<string, DayChecks>>()
 
 /** The record for `list` on `day`, if there is one. */
-function recordFor(checks: DayChecks[], list: string, day: string) {
+export function recordFor(checks: DayChecks[], list: string, day: string) {
   let index = indexes.get(checks)
   if (!index) {
     index = new Map()
@@ -355,7 +355,7 @@ export function setRestDay(
 }
 
 /** The checks with the record for `list` on `day` changed by `change`. */
-function update(
+export function update(
   checks: DayChecks[],
   list: string,
   day: string,

@@ -1,5 +1,7 @@
 import { ChecklistSummary } from '../checklists/ChecklistSummary'
 import { HabitsToday } from '../checklists/HabitsToday'
+import { energyOn } from '../energy/energy'
+import { EnergyBattery } from '../energy/EnergyBattery'
 import { useNow } from '../useNow'
 import { AgendaRow } from './AgendaRow'
 import { addDays, dayKey, formatTime } from './dates'
@@ -26,15 +28,17 @@ interface Props {
   /** Ticks a habit on `day`, or unticks it. */
   onHabitToggle: (habit: string, day: string) => void
   onHabitAmount: (habit: ChecklistItem, day: string, amount: number) => void
+  /** Sets the energy for `day`, or takes it away. */
+  onEnergy: (day: string, level: number | undefined) => void
 }
 
 const minutesBetween = (from: Date, to: Date) =>
   (to.getTime() - from.getTime()) / 60_000
 
 /**
- * Today at a glance: what is on now or next, how today's checklists are
- * going, the rest of the day, the habits to keep up, and tomorrow. What has already happened is
- * folded away at the bottom.
+ * Today at a glance: what is on now or next, the energy for it, how today's checklists are
+ * going, the rest of the day, the habits to keep up, and tomorrow. What has
+ * already happened is folded away at the bottom.
  */
 export function TodayView({
   reminders,
@@ -46,6 +50,7 @@ export function TodayView({
   onOpenChecklists,
   onHabitToggle,
   onHabitAmount,
+  onEnergy,
 }: Props) {
   const now = useNow()
   const today = itemsOn(now, reminders, blocks)
@@ -110,6 +115,12 @@ export function TodayView({
           </p>
         )}
       </section>
+
+      <EnergyBattery
+        key={dayKey(now)}
+        level={energyOn(checks, dayKey(now))}
+        onChange={(level) => onEnergy(dayKey(now), level)}
+      />
 
       <ChecklistSummary
         checklists={checklists}
