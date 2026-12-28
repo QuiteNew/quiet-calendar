@@ -608,3 +608,26 @@ test('how much energy it takes', () => {
   })
   assert.equal(parse('takes a lot 9pm'), null)
 })
+
+test('days and short names written with a dot', () => {
+  const same = (dotted: string, plain: string) => {
+    const read = parse(dotted)
+    assert.ok(read, dotted)
+    assert.deepEqual(read, parse(plain), dotted)
+  }
+  same('dentist 24. dec 4pm', 'dentist dec 24 4pm')
+  same('dentist 24. dec. 4pm', 'dentist dec 24 4pm')
+  same('dentist 24. december 2027 4pm', 'dentist dec 24 2027 4pm')
+  same('dentist dec. 24 4pm', 'dentist dec 24 4pm')
+  same('dentist tue. 4pm', 'dentist tue 4pm')
+  same('gym every mon. and thu. 7pm', 'gym every mon thu 7pm')
+  same('birthday every 24. dec 8am', 'birthday every dec 24 8am')
+  same('rent every month on the 5. 9am', 'rent every month on the 5th 9am')
+  same('rent every 5. 9am', 'rent every 5th 9am')
+  same('gym every mon 7pm until 1. mar', 'gym every mon 7pm until mar 1')
+  same('gym every mon 7pm until june.', 'gym every mon 7pm until june')
+  // Not dates: a day there isn't, a numbered line and the end of a sentence.
+  assert.equal(parse('party 32. dec 4pm')?.title, 'Party 32. dec')
+  assert.equal(parse('1. call mum 4pm')?.title, '1. call mum')
+  assert.equal(parse('finish chapter 3. 4pm')?.title, 'Finish chapter 3.')
+})

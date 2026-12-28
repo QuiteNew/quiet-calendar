@@ -20,17 +20,17 @@ When adding, the first field takes the whole entry as one line of text, such as
 "dentist tue 4pm", "pilates every mon wed 8am" or "deep work tomorrow 9-11". The
 fields below fill in as you type and a line underneath says what was understood,
 so it can be checked or corrected before pressing Enter. It knows today,
-tomorrow, weekday names, dates like "dec 24", "24.12.", "24/12" or "the 5th",
-with a year or without, "in 3 days", "in 2 weeks", "next month", times like 4pm,
-18:30, noon or midnight, ranges like 9-11 or "9 to 5", lengths like "7pm for 90
-min", "in 20 min" or "in an hour and a half", and "every" with days, "day",
-"weekday" or "weekend". A range with "every", like "gym every tue thu 7-8pm",
-makes a repeating time block. "Rent every month on the 5th 9am", "every 5th" and
-"every dec 24" repeat by the date. "Every other week on mon", "every 3 days",
-"every first monday" and "the last friday of every month" work too. "From jan 4"
-and "until june" or "until mar 1" say when something that repeats begins and
-ends, and "takes a lot", "takes some" or "takes a little" how much energy it
-takes.
+tomorrow, weekday names, dates like "dec 24", "24. dec", "24.12.", "24/12" or
+"the 5th", with a year or without, "in 3 days", "in 2 weeks", "next month",
+times like 4pm, 18:30, noon or midnight, ranges like 9-11 or "9 to 5", lengths
+like "7pm for 90 min", "in 20 min" or "in an hour and a half", and "every" with
+days, "day", "weekday" or "weekend". A range with "every", like "gym every tue
+thu 7-8pm", makes a repeating time block. "Rent every month on the 5th 9am",
+"every 5th" and "every dec 24" repeat by the date. "Every other week on mon",
+"every 3 days", "every first monday" and "the last friday of every month" work
+too. "From jan 4" and "until june" or "until mar 1" say when something that
+repeats begins and ends, and "takes a lot", "takes some" or "takes a little" how
+much energy it takes.
 
 Several at once, next to New on Today, takes everything on your mind with one
 thing on each line, also pasted from a list. It shows what each line was read as

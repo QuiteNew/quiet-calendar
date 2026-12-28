@@ -34,8 +34,12 @@ const MONTH_NAMES = [
   'december',
 ]
 
-/** Index of the name that `word` starts, at least three letters long. */
-function nameIndex(names: string[], word: string): number | null {
+/**
+ * Index of the name that `word` starts, at least three letters long. It can be
+ * cut short with a dot, as in "dec.".
+ */
+function nameIndex(names: string[], text: string): number | null {
+  const word = text.replace(/\.$/, '')
   if (word.length < 3) return null
   const i = names.findIndex((name) => name.startsWith(word))
   return i === -1 ? null : i
@@ -257,15 +261,15 @@ function nextNth({ place, weekday, month }: Nth, from: Date) {
   }
 }
 
-/** The day in "24" or "24th", or null. */
+/** The day in "24", "24th" or "24.", or null. */
 function dayNumber(text: string): number | null {
-  const m = /^(\d{1,2})(st|nd|rd|th)?$/.exec(text)
+  const m = /^(\d{1,2})(st|nd|rd|th|\.)?$/.exec(text)
   return m ? +m[1] : null
 }
 
-const ORDINAL = /^\d{1,2}(st|nd|rd|th)$/
+const ORDINAL = /^\d{1,2}(st|nd|rd|th|\.)$/
 
-/** The next date in "dec 24" or "24th december", or null. */
+/** The next date in "dec 24", "24th december" or "24. dec", or null. */
 function namedDate(a: string, b: string, now: Date): Date | null {
   const [m, d] = month(a) !== null ? [a, b] : [b, a]
   const [inMonth, day] = [month(m), dayNumber(d)]
@@ -545,7 +549,7 @@ export function parseQuickEntry(
       (month(w) !== null && dayNumber(next) !== null) ||
       (dayNumber(w) !== null && month(next) !== null)
     ) {
-      // "dec 24", "24 dec" or "24th december", with a year after it or not.
+      // "dec 24", "24. dec" or "24th december", with a year after it or not.
       const [m, d] = month(w) !== null ? [w, next] : [next, w]
       const year = /^\d{4}$/.test(lower[i + 2] ?? '') ? +lower[i + 2] : null
       const date = year
