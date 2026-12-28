@@ -474,6 +474,7 @@ quiet-calendar/
 │   │   ├── EntryForm.tsx       # form to add and edit entries
 │   │   ├── DateField.tsx       # a day, picked from a small calendar
 │   │   ├── WeekdayPicker.tsx   # the seven weekdays to switch on and off
+│   │   ├── backupSize.ts       # how many days a backup file has something on
 │   │   ├── TimeField.tsx       # a time, typed or picked from a list
 │   │   ├── timeText.ts         # reads and writes times as text
 │   │   ├── TodayView.tsx       # now, next, and the rest of the day

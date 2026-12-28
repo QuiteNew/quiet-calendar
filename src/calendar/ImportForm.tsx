@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import type { Backup, Part } from './backup'
+import { daysIn } from './backupSize'
 
 const count = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`
 
 /** Each part a file can hold, named, with how much of it there is. */
 function partsIn(backup: Backup): { part: Part; name: string; size: string }[] {
+  const { ticked, written } = daysIn(backup.checks ?? [])
   const all = {
     reminders: {
       name: 'Reminders',
@@ -17,11 +19,13 @@ function partsIn(backup: Backup): { part: Part; name: string; size: string }[] {
     },
     habits: {
       name: 'Checklists',
-      size: `${count(backup.checklists?.length ?? 0, 'list', 'lists')}, ${count(
-        backup.checks?.length ?? 0,
-        'day ticked',
-        'days ticked',
-      )}`,
+      size: [
+        count(backup.checklists?.length ?? 0, 'list', 'lists'),
+        count(ticked, 'day ticked', 'days ticked'),
+        ...(written > 0
+          ? [`energy, top 3 or a line on ${count(written, 'day', 'days')}`]
+          : []),
+      ].join(', '),
     },
     settings: {
       name: 'Settings',
