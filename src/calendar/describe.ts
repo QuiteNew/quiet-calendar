@@ -1,5 +1,5 @@
 import { effortLabel } from '../energy/effort.ts'
-import { formatTime, startOfDay } from './dates.ts'
+import { formatTime, startOfDay, yearIfOther } from './dates.ts'
 import type { QuickEntry } from './quickAdd.ts'
 import { firstOf } from './quickLines.ts'
 import { isRepeating } from './recurrence.ts'
@@ -17,6 +17,7 @@ function describeTime(entry: QuickEntry): string {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
+      year: yearIfOther(d),
     })
   const first = firstOf(entry)
   // The weekdays don't say when it starts, if that isn't today, and nor does

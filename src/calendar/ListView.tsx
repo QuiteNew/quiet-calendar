@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { AgendaRow } from './AgendaRow'
-import { addDays, isSameDay, startOfDay } from './dates'
+import { addDays, isSameDay, startOfDay, yearIfOther } from './dates'
 import { isAhead, type DayItem } from './day'
 import { isOver, isRepeating } from './recurrence'
 import { repeatLabel } from './repeatLabel'
@@ -24,6 +24,7 @@ function formatDay(d: Date) {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
+    year: yearIfOther(d),
   })
   if (isSameDay(d, new Date())) return `Today, ${date}`
   if (isSameDay(d, addDays(new Date(), 1))) return `Tomorrow, ${date}`

@@ -1,7 +1,13 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
 import { EFFORTS } from '../energy/effort'
-import { addDays, dayKey, toLocalInputValue, weekdayOf } from './dates'
+import {
+  addDays,
+  dayKey,
+  toLocalInputValue,
+  weekdayOf,
+  yearIfOther,
+} from './dates'
 import { WeekdayPicker } from './WeekdayPicker'
 import { DateField } from './DateField'
 import { TimeField } from './TimeField'
@@ -96,10 +102,12 @@ function waysToGoBy(first: Date): By[] {
 /** A skipped day such as 2026-12-21 as "Mon, Dec 21". */
 function skippedLabel(day: string): string {
   const [y, m, d] = day.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+  const date = new Date(y, m - 1, d)
+  return date.toLocaleDateString(undefined, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
+    year: yearIfOther(date),
   })
 }
 

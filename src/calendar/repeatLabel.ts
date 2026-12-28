@@ -1,4 +1,4 @@
-import { daysLabel, fromDayKey, inWeekOrder } from './dates.ts'
+import { daysLabel, fromDayKey, inWeekOrder, yearIfOther } from './dates.ts'
 import { everyOf, weekdayPlace, type Repeat } from './recurrence.ts'
 import type { Reminder, TimeBlock } from './types.ts'
 
@@ -67,11 +67,10 @@ export function everyLabel(entry: Repeat, first: Date): string {
 export function untilLabel(until: string | undefined): string {
   if (!until) return ''
   const day = fromDayKey(until)
-  const thisYear = day.getFullYear() === new Date().getFullYear()
   return `, until ${day.toLocaleDateString(undefined, {
     day: 'numeric',
     month: 'short',
-    year: thisYear ? undefined : 'numeric',
+    year: yearIfOther(day),
   })}`
 }
 

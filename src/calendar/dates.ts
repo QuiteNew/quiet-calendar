@@ -67,6 +67,10 @@ export function addDays(date: Date, days: number): Date {
   return leftOut ? addDays(date, days - 1) : d
 }
 
+/** The year to write with a date: none when it is this one. */
+export const yearIfOther = (date: Date, now = new Date()) =>
+  date.getFullYear() === now.getFullYear() ? undefined : ('numeric' as const)
+
 export function isSameDay(a: Date, b: Date): boolean {
   return startOfDay(a).getTime() === startOfDay(b).getTime()
 }
