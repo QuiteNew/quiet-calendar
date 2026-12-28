@@ -67,3 +67,28 @@ test('times read as the device writes them, on days the clocks change too', () =
   }
   assert.equal(formatTime(new Date(NaN)), '')
 })
+
+test('going back over a day the place left out gets past it', () => {
+  // Setting the zone back needs its name: without one the old stays.
+  const before = Intl.DateTimeFormat().resolvedOptions().timeZone
+  process.env.TZ = 'Pacific/Apia'
+  try {
+    // Samoa went from the 29th of December 2011 straight to the 31st.
+    for (const hour of [0, 10]) {
+      const after = new Date(2011, 11, 31, hour)
+      assert.equal(dayKey(addDays(after, -1)), '2011-12-29')
+      assert.equal(dayKey(addDays(after, -3)), '2011-12-28')
+      assert.equal(addDays(after, -1).getHours(), hour)
+      assert.equal(
+        dayKey(addDays(new Date(2011, 11, 29, hour), 1)),
+        '2011-12-31',
+      )
+      assert.equal(
+        dayKey(addDays(new Date(2012, 0, 5, hour), -1)),
+        '2012-01-04',
+      )
+    }
+  } finally {
+    process.env.TZ = before
+  }
+})

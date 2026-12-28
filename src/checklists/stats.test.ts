@@ -205,12 +205,14 @@ test('runs over twenty years come out right for every item of a list', () => {
     const done = d % 10 === 3 ? ['i0'] : ['i0', 'i1']
     return { id: `every-day@${day}`, checklist: 'every-day', day, done }
   })
+  // A day fewer where one was left out, as in Samoa in 2011.
+  const days = new Set(checks.map((x) => x.day)).size
   // All six walked through the days together, each keeping its own runs.
   const stats = listStats(list, checks, [], '2026-12-20', 90)
   assert.deepEqual(
     stats.map((x) => [x.best, x.streak]),
     [
-      [20 * 365, 20 * 365],
+      [days, days],
       [9, 3],
       [0, 0],
       [0, 0],

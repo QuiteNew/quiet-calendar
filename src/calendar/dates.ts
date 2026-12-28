@@ -46,15 +46,25 @@ export function startOfWeek(date: Date): Date {
 /**
  * The same time `days` later. From the start of a day it is the start of
  * the other day: where the clocks skip midnight, that day starts at 1:00,
- * and the hour isn't carried over to the days after it.
+ * and the hour isn't carried over to the days after it. Going back over a day
+ * a place left out, as Samoa did in 2011, lands before it, or it would end up
+ * where it came from.
  */
 export function addDays(date: Date, days: number): Date {
-  if (date.getTime() === startOfDay(date).getTime()) {
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
+  const [y, m, to] = [
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate() + days,
+  ]
+  let d: Date
+  if (date.getTime() === startOfDay(date).getTime()) d = new Date(y, m, to)
+  else {
+    d = new Date(date)
+    d.setDate(to)
   }
-  const d = new Date(date)
-  d.setDate(d.getDate() + days)
-  return d
+  const leftOut =
+    days < 0 && d.getDate() !== new Date(Date.UTC(y, m, to)).getUTCDate()
+  return leftOut ? addDays(date, days - 1) : d
 }
 
 export function isSameDay(a: Date, b: Date): boolean {
