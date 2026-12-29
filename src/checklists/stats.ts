@@ -292,9 +292,13 @@ export function weekdayShares(stats: ItemStats[]): WeekdayShare[] {
   return shares
 }
 
+/** What was done of what counted, in percent. */
+export const percentOf = (x: { done: number; counted: number }) =>
+  Math.round((x.done / x.counted) * 100)
+
 /**
- * How `day` went over every list ticked each day: items done, and items that
- * counted, which on today leaves out what is still open.
+ * How `day` went over every list ticked each day: items done, items that
+ * counted, which on today leaves out what is still open, and how many are.
  */
 export function dayShare(
   lists: Checklist[],
@@ -302,18 +306,20 @@ export function dayShare(
   blocks: TimeBlock[],
   day: string,
   today: string,
-): { done: number; counted: number } {
+): { done: number; counted: number; open: number } {
   let done = 0
   let counted = 0
+  let open = 0
   for (const list of lists) {
     if (list.kind === 'goal') continue
     for (const item of list.items) {
       const result = resultOn(list, checks, blocks, item, day, today)
       if (result === 'done') done++
       if (result === 'done' || result === 'missed') counted++
+      if (result === 'open') open++
     }
   }
-  return { done, counted }
+  return { done, counted, open }
 }
 
 /**

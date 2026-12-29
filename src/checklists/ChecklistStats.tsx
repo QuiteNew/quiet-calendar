@@ -12,10 +12,12 @@ import { hueOf } from './habitColours'
 import { freeMissOf, type FreeMiss } from '../streaks/freeMiss'
 import {
   listStats,
+  percentOf,
   shareBefore,
   weekdayShares,
   type WeekdayShare,
 } from './stats'
+import { WeekdayBars } from './WeekdayBars'
 
 interface Props {
   checklists: Checklist[]
@@ -32,45 +34,24 @@ type Span = (typeof SPANS)[number]
 const average = (n: number) =>
   n.toLocaleString(undefined, { maximumFractionDigits: 1 })
 
-const percent = (s: WeekdayShare) => Math.round((s.done / s.counted) * 100)
-
 /**
  * How often a list was done on each weekday, as a bar per day with its share
  * written above it, and the day it is missed most. Left out until at least
  * two weekdays have something to count.
  */
-function WeekdayBars({ shares }: { shares: WeekdayShare[] }) {
+function WeekdayShares({ shares }: { shares: WeekdayShare[] }) {
   const shown = weekOrder().map((d) => shares[d])
   const counted = shown.filter((s) => s.counted > 0)
   if (counted.length < 2) return null
-  const worst = [...counted].sort((a, b) => percent(a) - percent(b))[0]
-  const best = Math.max(...counted.map(percent))
+  const worst = [...counted].sort((a, b) => percentOf(a) - percentOf(b))[0]
+  const best = Math.max(...counted.map(percentOf))
   return (
     <div className="weekday-shares">
-      <ul className="weekday-bars">
-        {shown.map((s) => (
-          <li key={s.weekday}>
-            <span className="visually-hidden">
-              {weekdayName(s.weekday, 'long')}:{' '}
-            </span>
-            <span className="weekday-value">
-              {s.counted > 0 ? `${percent(s)}%` : '–'}
-            </span>
-            <span className="weekday-bar" aria-hidden>
-              {s.counted > 0 && (
-                <span style={{ height: `${Math.max(percent(s), 2)}%` }} />
-              )}
-            </span>
-            <span className="weekday-name" aria-hidden>
-              {weekdayName(s.weekday, 'short')}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {percent(worst) < best && (
+      <WeekdayBars shares={shown} />
+      {percentOf(worst) < best && (
         <p className="stats-numbers">
           Missed most on {weekdayName(worst.weekday, 'long')}s, done{' '}
-          {percent(worst)}% of the time.
+          {percentOf(worst)}% of the time.
         </p>
       )}
     </div>
@@ -117,7 +98,7 @@ function DailyStats({
                   : `, ${before < now ? 'up' : 'down'} from ${before}% the ${span} days before`
             }`}
       </p>
-      <WeekdayBars shares={weekdayShares(stats)} />
+      <WeekdayShares shares={weekdayShares(stats)} />
       <ul className="stats-items">
         {stats.map((s) => (
           <li key={s.item.id} data-hue={hueOf(s.item)}>

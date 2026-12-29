@@ -30,6 +30,7 @@ import { lineOn, linesBefore } from '../daily/dayLine'
 import { firstEnergyDay } from '../energy/energy'
 import type { Earned } from '../streaks/rewards'
 import { RewardsEarned } from '../streaks/RewardsEarned'
+import { WeekReview } from '../review/WeekReview'
 import { checklistFileName, checklistSheets } from './export'
 import { missedCount } from './stats'
 import { makeXlsx } from './xlsx'
@@ -52,7 +53,7 @@ interface Props {
   onRestDay: (list: string, rest: boolean) => void
   /** Opens the checklist's sheet, to rename, change or delete it. */
   onEdit: (list: Checklist) => void
-  /** Moves to the next day (1) or the one before (-1), from a swipe. */
+  /** Moves to the next day or week (1) or the one before (-1), from a swipe. */
   onStep: (by: 1 | -1) => void
   /** Opens a day in Day, from the Month view. */
   onPickDay: (day: string) => void
@@ -65,12 +66,12 @@ interface Props {
   /** Sets how much of a counted habit was done on the day shown. */
   onHabitAmount: (habit: ChecklistItem, amount: number) => void
   onTakeReward: (earned: Earned) => void
-  /** One day's lists, what was missed lately, or how they have gone. */
+  /** One day's lists, a week or month of them, or how they have gone. */
   mode: ChecklistMode
   onMode: (mode: ChecklistMode) => void
 }
 
-export type ChecklistMode = 'day' | 'month' | 'missed' | 'stats'
+export type ChecklistMode = 'day' | 'week' | 'month' | 'missed' | 'stats'
 
 const date = fromDayKey
 const short = (key: string) =>
@@ -347,8 +348,8 @@ export function ChecklistsView({
   onTakeReward,
   ...rest
 }: Props) {
-  // In Day, a swipe to the side moves a day, and the lists slide in from
-  // the side the day came from.
+  // In Day and Week, a swipe to the side moves to the next one, which slides
+  // in from the side it came from.
   const swipe = useSwipe(onStep)
   const slide = useSlideDirection(fromDayKey(rest.day).getTime())
   const [error, setError] = useState('')
@@ -384,7 +385,10 @@ export function ChecklistsView({
   return (
     <div
       className="checklists"
-      {...(mode === 'day' && { ...swipe, 'data-slide': slide })}
+      {...((mode === 'day' || mode === 'week') && {
+        ...swipe,
+        'data-slide': slide,
+      })}
     >
       <fieldset className="segmented checklists-mode">
         <legend className="visually-hidden">Show</legend>
@@ -396,6 +400,15 @@ export function ChecklistsView({
             onChange={() => onMode('day')}
           />
           Day
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="checklists-mode"
+            checked={mode === 'week'}
+            onChange={() => onMode('week')}
+          />
+          Week
         </label>
         <label>
           <input
@@ -434,6 +447,14 @@ export function ChecklistsView({
 
       {mode === 'stats' ? (
         <ChecklistStats checklists={checklists} {...rest} />
+      ) : mode === 'week' ? (
+        <WeekReview
+          day={rest.day}
+          today={rest.today}
+          checklists={checklists}
+          checks={rest.checks}
+          blocks={rest.blocks}
+        />
       ) : mode === 'month' ? (
         <ChecklistMonth
           checklists={checklists}

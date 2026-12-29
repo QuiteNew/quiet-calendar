@@ -3178,6 +3178,46 @@ textarea::placeholder {
   background: var(--accent);
 }
 
+/* The seven days of a week, under their names. */
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1.35rem);
+  gap: 0.6rem;
+}
+
+.week-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+}
+
+.week-head .week-strip {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.week-head .week-strip span {
+  display: flex;
+  justify-content: center;
+}
+
+.week-items li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.1rem 1rem;
+}
+
+.week-items .week-strip {
+  grid-area: 1 / 2 / span 2;
+}
+
+.week-items .stats-day {
+  border-radius: 5px;
+}
+
 /* The columns are set inline: one per day, at most 30 to a row. */
 .stats-strip {
   display: grid;
@@ -3778,13 +3818,28 @@ textarea::placeholder {
     flex-basis: 100%;
   }
 
-  /* Four views and a count next to one fit a small phone. */
+  /* The days get a line of their own under each name. */
+  .week-head .week-strip {
+    flex-basis: 100%;
+  }
+
+  .week-items li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .week-items .week-strip {
+    grid-area: auto;
+    margin-top: 0.35rem;
+  }
+
+  /* Five views and a count next to one fit a small phone. */
   .checklists-mode {
     margin-right: 0;
   }
 
   .checklists-mode label {
-    padding-inline: 0.55rem;
+    padding-inline: clamp(0.25rem, 5vw - 0.75rem, 0.55rem);
+    font-size: clamp(0.78rem, 1.3vw + 0.52rem, 0.85rem);
   }
 
   .due-actions .primary ~ button .snooze-time {

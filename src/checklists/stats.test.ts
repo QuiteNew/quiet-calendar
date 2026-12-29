@@ -127,12 +127,12 @@ test("a day's share counts every daily list, and today only once done", () => {
   const checks = ticked(17)
   assert.deepEqual(
     dayShare([list, morning], checks, [], '2026-12-17', '2026-12-18'),
-    { done: 1, counted: 2 },
+    { done: 1, counted: 2, open: 0 },
   )
   // Today nothing is done yet, so nothing counts.
   assert.deepEqual(
     dayShare([list, morning], checks, [], '2026-12-18', '2026-12-18'),
-    { done: 0, counted: 0 },
+    { done: 0, counted: 0, open: 2 },
   )
 })
 

@@ -73,6 +73,17 @@ const VIEWS: { view: View; label: string; icon: IconName }[] = [
 
 const firstOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1)
 
+/** The week from `start` on: "Dec 21 – Dec 27, 2026". */
+const weekRange = (start: Date) =>
+  `${start.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+  })} – ${addDays(start, 6).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })}`
+
 function App() {
   const [view, setView] = useState<View>('today')
   /** A backup or calendar file dropped on the app; Settings imports it. */
@@ -208,16 +219,6 @@ function App() {
     checklistLists,
     clock,
   )
-
-  const weekEnd = addDays(weekStart, 6)
-  const range = `${weekStart.toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
-  })} – ${weekEnd.toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })}`
 
   const habitWith = (id: string) =>
     calendar.checklists
@@ -365,21 +366,27 @@ function App() {
   }
 
   // The arrows in the header move by a week, a month, or for the
-  // checklists a day.
+  // checklists a day, unless they show a week.
   const unit =
-    view === 'month' ? 'month' : view === 'checklists' ? 'day' : 'week'
+    view === 'month'
+      ? 'month'
+      : view === 'checklists' && checklistMode !== 'week'
+        ? 'day'
+        : 'week'
   const step = (by: number) => {
     if (view === 'month') {
       setMonth((m) => new Date(m.getFullYear(), m.getMonth() + by, 1))
-    } else if (view === 'checklists') setCheckDay((d) => addDays(d, by))
-    else setWeekStart((w) => addDays(w, 7 * by))
+    } else if (view === 'checklists') {
+      setCheckDay((d) => addDays(d, unit === 'week' ? 7 * by : by))
+    } else setWeekStart((w) => addDays(w, 7 * by))
   }
 
   const onCalendar = view !== 'settings' && view !== 'checklists'
   const stepping =
     view === 'week' ||
     view === 'month' ||
-    (view === 'checklists' && checklistMode === 'day')
+    (view === 'checklists' &&
+      (checklistMode === 'day' || checklistMode === 'week'))
   const goToToday = () => {
     setWeekStart(startOfWeek(new Date()))
     setMonth(firstOfMonth(new Date()))
@@ -390,7 +397,7 @@ function App() {
   // The Checklists tab's views in the order of their switch, which [ and ]
   // move through.
   const switchChecklistMode = (by: 1 | -1) => {
-    const modes: ChecklistMode[] = ['day', 'month', 'missed', 'stats']
+    const modes: ChecklistMode[] = ['day', 'week', 'month', 'missed', 'stats']
     const at = modes.indexOf(checklistMode) + by
     if (at >= 0 && at < modes.length) setChecklistMode(modes[at])
   }
@@ -462,7 +469,7 @@ function App() {
               {view === 'today'
                 ? 'Today'
                 : view === 'week'
-                  ? range
+                  ? weekRange(weekStart)
                   : view === 'month'
                     ? month.toLocaleDateString(undefined, {
                         month: 'long',
@@ -485,6 +492,9 @@ function App() {
             )}
             {view === 'checklists' && checklistMode === 'stats' && (
               <p className="page-sub">How each checklist has gone</p>
+            )}
+            {view === 'checklists' && checklistMode === 'week' && (
+              <p className="page-sub">{weekRange(startOfWeek(checkDay))}</p>
             )}
             {view === 'checklists' && checklistMode === 'month' && (
               <p className="page-sub">How each day went</p>
