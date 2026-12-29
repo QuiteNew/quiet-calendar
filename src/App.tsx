@@ -50,6 +50,7 @@ import { Icon, type IconName } from './Icon'
 import { Settings } from './Settings'
 import { usePhoneServer } from './sync/usePhoneServer'
 import { syncSummary, useSync } from './sync/useSync'
+import { KEPT_BLOCKS } from './streaks/streaks'
 import { Sheet } from './Sheet'
 import { useClock } from './timeZone'
 import { UndoBar } from './UndoBar'
@@ -625,6 +626,18 @@ function App() {
                   }))
                 : []
             }
+            blockDone={
+              editing?.kind === 'block' &&
+              !!editingOn &&
+              doneOn(calendar.checks, KEPT_BLOCKS, dayKey(editingOn)).includes(
+                editing.entry.id,
+              )
+            }
+            onBlockDone={() => {
+              if (!editing || !editingOn) return
+              const day = dayKey(editingOn)
+              calendar.toggleCheck(KEPT_BLOCKS, day, editing.entry.id)
+            }}
             onOpenChecklists={() => {
               if (editingOn) setCheckDay(startOfDay(editingOn))
               setChecklistMode('day')
@@ -772,6 +785,9 @@ function App() {
             onTopToggle={(day, place) => calendar.toggleCheck(TOP, day, place)}
             onTopFill={calendar.setTop}
             onLine={calendar.setLine}
+            onBlockDone={(block, day) =>
+              calendar.toggleCheck(KEPT_BLOCKS, day, block)
+            }
             onEnergy={calendar.setEnergy}
             onMoveLater={moveLater}
           />

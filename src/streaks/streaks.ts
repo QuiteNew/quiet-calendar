@@ -1,0 +1,69 @@
+import { addDays, dayKey, fromDayKey } from '../calendar/dates.ts'
+import { isRepeating } from '../calendar/recurrence.ts'
+import type {
+  Checklist,
+  ChecklistItem,
+  DayChecks,
+  TimeBlock,
+} from '../calendar/types.ts'
+import { resultOn } from '../checklists/stats.ts'
+
+/*
+ * Streaks: how many times in a row something was done, on the days it was
+ * for. Habits and the items of checklists have one through their ticks. A
+ * repeating time block has one when that is switched on, and is then ticked
+ * like the only item of a checklist that runs on the block's days.
+ */
+
+/** The list the ticks of time blocks are kept under, which is never shown. */
+export const KEPT_BLOCKS = 'kept-blocks'
+
+/** Whether `block` is ticked off each time, to keep a streak. */
+export const keepsStreak = (block: TimeBlock): boolean =>
+  !!block.streak && isRepeating(block)
+
+/** The checklist a time block would be, with itself as the only item. */
+export const listOfBlock = (block: TimeBlock): Checklist => ({
+  id: KEPT_BLOCKS,
+  title: block.title,
+  kind: 'block',
+  block: block.id,
+  items: [
+    {
+      id: block.id,
+      title: block.title,
+      since: dayKey(new Date(block.start)),
+    },
+  ],
+})
+
+/**
+ * How many times in a row `item` was done by the end of `day`. One still open
+ * on `day` itself doesn't end the streak, and days it wasn't for, days off and
+ * pauses are passed over.
+ */
+export function runOn(
+  list: Checklist,
+  item: ChecklistItem,
+  checks: DayChecks[],
+  blocks: TimeBlock[],
+  day: string,
+): number {
+  let run = 0
+  for (let d = fromDayKey(day); dayKey(d) >= item.since; d = addDays(d, -1)) {
+    const result = resultOn(list, checks, blocks, item, dayKey(d), day)
+    if (result === 'missed') break
+    if (result === 'done') run++
+  }
+  return run
+}
+
+/** The same for a time block. */
+export function blockRun(
+  block: TimeBlock,
+  checks: DayChecks[],
+  day: string,
+): number {
+  const list = listOfBlock(block)
+  return runOn(list, list.items[0], checks, [block], day)
+}

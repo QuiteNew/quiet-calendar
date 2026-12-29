@@ -31,6 +31,7 @@ const isTime = (v: unknown): v is string =>
   typeof v === 'string' && Number.isFinite(Date.parse(v))
 const isWhole = (v: unknown, min: number, max: number) =>
   Number.isInteger(v) && (v as number) >= min && (v as number) <= max
+const isYesNo = (v: unknown) => typeof v === 'boolean'
 const optional = (v: unknown, check: (v: unknown) => boolean) =>
   v === undefined || check(v)
 
@@ -102,6 +103,7 @@ export function isBlock(v: unknown): v is TimeBlock {
       v.alertMinutesBefore,
       (m) => typeof m === 'number' && Number.isFinite(m) && m >= 0,
     ) ||
+    !optional(v.streak, isYesNo) ||
     !optional(v.effort, isText) ||
     !optional(v.zone, isText) ||
     !optional(v.updatedAt, isChangeTime)
@@ -200,7 +202,7 @@ export function isChecks(v: unknown): v is DayChecks {
     v.done.every(isText) &&
     optional(v.amounts, isAmounts) &&
     optional(v.texts, isTexts) &&
-    optional(v.rest, (r) => typeof r === 'boolean') &&
+    optional(v.rest, isYesNo) &&
     optional(v.updatedAt, isChangeTime)
   )
 }

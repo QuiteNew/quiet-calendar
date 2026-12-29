@@ -182,6 +182,12 @@ Nothing here is ever due or missed. They are on the Today page too, Statistics
 says how often each happened lately, and the Excel export has a sheet with the
 count of every day.
 
+A repeating time block can keep a streak too. With **Keep a streak** switched on
+in its sheet, it has a tick on the Today page and says how many times in a row
+it was done. Once it is over it stays in sight there until it is ticked, and its
+sheet, opened from any day gone by, has a tick for that day. Skipping a day
+doesn't end the streak.
+
 New checklist in the header adds more lists: ones kept forever like Every day,
 or ones running between two dates, such as "Exam weeks" from Dec 14 to Dec 31. A
 list for a period only shows on its days, says which day of the period it is,
@@ -526,6 +532,8 @@ quiet-calendar/
 │   │   ├── effort.ts           # how much an entry takes, in words
 │   │   ├── EnergyStatistics.tsx # how it went lately, in Statistics
 │   │   └── EnergyBattery.tsx   # the battery to drag on the Today page
+│   ├── streaks/
+│   │   └── streaks.ts          # how often in a row, also for time blocks
 │   ├── notifications/
 │   │   ├── schedule.ts         # which alerts are due in a time window
 │   │   ├── useReminderNotifications.ts  # checks every 10 s, shows alerts

@@ -1,4 +1,6 @@
+import { useMemo } from 'react'
 import { AvoidToday } from '../checklists/AvoidToday'
+import { doneOn } from '../checklists/checklist'
 import { ChecklistSummary } from '../checklists/ChecklistSummary'
 import { HabitsToday } from '../checklists/HabitsToday'
 import { LineToday } from '../daily/LineToday'
@@ -7,6 +9,7 @@ import { energyOn, powerOf } from '../energy/energy'
 import { EnergyBattery } from '../energy/EnergyBattery'
 import { laterDays, tooMuch, type Move } from '../energy/lighter'
 import { TooMuch } from '../energy/TooMuch'
+import { KEPT_BLOCKS, blockRun, keepsStreak } from '../streaks/streaks'
 import { useNow } from '../useNow'
 import { AgendaRow } from './AgendaRow'
 import { addDays, dayKey, formatTime } from './dates'
@@ -41,6 +44,8 @@ interface Props {
   onTopFill: (day: string, texts: string[]) => void
   /** Writes the line about `day`. */
   onLine: (day: string, text: string) => void
+  /** Ticks a time block off for `day`, or takes that back. */
+  onBlockDone: (block: string, day: string) => void
   /** Sets the energy for `day`, or takes it away. */
   onEnergy: (day: string, level: number | undefined) => void
   /** Moves entries of today to later days. */
@@ -71,6 +76,7 @@ export function TodayView({
   onTopToggle,
   onTopFill,
   onLine,
+  onBlockDone,
   onEnergy,
   onMoveLater,
 }: Props) {
@@ -78,7 +84,26 @@ export function TodayView({
   const today = itemsOn(now, reminders, blocks)
   const tomorrow = itemsOn(addDays(now, 1), reminders, blocks)
   const ahead = today.filter((x) => isAhead(x, now))
-  const earlier = today.filter((x) => !isAhead(x, now))
+  const isBlockDone = (id: string, day: string) =>
+    doneOn(checks, KEPT_BLOCKS, day).includes(id)
+  // One that keeps a streak waits for its tick after it is over.
+  const waits = (x: DayItem) =>
+    !isAhead(x, now) &&
+    x.kind === 'block' &&
+    keepsStreak(x.entry) &&
+    !isBlockDone(x.entry.id, dayKey(x.at))
+  const waiting = today.filter(waits)
+  const earlier = today.filter((x) => !isAhead(x, now) && !waits(x))
+  const thisDay = dayKey(now)
+  const runs = useMemo(
+    () =>
+      new Map(
+        blocks
+          .filter(keepsStreak)
+          .map((x) => [x.id, blockRun(x, checks, thisDay)]),
+      ),
+    [blocks, checks, thisDay],
+  )
 
   const current = ahead.find(
     (x): x is Extract<DayItem, { kind: 'block' }> =>
@@ -94,11 +119,25 @@ export function TodayView({
       ? onEditBlock(item.entry, item.at)
       : onEditReminder(item.entry, item.at)
 
+  const tickFor = (item: DayItem) => {
+    if (item.kind !== 'block' || !keepsStreak(item.entry)) return undefined
+    const { id } = item.entry
+    const day = dayKey(item.at)
+    // Tomorrow's can't be done yet.
+    if (day > thisDay) return undefined
+    return {
+      done: isBlockDone(id, day),
+      run: runs.get(id) ?? 0,
+      onToggle: () => onBlockDone(id, day),
+    }
+  }
+
   const row = (item: DayItem) => (
     <AgendaRow
       key={`${item.kind}-${item.entry.id}`}
       item={item}
-      done={!isAhead(item, now)}
+      done={!isAhead(item, now) && !waits(item)}
+      tick={tickFor(item)}
       onOpen={open}
     />
   )
@@ -170,6 +209,13 @@ export function TodayView({
         day={dayKey(now)}
         onOpen={onOpenChecklists}
       />
+
+      {waiting.length > 0 && (
+        <section>
+          <h2 className="section-title">Over, not ticked off yet</h2>
+          <ul className="agenda">{waiting.map(row)}</ul>
+        </section>
+      )}
 
       {ahead.length > 0 && (
         <section>

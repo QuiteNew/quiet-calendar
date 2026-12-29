@@ -64,6 +64,10 @@ interface Props {
   onSkip?: () => void
   /** The checklists that go with the block being edited, on `occurrence`. */
   blockChecklists?: { title: string; done: number; total: number }[]
+  /** Whether the block being edited was ticked off on `occurrence`. */
+  blockDone?: boolean
+  /** Ticks it off on `occurrence`, or takes that back. */
+  onBlockDone?: () => void
   /** Opens the Checklists tab on `occurrence`. */
   onOpenChecklists?: () => void
   /** Closes the form without adding anything. */
@@ -99,8 +103,8 @@ function waysToGoBy(first: Date): By[] {
   ]
 }
 
-/** A skipped day such as 2026-12-21 as "Mon, Dec 21". */
-function skippedLabel(day: string): string {
+/** A day such as 2026-12-21 as "Mon, Dec 21". */
+function shortDay(day: string): string {
   const [y, m, d] = day.split('-').map(Number)
   const date = new Date(y, m - 1, d)
   return date.toLocaleDateString(undefined, {
@@ -168,6 +172,8 @@ export function EntryForm({
   occurrence,
   onSkip,
   blockChecklists = [],
+  blockDone = false,
+  onBlockDone,
   onOpenChecklists,
   onClose,
 }: Props) {
@@ -226,6 +232,8 @@ export function EntryForm({
       ? String(fromBlock.alertMinutesBefore)
       : '',
   )
+  const [streak, setStreak] = useState(!!fromBlock?.streak)
+  const [wasDone, setWasDone] = useState(blockDone)
   const [effort, setEffort] = useState<Effort | undefined>(from?.entry.effort)
   const [error, setError] = useState('')
   const [quick, setQuick] = useState('')
@@ -362,12 +370,15 @@ export function EntryForm({
         end: endDate.toISOString(),
         ...repeat,
         effort,
+        streak: (repeating && streak) || undefined,
         skipped: keptSkipped,
         alertMinutesBefore:
           blockAlert.trim() === '' ? undefined : toInt(blockAlert),
       }
-      if (block) onUpdateBlock(block.id, fields)
-      else onAddBlock(fields)
+      if (block) {
+        onUpdateBlock(block.id, fields)
+        if (fields.streak && wasDone !== blockDone) onBlockDone?.()
+      } else onAddBlock(fields)
     }
     // Adding closes the sheet from outside; editing closes it here.
     if (editing) onDoneEditing()
@@ -566,7 +577,7 @@ export function EntryForm({
                   }}
                 >
                   <span className="visually-hidden">Bring back </span>
-                  {skippedLabel(d)}
+                  {shortDay(d)}
                   <Icon name="close" />
                 </button>
               ))}
@@ -630,6 +641,42 @@ export function EntryForm({
             {minuteWord(blockAlert)} before it starts
           </p>
           <small className="field-hint">Leave it empty for no alert.</small>
+        </fieldset>
+      )}
+
+      {kind === 'block' && repeating && (
+        <fieldset className="field">
+          <legend>Streak</legend>
+          <ul className="import-parts">
+            <li>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={streak}
+                  onChange={(e) => setStreak(e.target.checked)}
+                />
+                <span>
+                  Keep a streak
+                  <small>
+                    Tick it off on Today each time. A day you skip doesn’t end
+                    it.
+                  </small>
+                </span>
+              </label>
+            </li>
+            {streak && block && occurrence && dayKey(occurrence) <= today && (
+              <li>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={wasDone}
+                    onChange={(e) => setWasDone(e.target.checked)}
+                  />
+                  <span>Done on {shortDay(dayKey(occurrence))}</span>
+                </label>
+              </li>
+            )}
+          </ul>
         </fieldset>
       )}
 

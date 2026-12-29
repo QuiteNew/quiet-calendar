@@ -9,6 +9,8 @@ interface Props {
   done?: boolean
   /** Replaces the usual line under the title. */
   meta?: string
+  /** For a time block that keeps a streak: its tick for the day. */
+  tick?: { done: boolean; run: number; onToggle: () => void }
   onOpen: (item: DayItem) => void
 }
 
@@ -16,10 +18,15 @@ interface Props {
  * One entry in a list: its time on the left, a bar for a time block or an
  * icon for a reminder, then the title with a short line under it.
  */
-export function AgendaRow({ item, done, meta, onOpen }: Props) {
-  const line = meta ?? entryMeta(item)
+export function AgendaRow({ item, done, meta, tick, onOpen }: Props) {
+  const line = [
+    meta ?? entryMeta(item),
+    ...(tick && tick.run > 1 ? [`${tick.run} in a row`] : []),
+  ]
+    .filter(Boolean)
+    .join(' · ')
   return (
-    <li>
+    <li className={tick && 'agenda-ticked'}>
       <button
         className={done ? 'agenda-row done' : 'agenda-row'}
         onClick={() => onOpen(item)}
@@ -44,6 +51,19 @@ export function AgendaRow({ item, done, meta, onOpen }: Props) {
           {line && <span className="agenda-meta">{line}</span>}
         </span>
       </button>
+      {tick && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={tick.done}
+            onChange={tick.onToggle}
+            aria-label={`Done: ${item.entry.title}`}
+          />
+          <span className="check-box">
+            <Icon name="check" />
+          </span>
+        </label>
+      )}
     </li>
   )
 }

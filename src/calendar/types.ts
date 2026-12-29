@@ -83,6 +83,8 @@ export interface TimeBlock {
   until?: string
   /** Days a repeating block doesn't happen on, as local dates (2026-12-21). */
   skipped?: string[]
+  /** Whether a repeating one is ticked off each time, to keep a streak. */
+  streak?: boolean
   /** Notify this many minutes before the block starts (0 = at the start). */
   alertMinutesBefore?: number
   /** How much energy it takes, if that was said. */

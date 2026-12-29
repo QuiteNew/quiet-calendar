@@ -2092,6 +2092,17 @@ textarea::placeholder {
   color: var(--muted);
 }
 
+/* A time block that keeps a streak has its tick at the end of the row. */
+.agenda-ticked {
+  display: flex;
+  align-items: center;
+}
+
+.agenda-ticked .check {
+  flex: none;
+  padding: 0.6rem 1rem 0.6rem 0.5rem;
+}
+
 .earlier summary {
   margin: 0 0 0.5rem 0.25rem;
   font-size: 0.85rem;
