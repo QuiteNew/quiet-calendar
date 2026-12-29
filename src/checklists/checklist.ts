@@ -48,12 +48,13 @@ export const emptyAvoid = (): Checklist => ({
   items: [],
 })
 
-/** Holds when to warn about streaks, for every device to know. */
+/** Holds what is set for all streaks, for every device to know. */
 export const STREAKS = 'streaks'
 
 /**
- * The warning about streaks before it is switched on. It is kept as the
- * reminder time of a list that, like the things to avoid, runs on no day.
+ * The settings for streaks before any is switched on, kept as a list that, like
+ * the things to avoid, runs on no day. When to warn is its reminder time, and
+ * its items are the times a free miss was on.
  */
 export const emptyStreaks = (): Checklist => ({
   id: STREAKS,
@@ -166,8 +167,10 @@ export function toggleGoalItem(
 }
 
 /** Whether `item` had been added by `day` and not taken off before it. */
-export const isListed = (item: ChecklistItem, day: string) =>
-  item.since <= day && (!item.until || day < item.until)
+export const isListed = (
+  item: Pick<ChecklistItem, 'since' | 'until'>,
+  day: string,
+) => item.since <= day && (!item.until || day < item.until)
 
 /** The pause `item` is on hold for on `day`, if it is. */
 export const pauseOn = (item: ChecklistItem, day: string): Pause | undefined =>

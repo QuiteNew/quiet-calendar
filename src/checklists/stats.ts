@@ -13,6 +13,7 @@ import {
   itemsOn,
   notedOn,
 } from './checklist.ts'
+import { freeOn, monthOf, type FreeMiss } from '../streaks/freeMiss.ts'
 
 /** How a day went for one item: done, missed, still open today, or not on. */
 export type DayResult = 'done' | 'missed' | 'open' | null
@@ -25,6 +26,8 @@ export interface ItemStats {
     result: DayResult
     /** How far a counted habit got on a day it wasn't done, up to 1. */
     share?: number
+    /** Missed without ending the streak, as the free miss of its month. */
+    free?: boolean
   }[]
   /** Days done and days it could have been, among those. Today counts once done. */
   done: number
@@ -33,6 +36,8 @@ export interface ItemStats {
   streak: number
   /** The longest run of days done, ever. */
   best: number
+  /** Whether the free miss of the last day's month was used. */
+  freeUsed: boolean
   /** For a counted habit, how much was done a day, over the days counted. */
   average?: number
 }
@@ -92,6 +97,28 @@ export function resultOn(
   return resultIn(listDay(list, checks, blocks, day, today), item, today)
 }
 
+/** A streak while it is counted, from the first day on. */
+export interface Run {
+  run: number
+  /** The last day missed that was free, being the first of its month. */
+  free?: string
+}
+
+/** `before` after a day that went like `result`, on which a miss `isFree`. */
+export function nextRun(
+  before: Run,
+  result: DayResult,
+  day: string,
+  isFree: (day: string) => boolean,
+): Run {
+  if (result === 'done') return { ...before, run: before.run + 1 }
+  if (result !== 'missed') return before
+  const used = before.free && monthOf(before.free) === monthOf(day)
+  return isFree(day) && !used
+    ? { run: before.run, free: day }
+    : { ...before, run: 0 }
+}
+
 /**
  * Statistics for each item a list has had in the last `span` days, up to
  * `last` when looking back at an earlier day.
@@ -103,6 +130,7 @@ export function listStats(
   today: string,
   span = 30,
   last = today,
+  freeMiss: FreeMiss = [],
 ): ItemStats[] {
   const end = fromDayKey(last)
   const recent = Array.from({ length: span }, (_, i) =>
@@ -116,15 +144,19 @@ export function listStats(
   // Walk every day since the first item came, oldest first, for the runs.
   // Each day is looked up once for all items: once per item, twenty years
   // of a list of six took a tenth of a second.
-  const runs = items.map(() => ({ run: 0, best: 0 }))
+  const isFree = freeOn(list, blocks, freeMiss)
+  const runs = items.map((): Run => ({ run: 0 }))
+  const best = items.map(() => 0)
+  const free = items.map(() => new Set<string>())
   const first = items.reduce((a, x) => (x.since < a ? x.since : a), last)
   for (let d = fromDayKey(first); d <= end; d = addDays(d, 1)) {
-    const listOnDay = listDay(list, checks, blocks, dayKey(d), today)
+    const day = dayKey(d)
+    const listOnDay = listDay(list, checks, blocks, day, today)
     if (!listOnDay) continue
     items.forEach((item, i) => {
-      const r = resultIn(listOnDay, item, today)
-      if (r === 'done') runs[i].best = Math.max(runs[i].best, ++runs[i].run)
-      else if (r === 'missed') runs[i].run = 0
+      runs[i] = nextRun(runs[i], resultIn(listOnDay, item, today), day, isFree)
+      best[i] = Math.max(best[i], runs[i].run)
+      if (runs[i].free === day) free[i].add(day)
     })
   }
 
@@ -137,7 +169,12 @@ export function listStats(
         goal && result && result !== 'done'
           ? amountOn(checks, item, day) / goal
           : undefined
-      return share ? { day, result, share } : { day, result }
+      return {
+        day,
+        result,
+        ...(share ? { share } : {}),
+        ...(free[i].has(day) ? { free: true } : {}),
+      }
     })
     const counted = days.filter(
       (x) => x.result === 'done' || x.result === 'missed',
@@ -152,7 +189,8 @@ export function listStats(
       counted: counted.length,
       // A today still open leaves the run as it was yesterday.
       streak: runs[i].run,
-      best: runs[i].best,
+      best: best[i],
+      freeUsed: !!runs[i].free && monthOf(runs[i].free!) === monthOf(last),
       ...(goal && counted.length > 0
         ? { average: total / counted.length }
         : {}),

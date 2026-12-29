@@ -54,7 +54,9 @@ export function HabitTile({
           ))}
         </span>
         {run.streak > 1 && habit.streak !== false && (
-          <span>{run.streak} in a row</span>
+          <span>
+            {run.streak} in a row{run.freeUsed && ', free miss used'}
+          </span>
         )}
       </span>
       {run.rewards && <RewardLine rewards={run.rewards} run={run.streak} />}

@@ -12,14 +12,19 @@ export function DaySquare({
   day,
   result,
   share,
-  label = result ? LABELS[result] : 'not counted',
+  free,
+  label = free
+    ? 'missed, the free one of its month'
+    : result
+      ? LABELS[result]
+      : 'not counted',
 }: ItemStats['days'][number] & {
   /** What the day is said to be, when it isn't about ticking something off. */
   label?: string
 }) {
   return (
     <span
-      className={`stats-day ${result ?? 'off'}`}
+      className={`stats-day ${result ?? 'off'}${free ? ' free' : ''}`}
       // Filled as far as a counted habit got that day.
       style={
         share

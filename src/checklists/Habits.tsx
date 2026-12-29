@@ -13,6 +13,7 @@ import {
 import { longDate } from './dayNames'
 import { HabitTile } from './HabitTile'
 import { useHabitRuns } from './useHabitRuns'
+import { freeMissOf } from '../streaks/freeMiss'
 
 interface Props {
   checklists: Checklist[]
@@ -52,7 +53,8 @@ export function Habits({
     if (!pause) return daysLabel(habit.days ?? [])
     return pause.until && `until ${longDate(pause.until)}`
   }
-  const runs = useHabitRuns(saved, checks, day, today)
+  const freeMiss = freeMissOf(checklists)
+  const runs = useHabitRuns(saved, checks, day, today, freeMiss)
   const done = habits.filter((x) => isDone(list, checks, x, day)).length
   const off = isRestDay(checks, HABITS, day)
   return (

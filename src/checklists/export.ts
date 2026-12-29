@@ -18,6 +18,7 @@ import {
   listsToTick,
   notedOn,
 } from './checklist.ts'
+import { freeMissOf, type FreeMiss } from '../streaks/freeMiss.ts'
 import { listStats } from './stats.ts'
 import type { Cell, Sheet } from './xlsx.ts'
 
@@ -204,6 +205,7 @@ function summarySheet(
   checks: DayChecks[],
   blocks: TimeBlock[],
   today: string,
+  freeMiss: FreeMiss,
 ): Sheet {
   const head = [
     'Checklist',
@@ -224,29 +226,35 @@ function summarySheet(
       ...lists
         .filter((list) => list.kind !== 'goal')
         .flatMap((list) =>
-          listStats(list, checks, blocks, today, SUMMARY_DAYS).map(
-            (s): Cell[] => [
-              { text: list.title },
-              { text: s.item.title },
-              { number: s.done },
-              { number: s.counted },
-              s.counted > 0
-                ? { number: s.done / s.counted, percent: true }
-                : null,
-              { number: s.streak },
-              { number: s.best },
-              ...(s.item.track
-                ? [
-                    s.average === undefined
-                      ? null
-                      : { number: Math.round(s.average * 10) / 10 },
-                    {
-                      text: `${s.item.track.goal} ${s.item.track.unit ?? ''}`.trim(),
-                    },
-                  ]
-                : []),
-            ],
-          ),
+          listStats(
+            list,
+            checks,
+            blocks,
+            today,
+            SUMMARY_DAYS,
+            today,
+            freeMiss,
+          ).map((s): Cell[] => [
+            { text: list.title },
+            { text: s.item.title },
+            { number: s.done },
+            { number: s.counted },
+            s.counted > 0
+              ? { number: s.done / s.counted, percent: true }
+              : null,
+            { number: s.streak },
+            { number: s.best },
+            ...(s.item.track
+              ? [
+                  s.average === undefined
+                    ? null
+                    : { number: Math.round(s.average * 10) / 10 },
+                  {
+                    text: `${s.item.track.goal} ${s.item.track.unit ?? ''}`.trim(),
+                  },
+                ]
+              : []),
+          ]),
         ),
     ],
   }
@@ -277,7 +285,7 @@ export function checklistSheets(
   const lines = lineSheet(checks, today)
   return [
     ...(lists.some((list) => list.kind !== 'goal')
-      ? [summarySheet(lists, checks, blocks, today)]
+      ? [summarySheet(lists, checks, blocks, today, freeMissOf(checklists))]
       : []),
     ...sheets,
     ...(avoided?.items.some((x) => x.since <= today)

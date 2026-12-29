@@ -22,6 +22,7 @@ import type { HabitFields } from '../checklists/habitColours'
 import { LINE, setLine } from '../daily/dayLine'
 import { TOP, setTop } from '../daily/top'
 import { newId } from '../newId'
+import { withFreeMiss } from '../streaks/freeMiss'
 import type { Earned } from '../streaks/rewards'
 import { ENERGY, setEnergy } from '../energy/energy'
 import {
@@ -81,6 +82,22 @@ const listChanged = (d: CalendarData, next: Checklist) =>
 /** Notes that `id` changed here, so the next sync sends it. */
 const markUnsynced = (d: CalendarData, id: string) =>
   d.unsynced.includes(id) ? d.unsynced : [...d.unsynced, id]
+
+/** The list with the settings for streaks changed by `change`. */
+function streaksChanged(
+  d: CalendarData,
+  change: (list: Checklist) => Checklist,
+): CalendarData {
+  const list = d.checklists.find((x) => x.id === STREAKS) ?? emptyStreaks()
+  return {
+    ...d,
+    checklists: [
+      ...d.checklists.filter((x) => x.id !== STREAKS),
+      listChanged(d, change(list)),
+    ],
+    unsynced: markUnsynced(d, STREAKS),
+  }
+}
 
 /** Removes an entry and remembers the deletion for the next sync. */
 function deleteEntry(d: CalendarData, kind: EntryKind, id: string) {
@@ -443,21 +460,12 @@ export function useCalendarData() {
       }),
     /** Sets the time to warn about streaks at, or switches that off. */
     setStreakWarning: (remindAt: string | undefined) =>
-      setData((d) => {
-        const list = d.checklists.find((x) => x.id === STREAKS)
-        const changed = listChanged(d, {
-          ...(list ?? emptyStreaks()),
-          remindAt,
-        })
-        return {
-          ...d,
-          checklists: [
-            ...d.checklists.filter((x) => x.id !== STREAKS),
-            changed,
-          ],
-          unsynced: markUnsynced(d, STREAKS),
-        }
-      }),
+      setData((d) => streaksChanged(d, (list) => ({ ...list, remindAt }))),
+    /** Switches the free miss on or off, from `today` on. */
+    setFreeMiss: (on: boolean, today: string) =>
+      setData((d) =>
+        streaksChanged(d, (list) => withFreeMiss(list, on, today)),
+      ),
     /** Sets how much energy there is on `day`, or takes it away. */
     setEnergy: (day: string, level: number | undefined) =>
       setData((d) => ({

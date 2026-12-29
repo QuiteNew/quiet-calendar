@@ -51,6 +51,7 @@ import { Icon, type IconName } from './Icon'
 import { Settings } from './Settings'
 import { usePhoneServer } from './sync/usePhoneServer'
 import { syncSummary, useSync } from './sync/useSync'
+import { freeMissOf, isFreeMissOn } from './streaks/freeMiss'
 import type { Earned } from './streaks/rewards'
 import { KEPT_BLOCKS, blockRun, runOn } from './streaks/streaks'
 import { Sheet } from './Sheet'
@@ -223,11 +224,13 @@ function App() {
       .find((x) => x.id === HABITS)
       ?.items.find((x) => x.id === id)
 
+  const freeMiss = freeMissOf(calendar.checklists)
   /** How often in a row a habit was done by now. */
   const habitRun = (habit: ChecklistItem) => {
     const list = calendar.checklists.find((x) => x.id === HABITS)
+    const today = dayKey(new Date())
     return list
-      ? runOn(list, habit, calendar.checks, blocks, dayKey(new Date()))
+      ? runOn(list, habit, calendar.checks, blocks, today, today, freeMiss)
       : 0
   }
 
@@ -579,6 +582,8 @@ function App() {
               remindAt: calendar.checklists.find((x) => x.id === STREAKS)
                 ?.remindAt,
               onChange: calendar.setStreakWarning,
+              freeMiss: isFreeMissOn(freeMiss, dayKey(new Date())),
+              onFreeMiss: (on) => calendar.setFreeMiss(on, dayKey(new Date())),
             }}
             sync={{
               status: sync.status,
@@ -651,7 +656,12 @@ function App() {
             }
             blockRun={
               editing?.kind === 'block'
-                ? blockRun(editing.entry, calendar.checks, dayKey(new Date()))
+                ? blockRun(
+                    editing.entry,
+                    calendar.checks,
+                    dayKey(new Date()),
+                    freeMiss,
+                  )
                 : 0
             }
             blockDone={

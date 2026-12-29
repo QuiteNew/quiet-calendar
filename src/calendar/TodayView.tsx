@@ -9,6 +9,7 @@ import { energyOn, powerOf } from '../energy/energy'
 import { EnergyBattery } from '../energy/EnergyBattery'
 import { laterDays, tooMuch, type Move } from '../energy/lighter'
 import { TooMuch } from '../energy/TooMuch'
+import { freeMissOf } from '../streaks/freeMiss'
 import { rewardsNow, type Earned } from '../streaks/rewards'
 import { RewardsEarned } from '../streaks/RewardsEarned'
 import {
@@ -104,17 +105,25 @@ export function TodayView({
   const waiting = today.filter(waits)
   const earlier = today.filter((x) => !isAhead(x, now) && !waits(x))
   const thisDay = dayKey(now)
+  const freeMiss = freeMissOf(checklists)
   const runs = useMemo(
     () =>
       new Map(
         blocks.filter(keepsStreak).map((x) => {
           const list = listOfBlock(x)
-          const run = blockRun(x, checks, thisDay)
-          const rewards = rewardsNow(list, list.items[0], checks, [x], thisDay)
+          const run = blockRun(x, checks, thisDay, freeMiss)
+          const rewards = rewardsNow(
+            list,
+            list.items[0],
+            checks,
+            [x],
+            thisDay,
+            freeMiss,
+          )
           return [x.id, { run, rewards }]
         }),
       ),
-    [blocks, checks, thisDay],
+    [blocks, checks, thisDay, freeMiss],
   )
 
   const current = ahead.find(

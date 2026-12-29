@@ -7,7 +7,14 @@ import type {
   TimeBlock,
 } from '../calendar/types.ts'
 import { listsToTick } from '../checklists/checklist.ts'
-import { listDay, resultIn, resultOn } from '../checklists/stats.ts'
+import {
+  listDay,
+  nextRun,
+  resultIn,
+  resultOn,
+  type Run,
+} from '../checklists/stats.ts'
+import { freeMissOf, freeOn, monthOf, type FreeMiss } from './freeMiss.ts'
 
 /*
  * Streaks: how many times in a row something was done, on the days it was
@@ -42,7 +49,7 @@ export const listOfBlock = (block: TimeBlock): Checklist => ({
 /**
  * How many times in a row each of `items` was done by the end of `day`. One
  * still open `today` doesn't end the streak, and days it wasn't for,
- * days off and pauses are passed over.
+ * days off and pauses are passed over, and so is a free miss.
  */
 function runsOn(
   list: Checklist,
@@ -51,8 +58,13 @@ function runsOn(
   blocks: TimeBlock[],
   day: string,
   today: string,
+  freeMiss: FreeMiss,
 ): Map<string, number> {
+  const isFree = freeOn(list, blocks, freeMiss)
   const runs = new Map(items.map((x) => [x.id, 0]))
+  // The last miss passed over, with the run from there on. If another one comes
+  // up earlier in its month, that one was the free one and this the end.
+  const passed = new Map<string, { month: string; run: number }>()
   // Each day is looked up once for all items that are still going.
   let going = items
   for (let d = fromDayKey(day); going.length > 0; d = addDays(d, -1)) {
@@ -61,8 +73,16 @@ function runsOn(
     going = going.filter((item) => {
       if (key < item.since) return false
       const result = resultIn(listOnDay, item, today)
-      if (result === 'done') runs.set(item.id, runs.get(item.id)! + 1)
-      return result !== 'missed'
+      const run = runs.get(item.id)!
+      if (result === 'done') runs.set(item.id, run + 1)
+      if (result !== 'missed') return true
+      const later = passed.get(item.id)
+      if (later?.month === monthOf(key)) {
+        runs.set(item.id, later.run)
+        return false
+      }
+      passed.set(item.id, { month: monthOf(key), run })
+      return isFree(key)
     })
   }
   return runs
@@ -76,7 +96,9 @@ export const runOn = (
   blocks: TimeBlock[],
   day: string,
   today = day,
-): number => runsOn(list, [item], checks, blocks, day, today).get(item.id)!
+  freeMiss: FreeMiss = [],
+): number =>
+  runsOn(list, [item], checks, blocks, day, today, freeMiss).get(item.id)!
 
 /** The longest streak `item` had on any day from `from` to `today`. */
 export function bestSince(
@@ -86,15 +108,21 @@ export function bestSince(
   blocks: TimeBlock[],
   from: string,
   today: string,
+  freeMiss: FreeMiss = [],
 ): number {
-  const before = dayKey(addDays(fromDayKey(from), -1))
-  let run = runOn(list, item, checks, blocks, before, today)
+  const isFree = freeOn(list, blocks, freeMiss)
+  // From the start of the month, to know whether its free miss was used.
+  const first = fromDayKey(`${monthOf(from)}-01`)
+  const before = dayKey(addDays(first, -1))
+  let run: Run = {
+    run: runOn(list, item, checks, blocks, before, today, freeMiss),
+  }
   let best = 0
-  for (let d = fromDayKey(from); dayKey(d) <= today; d = addDays(d, 1)) {
-    const result = resultOn(list, checks, blocks, item, dayKey(d), today)
-    if (result === 'done') run++
-    else if (result === 'missed') run = 0
-    best = Math.max(best, run)
+  for (let d = first; dayKey(d) <= today; d = addDays(d, 1)) {
+    const day = dayKey(d)
+    const result = resultOn(list, checks, blocks, item, day, today)
+    run = nextRun(run, result, day, isFree)
+    if (day >= from) best = Math.max(best, run.run)
   }
   return best
 }
@@ -104,9 +132,31 @@ export function blockRun(
   block: TimeBlock,
   checks: DayChecks[],
   day: string,
+  freeMiss: FreeMiss = [],
 ): number {
   const list = listOfBlock(block)
-  return runOn(list, list.items[0], checks, [block], day)
+  return runOn(list, list.items[0], checks, [block], day, day, freeMiss)
+}
+
+/** Of `items`, those a miss on `day` would end the streak of. */
+function withoutFreeMiss(
+  list: Checklist,
+  items: ChecklistItem[],
+  checks: DayChecks[],
+  blocks: TimeBlock[],
+  day: string,
+  freeMiss: FreeMiss,
+): ChecklistItem[] {
+  if (!freeOn(list, blocks, freeMiss)(day)) return items
+  const missed = new Set<ChecklistItem>()
+  const first = fromDayKey(`${monthOf(day)}-01`)
+  for (let d = first; dayKey(d) < day; d = addDays(d, 1)) {
+    const listOnDay = listDay(list, checks, blocks, dayKey(d), day)
+    for (const x of items) {
+      if (resultIn(listOnDay, x, day) === 'missed') missed.add(x)
+    }
+  }
+  return items.filter((x) => missed.has(x))
 }
 
 /** A streak that ends with the day unless something is done yet. */
@@ -119,8 +169,8 @@ export interface AtRisk {
 
 /**
  * The streaks still open on `day`, the longest first: of habits, of the items
- * of checklists and of time blocks, but not where they were switched off. One
- * time is no streak yet.
+ * of checklists and of time blocks, but not where they were switched off, or
+ * where the month's free miss is still there. One time is no streak yet.
  */
 export function streaksAtRisk(
   checklists: Checklist[],
@@ -128,6 +178,7 @@ export function streaksAtRisk(
   blocks: TimeBlock[],
   day: string,
 ): AtRisk[] {
+  const freeMiss = freeMissOf(checklists)
   const lists = [
     ...listsToTick(checklists),
     ...blocks.filter(keepsStreak).map(listOfBlock),
@@ -136,11 +187,18 @@ export function streaksAtRisk(
     .filter((list) => list.streak !== false)
     .flatMap((list) => {
       const listOnDay = listDay(list, checks, blocks, day, day)
-      const open = list.items.filter(
-        (item) =>
-          item.streak !== false && resultIn(listOnDay, item, day) === 'open',
+      const open = withoutFreeMiss(
+        list,
+        list.items.filter(
+          (item) =>
+            item.streak !== false && resultIn(listOnDay, item, day) === 'open',
+        ),
+        checks,
+        blocks,
+        day,
+        freeMiss,
       )
-      const runs = runsOn(list, open, checks, blocks, day, day)
+      const runs = runsOn(list, open, checks, blocks, day, day, freeMiss)
       return open.map((item) => {
         const run = runs.get(item.id)!
         const reward = item.rewards?.find(
@@ -148,7 +206,8 @@ export function streaksAtRisk(
             !x.taken &&
             x.at === run + 1 &&
             // Not one that was earned before and only waits to be taken.
-            bestSince(list, item, checks, blocks, x.since, day) < x.at,
+            bestSince(list, item, checks, blocks, x.since, day, freeMiss) <
+              x.at,
         )
         return { title: item.title, run, reward: reward?.text }
       })

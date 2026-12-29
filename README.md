@@ -195,6 +195,15 @@ banner once they are safe. The setting syncs, so every device and the web push
 messages go by it. A habit, a checklist or a time block can be left out in its
 own sheet, which also stops showing its streak.
 
+With **One free miss a month** switched on there, the first day missed in a
+month doesn't end a streak and the second one does, and every streak has its
+own. It counts from the start of the month it is switched on in, and switching
+it off leaves the months before as they were. The day still counts as missed in
+the statistics, its square has a dot in it, and the tile says once it is used.
+The warning waits for as long as the free miss is still there. A time block that
+comes less than once a week has none, as one in every month would keep its
+streak forever.
+
 A streak can earn rewards. In the sheet of a habit, or of a time block that
 keeps a streak, write down what you get and at how many in a row: a new pair of
 shoes at 30, a night out at 100. The tile or row says how far the next one is,
@@ -552,7 +561,8 @@ quiet-calendar/
 │   │   └── EnergyBattery.tsx   # the battery to drag on the Today page
 │   ├── streaks/
 │   │   ├── streaks.ts          # how often in a row, and the warning about it
-│   │   ├── StreakSettings.tsx  # whether and when to warn, in Settings
+│   │   ├── freeMiss.ts         # the first miss of a month, which is free
+│   │   ├── StreakSettings.tsx  # the warning and the free miss, in Settings
 │   │   ├── rewards.ts          # which rewards a streak has earned
 │   │   ├── RewardFields.tsx    # writing them down, in the sheets
 │   │   ├── RewardLine.tsx      # how far the next one is, on a tile

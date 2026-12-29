@@ -9,6 +9,7 @@ import { DaySquare } from './DaySquare'
 import { longDate, weekdayName } from './dayNames'
 import { HabitChart } from './HabitChart'
 import { hueOf } from './habitColours'
+import { freeMissOf, type FreeMiss } from '../streaks/freeMiss'
 import {
   listStats,
   shareBefore,
@@ -80,14 +81,19 @@ function WeekdayBars({ shares }: { shares: WeekdayShare[] }) {
 function DailyStats({
   list,
   span,
+  freeMiss,
   ...rest
-}: Omit<Props, 'checklists'> & { list: Checklist; span: Span }) {
+}: Omit<Props, 'checklists'> & {
+  list: Checklist
+  span: Span
+  freeMiss: FreeMiss
+}) {
   const { checks, blocks, today } = rest
   // Worked out again only when the ticks, blocks or day change: the app
   // redraws on its own, for one at each sync, and years of ticks take time.
   const stats = useMemo(
-    () => listStats(list, checks, blocks, today, span),
-    [list, checks, blocks, today, span],
+    () => listStats(list, checks, blocks, today, span, today, freeMiss),
+    [list, checks, blocks, today, span, freeMiss],
   )
   const share = useMemo(
     () => shareBefore(list, checks, blocks, today, span),
@@ -227,7 +233,13 @@ export function ChecklistStats({ checklists, ...rest }: Props) {
         list.kind === 'goal' ? (
           <GoalStats key={list.id} list={list} today={rest.today} />
         ) : (
-          <DailyStats key={list.id} list={list} span={span} {...rest} />
+          <DailyStats
+            key={list.id}
+            list={list}
+            span={span}
+            freeMiss={freeMissOf(checklists)}
+            {...rest}
+          />
         ),
       )}
       {avoided && (

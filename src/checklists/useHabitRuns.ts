@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { Checklist, DayChecks } from '../calendar/types'
+import type { FreeMiss } from '../streaks/freeMiss'
 import { rewardsNow, type RewardsNow } from '../streaks/rewards'
 import { listStats, type ItemStats } from './stats'
 
@@ -19,22 +20,24 @@ export function useHabitRuns(
   checks: DayChecks[],
   day: string,
   today: string,
+  freeMiss: FreeMiss,
 ): Map<string, HabitRun> {
   return useMemo(
     () =>
       new Map(
-        (list ? listStats(list, checks, [], today, SHOWN_DAYS, day) : []).map(
-          (x) => [
-            x.item.id,
-            list && day === today
-              ? {
-                  ...x,
-                  rewards: rewardsNow(list, x.item, checks, [], today),
-                }
-              : x,
-          ],
-        ),
+        (list
+          ? listStats(list, checks, [], today, SHOWN_DAYS, day, freeMiss)
+          : []
+        ).map((x) => [
+          x.item.id,
+          list && day === today
+            ? {
+                ...x,
+                rewards: rewardsNow(list, x.item, checks, [], today, freeMiss),
+              }
+            : x,
+        ]),
       ),
-    [list, checks, day, today],
+    [list, checks, day, today, freeMiss],
   )
 }

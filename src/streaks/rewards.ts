@@ -7,6 +7,7 @@ import type {
 } from '../calendar/types.ts'
 import { daysSince } from '../checklists/avoid.ts'
 import { AVOID, isListed, listsToTick } from '../checklists/checklist.ts'
+import { freeMissOf, type FreeMiss } from './freeMiss.ts'
 import { bestSince, keepsStreak, listOfBlock } from './streaks.ts'
 
 /*
@@ -53,9 +54,10 @@ export const rewardsNow = (
   checks: DayChecks[],
   blocks: TimeBlock[],
   today: string,
+  freeMiss: FreeMiss = [],
 ): RewardsNow =>
   standing((item.streak !== false && item.rewards) || [], (since) =>
-    bestSince(list, item, checks, blocks, since, today),
+    bestSince(list, item, checks, blocks, since, today, freeMiss),
   )
 
 /** The same for something to avoid, by the days since it happened. */
@@ -76,16 +78,19 @@ export function rewardsEarned(
   blocks: TimeBlock[],
   today: string,
 ): Earned[] {
+  const freeMiss = freeMissOf(checklists)
   const items = listsToTick(checklists).flatMap((list) =>
     list.items
       .filter((item) => isListed(item, today))
       .flatMap((item) =>
-        rewardsNow(list, item, checks, blocks, today).earned.map((reward) => ({
-          reward,
-          id: item.id,
-          list: list.id,
-          title: item.title,
-        })),
+        rewardsNow(list, item, checks, blocks, today, freeMiss).earned.map(
+          (reward) => ({
+            reward,
+            id: item.id,
+            list: list.id,
+            title: item.title,
+          }),
+        ),
       ),
   )
   const avoided = (checklists.find((x) => x.id === AVOID)?.items ?? [])
@@ -100,7 +105,14 @@ export function rewardsEarned(
     )
   const kept = blocks.filter(keepsStreak).flatMap((block) => {
     const list = listOfBlock(block)
-    const { earned } = rewardsNow(list, list.items[0], checks, [block], today)
+    const { earned } = rewardsNow(
+      list,
+      list.items[0],
+      checks,
+      [block],
+      today,
+      freeMiss,
+    )
     return earned.map((reward) => ({
       reward,
       id: block.id,

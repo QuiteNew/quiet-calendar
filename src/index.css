@@ -2201,6 +2201,10 @@ textarea::placeholder {
 }
 
 /* Under the switch it belongs to. */
+.import-parts + .card-note {
+  margin-top: 0.8rem;
+}
+
 .streak-time {
   margin: 0.25rem 0 0.5rem 2.35rem;
 }
@@ -2575,8 +2579,10 @@ textarea::placeholder {
 .habit-run {
   display: flex;
   flex-basis: 100%;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 0.2rem 0.7rem;
   padding-right: 0.5rem;
   font-size: 0.8rem;
   color: var(--muted);
@@ -3190,6 +3196,16 @@ textarea::placeholder {
 
 .stats-day.missed {
   box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+
+/* The free miss of its month: missed, but passed over like a day off. */
+.stats-day.free::after {
+  content: '';
+  display: block;
+  aspect-ratio: 1;
+  margin: 32%;
+  border-radius: 50%;
+  background: var(--muted);
 }
 
 .stats-day.open {
