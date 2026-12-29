@@ -824,6 +824,11 @@ function App() {
               setChecklistMode('day')
               setView('checklists')
             }}
+            onOpenWeek={(day) => {
+              setCheckDay(fromDayKey(day))
+              setChecklistMode('week')
+              setView('checklists')
+            }}
             onHabitToggle={(habit, day) =>
               calendar.toggleCheck(HABITS, day, habit)
             }

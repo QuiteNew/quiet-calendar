@@ -15,7 +15,7 @@ import { setTop, TOP } from '../daily/top.ts'
 import { setEnergy } from '../energy/energy.ts'
 import { withFreeMiss } from '../streaks/freeMiss.ts'
 import { KEPT_BLOCKS } from '../streaks/streaks.ts'
-import { weekOf, weekReview, weeksAfter } from './week.ts'
+import { weekOf, weekReview, weekToReview, weeksAfter } from './week.ts'
 
 const day = (d: number) => `2026-12-${String(d).padStart(2, '0')}`
 const tick = (
@@ -49,6 +49,15 @@ test('a week starts on the day this device starts them on', (t) => {
   assert.equal(weekOf('2026-12-31')[6], '2027-01-02')
   assert.equal(weeksAfter(day(20), -1), day(13))
   assert.equal(weeksAfter(day(28), 1), '2027-01-04')
+})
+
+test('a week is looked back on as it ends and on the day after', (t) => {
+  t.after(() => setFirstWeekday(0))
+  // From Saturday the 19th to Tuesday the 22nd.
+  const all = () => [19, 20, 21, 22].map((d) => weekToReview(day(d)))
+  assert.deepEqual(all(), [undefined, day(20), day(14), undefined])
+  setFirstWeekday(6)
+  assert.deepEqual(all(), [day(19), day(13), undefined, undefined])
 })
 
 test('a week sums up its days and compares to the one before', () => {

@@ -1,4 +1,10 @@
-import { addDays, dayKey, fromDayKey, startOfWeek } from '../calendar/dates.ts'
+import {
+  addDays,
+  dayKey,
+  dayOfWeek,
+  fromDayKey,
+  startOfWeek,
+} from '../calendar/dates.ts'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types.ts'
 import { avoidedDays, type AvoidedDay } from '../checklists/avoid.ts'
 import { AVOID, inOrder } from '../checklists/checklist.ts'
@@ -23,6 +29,15 @@ export function weekOf(day: string): string[] {
 /** The same day so many weeks later, or earlier for a number below 0. */
 export const weeksAfter = (day: string, weeks: number): string =>
   dayKey(addDays(fromDayKey(day), 7 * weeks))
+
+/**
+ * A day of the week to look back on `today`: this one on its last day, the one
+ * before on the first day after it, and none in between.
+ */
+export function weekToReview(today: string): string | undefined {
+  const at = dayOfWeek(fromDayKey(today))
+  return at === 6 ? today : at === 0 ? weeksAfter(today, -1) : undefined
+}
 
 /** How much was done, of what counted. */
 export interface Share {

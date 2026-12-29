@@ -18,6 +18,7 @@ import {
   keepsStreak,
   listOfBlock,
 } from '../streaks/streaks'
+import { WeekLink } from '../review/WeekLink'
 import { useNow } from '../useNow'
 import { AgendaRow } from './AgendaRow'
 import { addDays, dayKey, formatTime } from './dates'
@@ -41,6 +42,8 @@ interface Props {
   checks: DayChecks[]
   /** Opens the Checklists tab on today. */
   onOpenChecklists: () => void
+  /** Opens the week that `day` is in, to look back on. */
+  onOpenWeek: (day: string) => void
   /** Ticks a habit on `day`, or unticks it. */
   onHabitToggle: (habit: string, day: string) => void
   onHabitAmount: (habit: ChecklistItem, day: string, amount: number) => void
@@ -78,6 +81,7 @@ export function TodayView({
   checklists,
   checks,
   onOpenChecklists,
+  onOpenWeek,
   onHabitToggle,
   onHabitAmount,
   onHappened,
@@ -270,6 +274,14 @@ export function TodayView({
       />
 
       <LineToday checks={checks} day={dayKey(now)} onText={onLine} />
+
+      <WeekLink
+        checklists={checklists}
+        checks={checks}
+        blocks={blocks}
+        today={thisDay}
+        onOpen={onOpenWeek}
+      />
 
       {tomorrow.length > 0 && (
         <section>

@@ -246,7 +246,8 @@ top 3, done or not. Under that is every habit, item and time block that keeps a
 streak, with its seven days, how many of them it was done and how many in a row
 that made by then, and the steps of goals that were done. Rewards taken that
 week and how often each thing to avoid happened come last. The week that is on
-leaves out what is still open today.
+leaves out what is still open today. On the last day of a week and the first one
+after it, a row on the Today page opens the week to look back on.
 
 Month shows the month with each day shaded by how much of that day's lists was
 done, from an outline for nothing to full colour for everything, and pressing a
@@ -581,7 +582,8 @@ quiet-calendar/
 │   │   └── RewardsEarned.tsx   # those waiting to be taken
 │   ├── review/
 │   │   ├── week.ts             # how a week went
-│   │   └── WeekReview.tsx      # the Week view of the Checklists tab
+│   │   ├── WeekReview.tsx      # the Week view of the Checklists tab
+│   │   └── WeekLink.tsx        # the way to it on the Today page
 │   ├── notifications/
 │   │   ├── schedule.ts         # which alerts are due in a time window
 │   │   ├── useReminderNotifications.ts  # checks every 10 s, shows alerts
