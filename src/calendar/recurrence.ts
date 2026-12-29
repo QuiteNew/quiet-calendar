@@ -178,6 +178,18 @@ export function blockTimes(
   return times
 }
 
+/**
+ * Whether a time of `block` starts on `day`. Streaks ask this for every day
+ * there was, which with blockTimes took a quarter of a second for ten blocks
+ * kept for five years.
+ */
+export function startsOn(block: TimeBlock, day: Date): boolean {
+  const first = new Date(block.start)
+  return isRepeating(block)
+    ? repeatsOn(block, first, startOfDay(day))
+    : isSameDay(first, day)
+}
+
 /*
  * Repeating entries can happen on any day, but a one-off only near its own
  * time. Checking every entry for each day shown took most of a second for a

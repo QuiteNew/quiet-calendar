@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { dayKey } from '../calendar/dates.ts'
+import { addDays, dayKey, startOfDay } from '../calendar/dates.ts'
 import { isChecklist } from '../calendar/shape.ts'
-import type { DayChecks } from '../calendar/types.ts'
+import type { DayChecks, TimeBlock } from '../calendar/types.ts'
 import {
   HABITS,
   amountOn,
@@ -411,4 +411,47 @@ test('what is kept as a list for other things is not one to tick', () => {
     assert.ok(!isActiveOn(list, '1970-01-01', []))
     assert.ok(!isActiveOn(list, '2026-12-29', []))
   }
+})
+
+test('a list for a block runs on the days one of its times starts', () => {
+  let s = 5
+  const rand = (n: number) => {
+    s = (s * 1103515245 + 12345) % 2147483648
+    return Math.floor((s / 2147483648) * n)
+  }
+  let on = 0
+  for (let round = 0; round < 300; round++) {
+    const start = new Date(2026, rand(12), 1 + rand(28), rand(24), rand(60))
+    const every = (['day', 'month', 'year', undefined, undefined] as const)[
+      rand(5)
+    ]
+    const block: TimeBlock = {
+      id: 'b',
+      title: 'Block',
+      start: start.toISOString(),
+      // Some run past midnight into the next day, which isn't theirs.
+      end: new Date(start.getTime() + (1 + rand(1440)) * 60_000).toISOString(),
+      ...(every
+        ? { every }
+        : rand(4) > 0
+          ? { days: ([0, 1, 2, 3, 4, 5, 6] as const).filter(() => rand(2)) }
+          : {}),
+      ...(rand(2) ? { interval: 1 + rand(3) } : {}),
+      ...(rand(3) ? {} : { until: dayKey(addDays(start, rand(200))) }),
+      ...(rand(3) ? {} : { skipped: [dayKey(addDays(start, rand(14)))] }),
+      ...(rand(4) ? {} : { by: 'weekday' as const }),
+    }
+    const list = { ...emptyEveryDay(), kind: 'block' as const, block: 'b' }
+    for (let i = -3; i < 60; i++) {
+      const day = dayKey(addDays(startOfDay(start), i))
+      const active = isActiveOn(list, day, [block])
+      assert.equal(
+        active,
+        blockOn(list, day, [block]) !== undefined,
+        `${JSON.stringify(block)} on ${day}`,
+      )
+      if (active) on++
+    }
+  }
+  assert.ok(on > 1000)
 })
