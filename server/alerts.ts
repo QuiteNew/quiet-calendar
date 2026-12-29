@@ -13,6 +13,7 @@ import { notifications } from '../src/notifications/missed.ts'
 import { isEntry } from '../src/calendar/shape.ts'
 import {
   alertsBetween,
+  inTime,
   type Alert,
   type Lists,
 } from '../src/notifications/schedule.ts'
@@ -81,6 +82,7 @@ export async function pushDueAlerts(
         now,
         lists,
       )
+        .filter((alert) => inTime(alert, now))
         .map((alert) => ({ alert, key: clockKey(alert.key) }))
         .filter(({ key }) => !(key in state.shown))
     })

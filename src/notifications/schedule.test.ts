@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { DayChecks } from '../calendar/types.ts'
 import { withoutRepeats } from './missed.ts'
-import { alertsBetween, stillDue } from './schedule.ts'
+import { emptyHabits, emptyStreaks } from '../checklists/checklist.ts'
+import { planNativeSchedule } from './nativePlan.ts'
+import { alertsBetween, inTime, stillDue } from './schedule.ts'
 
 test('a repeating block alerts before each of its days', () => {
   // Mondays and Wednesdays 7:00 to 8:00 local time, from Monday 14 December.
@@ -318,4 +320,96 @@ test("a habit's reminder keeps up with the habit and goes once it is done", () =
   assert.deepEqual(stillDue([alert, other], { checklists: [], checks: [] }), [
     other,
   ])
+})
+
+test('a streak about to be lost is warned about once a day, until it is safe', () => {
+  const habits = {
+    ...emptyHabits(),
+    items: [{ id: 'read', title: 'Reading', since: '2026-12-01' }],
+  }
+  const lists = (remindAt?: string, items = habits.items) => [
+    { ...habits, items },
+    { ...emptyStreaks(), remindAt },
+  ]
+  const ticked = (...days: number[]): DayChecks[] =>
+    days.map((d) => ({
+      id: `habits@2026-12-${d}`,
+      checklist: 'habits',
+      day: `2026-12-${d}`,
+      done: ['read'],
+    }))
+  const range = [new Date(2026, 11, 20), new Date(2026, 11, 27)].map(Number)
+  const warnings = (checks: DayChecks[], checklists = lists('20:00')) =>
+    alertsBetween([], [], range[0], range[1], { checklists, checks })
+  const days = (checks: DayChecks[]) =>
+    warnings(checks).map((a) => new Date(a.at).getDate())
+  // Off until a time is set.
+  assert.deepEqual(warnings(ticked(20, 21), lists()), [])
+  // One time is no streak, and after a missed day there is none to lose.
+  assert.deepEqual(days(ticked(20)), [])
+  assert.deepEqual(days(ticked(20, 21)), [22])
+  assert.deepEqual(days(ticked(20, 21, 22, 24, 25)), [23, 26])
+
+  const [alert] = warnings(ticked(20, 21))
+  assert.equal(alert.at, new Date(2026, 11, 22, 20).getTime())
+  assert.equal(alert.title, 'Don’t lose your streak')
+  assert.equal(alert.body, 'Reading: 2 in a row, and still to do today')
+  // Moved to later the same day, it comes again.
+  assert.notEqual(warnings(ticked(20, 21), lists('21:30'))[0].key, alert.key)
+
+  const evening = new Date(2026, 11, 22, 21).getTime()
+  const still = (checks: DayChecks[], now = evening, checklists = lists()) =>
+    stillDue([alert], { checklists, checks }, [], now)
+  assert.deepEqual(still(ticked(20, 21)), [alert])
+  assert.deepEqual(still(ticked(20, 21, 22)), [])
+  assert.match(still(ticked(19, 20, 21))[0].body, /3 in a row/)
+  assert.equal(still(ticked(19, 20, 21))[0].key, alert.key)
+  // By the next day it is too late to do something about it.
+  const midnight = new Date(2026, 11, 23).getTime()
+  assert.ok(inTime(alert, midnight - 1))
+  assert.ok(!inTime(alert, midnight))
+  assert.deepEqual(still(ticked(20, 21), midnight), [])
+  assert.deepEqual(still(ticked(20, 21), evening, lists('20:00', [])), [])
+
+  // Android gets the one for tomorrow as soon as today is done.
+  const planned = (checks: DayChecks[]) =>
+    planNativeSchedule([], [], new Date(2026, 11, 22, 12).getTime(), {
+      checklists: lists('20:00'),
+      checks,
+    }).alerts.map((a) => new Date(a.at).getDate())
+  assert.deepEqual(planned(ticked(20, 21)), [22])
+  assert.deepEqual(planned(ticked(20, 21, 22)), [23])
+})
+
+test('warnings are quick to work out with years of ticks', () => {
+  const items = Array.from({ length: 20 }, (_, i) => ({
+    id: `h${i}`,
+    title: `Habit ${i}`,
+    since: '2016-01-01',
+  }))
+  const checks: DayChecks[] = []
+  for (
+    let d = new Date(2016, 0, 1, 12);
+    d < new Date(2026, 11, 22);
+    d.setDate(d.getDate() + 1)
+  ) {
+    const day = d.toLocaleDateString('sv')
+    const done = items.map((x) => x.id)
+    checks.push({ id: `habits@${day}`, checklist: 'habits', day, done })
+  }
+  const checklists = [
+    { ...emptyHabits(), items },
+    { ...emptyStreaks(), remindAt: '20:00' },
+  ]
+  const started = performance.now()
+  const [alert] = alertsBetween(
+    [],
+    [],
+    new Date(2026, 11, 22).getTime(),
+    new Date(2026, 11, 23).getTime(),
+    { checklists, checks },
+  )
+  const took = performance.now() - started
+  assert.match(alert.body, /^Habit 0 \(4008 in a row\).* and 16 more$/)
+  assert.ok(took < 200, `took ${Math.round(took)} ms`)
 })

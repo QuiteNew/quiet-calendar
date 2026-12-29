@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import {
   AVOID,
   HABITS,
+  STREAKS,
   amountOn,
   checksId,
   emptyList,
+  emptyStreaks,
   firstDayFor,
   removeItem,
   setAmount,
@@ -43,7 +45,7 @@ type BlockFields = Omit<TimeBlock, 'id' | 'updatedAt'>
 /** What the checklist sheet sets: its name, and for a period its days. */
 export type ChecklistFields = Pick<
   Checklist,
-  'title' | 'kind' | 'from' | 'to' | 'block' | 'remindAt'
+  'title' | 'kind' | 'from' | 'to' | 'block' | 'remindAt' | 'streak'
 > & {
   /**
    * Items renamed or put in a new order in the sheet: their ids in the new
@@ -409,6 +411,23 @@ export function useCalendarData() {
         checks: setAmount(d.checks, habit, day, amount),
         unsynced: markUnsynced(d, checksId(HABITS, day)),
       })),
+    /** Sets the time to warn about streaks at, or switches that off. */
+    setStreakWarning: (remindAt: string | undefined) =>
+      setData((d) => {
+        const list = d.checklists.find((x) => x.id === STREAKS)
+        const changed = listChanged(d, {
+          ...(list ?? emptyStreaks()),
+          remindAt,
+        })
+        return {
+          ...d,
+          checklists: [
+            ...d.checklists.filter((x) => x.id !== STREAKS),
+            changed,
+          ],
+          unsynced: markUnsynced(d, STREAKS),
+        }
+      }),
     /** Sets how much energy there is on `day`, or takes it away. */
     setEnergy: (day: string, level: number | undefined) =>
       setData((d) => ({

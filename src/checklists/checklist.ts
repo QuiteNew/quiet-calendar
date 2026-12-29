@@ -48,11 +48,27 @@ export const emptyAvoid = (): Checklist => ({
   items: [],
 })
 
-/** The lists that are for ticking off, without the things to avoid. */
-export const listsToTick = (lists: Checklist[]): Checklist[] =>
-  lists.filter((x) => x.id !== AVOID)
+/** Holds when to warn about streaks, for every device to know. */
+export const STREAKS = 'streaks'
 
-const ALWAYS_THERE = [emptyEveryDay, emptyHabits, emptyAvoid]
+/**
+ * The warning about streaks before it is switched on. It is kept as the
+ * reminder time of a list that, like the things to avoid, runs on no day.
+ */
+export const emptyStreaks = (): Checklist => ({
+  id: STREAKS,
+  title: 'Streaks',
+  kind: 'period',
+  from: '1970-01-02',
+  to: '1970-01-01',
+  items: [],
+})
+
+/** The lists that are for ticking off, without those kept for other things. */
+export const listsToTick = (lists: Checklist[]): Checklist[] =>
+  lists.filter((x) => x.id !== AVOID && x.id !== STREAKS)
+
+const ALWAYS_THERE = [emptyEveryDay, emptyHabits, emptyAvoid, emptyStreaks]
 
 /** The list with this id as it starts, if it is one that is always there. */
 export const emptyList = (id: string): Checklist | null =>

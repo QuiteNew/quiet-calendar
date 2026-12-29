@@ -188,6 +188,13 @@ it was done. Once it is over it stays in sight there until it is ticked, and its
 sheet, opened from any day gone by, has a tick for that day. Skipping a day
 doesn't end the streak.
 
+**Streaks** in Settings can warn before one is lost: one notification a day, at
+a time you pick, that names the streaks which end with the day unless something
+is done yet, the longest first. Without any it stays quiet, and it goes from the
+banner once they are safe. The setting syncs, so every device and the web push
+messages go by it. A habit, a checklist or a time block can be left out in its
+own sheet, which also stops showing its streak.
+
 New checklist in the header adds more lists: ones kept forever like Every day,
 or ones running between two dates, such as "Exam weeks" from Dec 14 to Dec 31. A
 list for a period only shows on its days, says which day of the period it is,
@@ -533,7 +540,8 @@ quiet-calendar/
 │   │   ├── EnergyStatistics.tsx # how it went lately, in Statistics
 │   │   └── EnergyBattery.tsx   # the battery to drag on the Today page
 │   ├── streaks/
-│   │   └── streaks.ts          # how often in a row, also for time blocks
+│   │   ├── streaks.ts          # how often in a row, and the warning about it
+│   │   └── StreakSettings.tsx  # whether and when to warn, in Settings
 │   ├── notifications/
 │   │   ├── schedule.ts         # which alerts are due in a time window
 │   │   ├── useReminderNotifications.ts  # checks every 10 s, shows alerts

@@ -132,6 +132,8 @@ export interface ChecklistItem {
    * the day before `until`. Days gone by keep counting the way they did.
    */
   earlier?: { days?: number[]; until: string }[]
+  /** False for a habit whose streak isn't shown or warned about. */
+  streak?: boolean
   /** For a habit, the times it was put on hold, oldest first. */
   pauses?: Pause[]
 }
@@ -163,6 +165,8 @@ export interface Checklist {
    * something on it is still unticked.
    */
   remindAt?: string
+  /** False when the streaks of its items aren't shown or warned about. */
+  streak?: boolean
   items: ChecklistItem[]
   times?: ListTimes
   /** When this was last changed, in ms. The newer change wins when syncing. */

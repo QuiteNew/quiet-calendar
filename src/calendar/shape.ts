@@ -168,7 +168,8 @@ function isItem(v: unknown): v is ChecklistItem {
     optional(v.colour, isText) &&
     optional(v.days, isWeekdays) &&
     optional(v.earlier, isEarlier) &&
-    optional(v.pauses, isPauses)
+    optional(v.pauses, isPauses) &&
+    optional(v.streak, isYesNo)
   )
 }
 
@@ -186,6 +187,7 @@ export function isChecklist(v: unknown): v is Checklist {
       : isDayKey(v.from) && isDayKey(v.to)) &&
     optional(v.block, isText) &&
     optional(v.remindAt, isClockTime) &&
+    optional(v.streak, isYesNo) &&
     Array.isArray(v.items) &&
     v.items.every(isItem) &&
     optional(v.updatedAt, isChangeTime)

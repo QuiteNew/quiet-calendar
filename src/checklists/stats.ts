@@ -48,7 +48,7 @@ interface ListDay {
 }
 
 /** What `list` holds on `day`, or null when it doesn't count that day. */
-function listDay(
+export function listDay(
   list: Checklist,
   checks: DayChecks[],
   blocks: TimeBlock[],
@@ -65,7 +65,7 @@ function listDay(
 }
 
 /** How `item` went on a day of its list. */
-function resultIn(
+export function resultIn(
   listOnDay: ListDay | null,
   item: ChecklistItem,
   today: string,

@@ -6,7 +6,8 @@ import type {
   DayChecks,
   TimeBlock,
 } from '../calendar/types.ts'
-import { resultOn } from '../checklists/stats.ts'
+import { listsToTick } from '../checklists/checklist.ts'
+import { listDay, resultIn } from '../checklists/stats.ts'
 
 /*
  * Streaks: how many times in a row something was done, on the days it was
@@ -38,25 +39,41 @@ export const listOfBlock = (block: TimeBlock): Checklist => ({
 })
 
 /**
- * How many times in a row `item` was done by the end of `day`. One still open
- * on `day` itself doesn't end the streak, and days it wasn't for, days off and
- * pauses are passed over.
+ * How many times in a row each of `items` was done by the end of `day`. One
+ * still open on `day` itself doesn't end the streak, and days it wasn't for,
+ * days off and pauses are passed over.
  */
-export function runOn(
+function runsOn(
+  list: Checklist,
+  items: ChecklistItem[],
+  checks: DayChecks[],
+  blocks: TimeBlock[],
+  day: string,
+): Map<string, number> {
+  const runs = new Map(items.map((x) => [x.id, 0]))
+  // Each day is looked up once for all items that are still going.
+  let going = items
+  for (let d = fromDayKey(day); going.length > 0; d = addDays(d, -1)) {
+    const key = dayKey(d)
+    const listOnDay = listDay(list, checks, blocks, key, day)
+    going = going.filter((item) => {
+      if (key < item.since) return false
+      const result = resultIn(listOnDay, item, day)
+      if (result === 'done') runs.set(item.id, runs.get(item.id)! + 1)
+      return result !== 'missed'
+    })
+  }
+  return runs
+}
+
+/** The same for a single item. */
+export const runOn = (
   list: Checklist,
   item: ChecklistItem,
   checks: DayChecks[],
   blocks: TimeBlock[],
   day: string,
-): number {
-  let run = 0
-  for (let d = fromDayKey(day); dayKey(d) >= item.since; d = addDays(d, -1)) {
-    const result = resultOn(list, checks, blocks, item, dayKey(d), day)
-    if (result === 'missed') break
-    if (result === 'done') run++
-  }
-  return run
-}
+): number => runsOn(list, [item], checks, blocks, day).get(item.id)!
 
 /** The same for a time block. */
 export function blockRun(
@@ -66,4 +83,65 @@ export function blockRun(
 ): number {
   const list = listOfBlock(block)
   return runOn(list, list.items[0], checks, [block], day)
+}
+
+/** A streak that ends with the day unless something is done yet. */
+export interface AtRisk {
+  title: string
+  run: number
+}
+
+/**
+ * The streaks still open on `day`, the longest first: of habits, of the items
+ * of checklists and of time blocks, but not where they were switched off. One
+ * time is no streak yet.
+ */
+export function streaksAtRisk(
+  checklists: Checklist[],
+  checks: DayChecks[],
+  blocks: TimeBlock[],
+  day: string,
+): AtRisk[] {
+  const lists = [
+    ...listsToTick(checklists),
+    ...blocks.filter(keepsStreak).map(listOfBlock),
+  ]
+  return lists
+    .filter((list) => list.streak !== false)
+    .flatMap((list) => {
+      const listOnDay = listDay(list, checks, blocks, day, day)
+      const open = list.items.filter(
+        (item) =>
+          item.streak !== false && resultIn(listOnDay, item, day) === 'open',
+      )
+      const runs = runsOn(list, open, checks, blocks, day)
+      return open.map(({ id, title }) => ({ title, run: runs.get(id)! }))
+    })
+    .filter((x) => x.run > 1)
+    .sort((a, b) => b.run - a.run)
+}
+
+/** How many streaks a warning names. */
+const NAMED = 4
+
+/** What the warning about `streaks` says. */
+export function streakWarning(streaks: AtRisk[]): {
+  title: string
+  body: string
+} {
+  if (streaks.length === 1) {
+    const [{ title, run }] = streaks
+    return {
+      title: 'Don’t lose your streak',
+      body: `${title}: ${run} in a row, and still to do today`,
+    }
+  }
+  const more = streaks.length - NAMED
+  const named = streaks
+    .slice(0, NAMED)
+    .map((x) => `${x.title} (${x.run} in a row)`)
+  return {
+    title: `Don’t lose your ${streaks.length} streaks`,
+    body: named.join(', ') + (more > 0 ? ` and ${more} more` : ''),
+  }
 }

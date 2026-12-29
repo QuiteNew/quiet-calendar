@@ -7,11 +7,13 @@ import { PalettePicker, ThemePicker } from './PalettePicker'
 import { StorageSettings } from './StorageSettings'
 import { TimeZoneSettings } from './TimeZoneSettings'
 import { SyncSettings } from './sync/SyncSettings'
+import { StreakSettings } from './streaks/StreakSettings'
 import { PHONE_QUERY, useMediaQuery } from './useMediaQuery'
 import { chooseWeekStart, savedWeekStart, type WeekStart } from './weekStart'
 
 interface Props {
   notifications: ComponentProps<typeof NotificationToggle>
+  streaks: ComponentProps<typeof StreakSettings>
   sync: ComponentProps<typeof SyncSettings>
   backup: Omit<ComponentProps<typeof BackupSettings>, 'onSettingsApplied'>
   timeZone: ComponentProps<typeof TimeZoneSettings>
@@ -55,6 +57,7 @@ function WeekStartPicker({ onChange }: { onChange: () => void }) {
 /** Everything that isn't the calendar itself, one glass card per topic. */
 export function Settings({
   notifications,
+  streaks,
   sync,
   backup,
   timeZone,
@@ -73,6 +76,11 @@ export function Settings({
           way.
         </p>
         <NotificationToggle {...notifications} />
+      </section>
+
+      <section className="card" aria-labelledby="settings-streaks">
+        <h2 id="settings-streaks">Streaks</h2>
+        <StreakSettings {...streaks} />
       </section>
 
       {desktop && (

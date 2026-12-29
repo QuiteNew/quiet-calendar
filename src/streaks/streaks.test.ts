@@ -4,12 +4,20 @@ import { addDays, dayKey, fromDayKey } from '../calendar/dates.ts'
 import { isBlock } from '../calendar/shape.ts'
 import type { ChecklistItem, DayChecks, TimeBlock } from '../calendar/types.ts'
 import {
+  emptyAvoid,
   emptyHabits,
   setRestDay,
   toggleCheck,
 } from '../checklists/checklist.ts'
 import { listStats } from '../checklists/stats.ts'
-import { KEPT_BLOCKS, blockRun, keepsStreak, runOn } from './streaks.ts'
+import {
+  KEPT_BLOCKS,
+  blockRun,
+  keepsStreak,
+  runOn,
+  streakWarning,
+  streaksAtRisk,
+} from './streaks.ts'
 
 /** Tuesdays and Thursdays from the 1st of December 2026, a Tuesday. */
 const gym: TimeBlock = {
@@ -85,4 +93,96 @@ test('a streak is the one the statistics have', () => {
       assert.equal(run, stats.streak, `round ${round}, ${day}`)
     }
   }
+})
+
+test('streaks at risk are those still open, longest first', () => {
+  const habit = (id: string, more: Partial<ChecklistItem> = {}) => ({
+    id,
+    title: id,
+    since: '2026-11-01',
+    ...more,
+  })
+  const lists = [
+    {
+      ...emptyHabits(),
+      items: [
+        habit('read'),
+        habit('walk'),
+        habit('done'),
+        habit('once'),
+        habit('new'),
+        habit('off', { streak: false }),
+        habit('other day', { days: [0] }),
+        habit('paused', { pauses: [{ from: '2026-12-09' }] }),
+        habit('gone', { until: '2026-12-10' }),
+      ],
+    },
+  ]
+  let checks = did('2026-12-01', '2026-12-03', '2026-12-08')
+  const tick = (id: string, ...days: number[]) => {
+    for (const d of days) {
+      const day = `2026-12-${String(d).padStart(2, '0')}`
+      checks = toggleCheck(checks, 'habits', day, id, 1)
+    }
+  }
+  tick('read', 8, 9)
+  tick('walk', 5, 6, 7, 8, 9)
+  tick('done', 8, 9, 10)
+  tick('once', 9)
+  for (const id of ['off', 'other day', 'paused', 'gone']) tick(id, 7, 8, 9)
+  // Thursday the 10th, one of the days of the block.
+  const at = (day: string, all = lists, blocks = [gym]) =>
+    streaksAtRisk(all, checks, blocks, day).map((x) => `${x.title} ${x.run}`)
+  assert.deepEqual(at('2026-12-10'), ['walk 5', 'Gym 3', 'read 2'])
+  assert.deepEqual(at('2026-12-10', lists, [{ ...gym, streak: undefined }]), [
+    'walk 5',
+    'read 2',
+  ])
+  assert.deepEqual(
+    at(
+      '2026-12-10',
+      lists.map((x) => ({ ...x, streak: false })),
+    ),
+    ['Gym 3'],
+  )
+  // The day after, what was still open on the 10th is lost.
+  assert.deepEqual(at('2026-12-11'), ['done 3'])
+  // On a day off nothing can be lost.
+  checks = setRestDay(checks, 'habits', '2026-12-10', true, 1)
+  assert.deepEqual(at('2026-12-10'), ['Gym 3'])
+})
+
+test('goals and things to avoid have no streak to lose', () => {
+  const items = [{ id: 'a', title: 'A', since: '2026-12-01' }]
+  const goal = {
+    id: 'g',
+    title: 'Goal',
+    kind: 'goal' as const,
+    from: '2026-12-01',
+    to: '2026-12-31',
+    items,
+  }
+  const checks = ['g', 'avoid'].flatMap((list) =>
+    ['2026-12-08', '2026-12-09'].reduce(
+      (all, day) => toggleCheck(all, list, day, 'a', 1),
+      [] as DayChecks[],
+    ),
+  )
+  const lists = [goal, { ...emptyAvoid(), items }]
+  assert.deepEqual(streaksAtRisk(lists, checks, [], '2026-12-10'), [])
+})
+
+test('the warning names the longest streaks', () => {
+  const some = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ title: `T${i}`, run: 20 - i }))
+  assert.deepEqual(streakWarning(some(1)), {
+    title: 'Don’t lose your streak',
+    body: 'T0: 20 in a row, and still to do today',
+  })
+  assert.deepEqual(streakWarning(some(2)), {
+    title: 'Don’t lose your 2 streaks',
+    body: 'T0 (20 in a row), T1 (19 in a row)',
+  })
+  assert.ok(streakWarning(some(4)).body.endsWith('T3 (17 in a row)'))
+  assert.ok(streakWarning(some(7)).body.endsWith('T3 (17 in a row) and 3 more'))
 })

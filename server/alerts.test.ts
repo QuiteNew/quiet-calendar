@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import type { Checklist, DayChecks } from '../src/calendar/types.ts'
+import { emptyHabits, emptyStreaks } from '../src/checklists/checklist.ts'
 import { deviceZone } from '../src/calendar/timeZones.ts'
 import type { Alert } from '../src/notifications/schedule.ts'
 import { pushDueAlerts } from './alerts.ts'
@@ -177,4 +179,48 @@ test('each browser gets its alerts by the clock of its device', async () => {
   )
   assert.deepEqual(next, ['home: Pill', 'tokyo: Pill'])
   assert.equal(deviceZone(), zone)
+})
+
+test('a warning about a streak is pushed that day and not after it', async () => {
+  const { store, sent, deliver } = setUp()
+  const entry = (
+    kind: 'checklist' | 'checks',
+    data: Checklist | DayChecks,
+  ) => ({
+    id: data.id,
+    kind,
+    data,
+    updatedAt: 1,
+    deleted: false,
+  })
+  const evening = new Date(2026, 11, 22, 20).getTime()
+  const changes = [
+    entry('checklist', {
+      ...emptyHabits(),
+      items: [{ id: 'read', title: 'Reading', since: '2026-12-01' }],
+    }),
+    entry('checklist', { ...emptyStreaks(), remindAt: '20:00' }),
+    ...['2026-12-20', '2026-12-21'].map((day) =>
+      entry('checks', {
+        id: `habits@${day}`,
+        checklist: 'habits',
+        day,
+        done: ['read'],
+      }),
+    ),
+  ]
+  store.apply(changes)
+  await pushDueAlerts(store, evening - minute, deliver)
+  await pushDueAlerts(store, evening + minute, deliver)
+  await pushDueAlerts(store, evening + 2 * minute, deliver)
+  assert.deepEqual(
+    sent.map((a) => a.body),
+    ['Reading: 2 in a row, and still to do today'],
+  )
+  // The same, on a server that was off until the next morning.
+  const late = setUp()
+  late.store.apply(changes)
+  await pushDueAlerts(late.store, evening - minute, late.deliver)
+  await pushDueAlerts(late.store, evening + 10 * 60 * minute, late.deliver)
+  assert.deepEqual(late.sent, [])
 })

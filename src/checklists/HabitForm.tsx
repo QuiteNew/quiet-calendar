@@ -95,6 +95,7 @@ export function HabitForm({
   const [paused, setPaused] = useState(!!pause)
   const [pausedFrom, setPausedFrom] = useState(pause?.from ?? today)
   const [backOn, setBackOn] = useState(pause?.until ?? '')
+  const [streak, setStreak] = useState(editing?.streak !== false)
   const hue = hueOf({ colour })
   const [error, setError] = useState('')
 
@@ -119,7 +120,13 @@ export function HabitForm({
             today,
           )
         : { pauses: editing?.pauses }
-    const rest = { days: on, reminders, colour, pauses }
+    const rest = {
+      days: on,
+      reminders,
+      colour,
+      pauses,
+      streak: streak ? undefined : false,
+    }
     if (way === 'check') {
       onSave({ title: name, track: undefined, ...rest })
       return onClose()
@@ -289,6 +296,28 @@ export function HabitForm({
         <small className="field-hint">
           Optional. Only on its days, and only until it is done.
         </small>
+      </fieldset>
+
+      <fieldset className="field">
+        <legend>Streak</legend>
+        <ul className="import-parts">
+          <li>
+            <label>
+              <input
+                type="checkbox"
+                checked={streak}
+                onChange={(e) => setStreak(e.target.checked)}
+              />
+              <span>
+                Keep a streak
+                <small>
+                  Says how many times in a row it was done. Settings has a
+                  warning before that is lost.
+                </small>
+              </span>
+            </label>
+          </li>
+        </ul>
       </fieldset>
 
       {editing && (

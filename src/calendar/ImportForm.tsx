@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { listsToTick } from '../checklists/checklist'
 import type { Backup, Part } from './backup'
 import { daysIn } from './backupSize'
 
@@ -20,7 +21,7 @@ function partsIn(backup: Backup): { part: Part; name: string; size: string }[] {
     habits: {
       name: 'Checklists',
       size: [
-        count(backup.checklists?.length ?? 0, 'list', 'lists'),
+        count(listsToTick(backup.checklists ?? []).length, 'list', 'lists'),
         count(ticked, 'day ticked', 'days ticked'),
         ...(written > 0
           ? [`energy, top 3 or a line on ${count(written, 'day', 'days')}`]

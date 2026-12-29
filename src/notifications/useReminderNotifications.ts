@@ -5,7 +5,7 @@ import type { Reminder, TimeBlock } from '../calendar/types'
 import { desktop } from '../desktop'
 import { readLocally, saveLocally } from '../localSave'
 import { notifications, withoutRepeats } from './missed'
-import { alertsBetween, type Alert, type Lists } from './schedule'
+import { alertsBetween, inTime, type Alert, type Lists } from './schedule'
 import { clockKey, lookFrom, readShown } from './zoneChange'
 
 const CHECK_EVERY_MS = 10_000
@@ -78,7 +78,7 @@ export function useReminderNotifications(
         from,
         now,
         latest.current.lists,
-      ).filter((a) => !(clockKey(a.key) in shown))
+      ).filter((a) => inTime(a, now) && !(clockKey(a.key) in shown))
       if (fresh.length === 0) return
       // Another tab may have shown some too.
       shown = { ...readShown(readLocally(SHOWN_KEY), now), ...shown }

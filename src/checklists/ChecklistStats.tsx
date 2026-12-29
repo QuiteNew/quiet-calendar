@@ -118,10 +118,16 @@ function DailyStats({
             <div className="stats-line">
               <span className="check-title">{s.item.title}</span>
               <span className="stats-numbers">
-                Streak {s.streak}, best {s.best}
-                {s.counted > 0 && `, ${s.done} of ${s.counted} days`}
-                {s.average !== undefined &&
-                  `, average ${average(s.average)} of ${s.item.track!.goal} ${s.item.track!.unit ?? ''}`}
+                {[
+                  list.streak !== false &&
+                    s.item.streak !== false &&
+                    `Streak ${s.streak}, best ${s.best}`,
+                  s.counted > 0 && `${s.done} of ${s.counted} days`,
+                  s.average !== undefined &&
+                    `average ${average(s.average)} of ${s.item.track!.goal} ${s.item.track!.unit ?? ''}`,
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
               </span>
             </div>
             {s.item.track ? (

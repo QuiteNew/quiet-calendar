@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { dayKey } from '../calendar/dates.ts'
+import { isChecklist } from '../calendar/shape.ts'
 import type { DayChecks } from '../calendar/types.ts'
 import {
   HABITS,
@@ -8,8 +9,11 @@ import {
   blockOn,
   blockProgress,
   doneOn,
+  emptyAvoid,
   emptyEveryDay,
+  emptyHabits,
   emptyList,
+  emptyStreaks,
   firstDayFor,
   habitsResting,
   isActiveOn,
@@ -18,6 +22,7 @@ import {
   isRestDay,
   itemsOn,
   listsOn,
+  listsToTick,
   pauseAhead,
   removeItem,
   setAmount,
@@ -393,4 +398,17 @@ test('a habit on hold is not due, and other days stay as they were', () => {
   // Done all the same, it counts.
   const checks = toggleCheck([], HABITS, '2026-12-11', ill.id)
   assert.deepEqual(itemsOn(list, '2026-12-11', checks), [ill])
+})
+
+test('what is kept as a list for other things is not one to tick', () => {
+  const lists = [emptyHabits(), emptyAvoid(), emptyStreaks(), emptyEveryDay()]
+  assert.deepEqual(
+    listsToTick(lists).map((x) => x.id),
+    ['habits', 'every-day'],
+  )
+  for (const list of [emptyAvoid(), emptyStreaks()]) {
+    assert.ok(isChecklist(list))
+    assert.ok(!isActiveOn(list, '1970-01-01', []))
+    assert.ok(!isActiveOn(list, '2026-12-29', []))
+  }
 })

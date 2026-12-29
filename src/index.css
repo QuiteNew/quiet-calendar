@@ -2092,6 +2092,11 @@ textarea::placeholder {
   color: var(--muted);
 }
 
+/* Under the switch it belongs to. */
+.streak-time {
+  margin: 0.25rem 0 0.5rem 2.35rem;
+}
+
 /* A time block that keeps a streak has its tick at the end of the row. */
 .agenda-ticked {
   display: flex;
@@ -3628,6 +3633,15 @@ textarea::placeholder {
 
   .due-actions {
     justify-content: flex-start;
+  }
+
+  /* Four views and a count next to one fit a small phone. */
+  .checklists-mode {
+    margin-right: 0;
+  }
+
+  .checklists-mode label {
+    padding-inline: 0.55rem;
   }
 
   .due-actions .primary ~ button .snooze-time {

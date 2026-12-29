@@ -110,6 +110,7 @@ export function ChecklistForm({
     setBlock(id)
   }
   const [remindAt, setRemindAt] = useState(source?.remindAt ?? '')
+  const [streak, setStreak] = useState(source?.streak !== false)
   const [error, setError] = useState('')
   // The items still on the list, to rename or put in another order.
   const [items, setItems] = useState(
@@ -123,10 +124,13 @@ export function ChecklistForm({
       ;[next[i], next[i + by]] = [next[i + by], next[i]]
       return next
     })
-  const save = (fields: Omit<ChecklistFields, 'remindAt' | 'items'>) =>
+  const save = (
+    fields: Omit<ChecklistFields, 'remindAt' | 'streak' | 'items'>,
+  ) =>
     onSave({
       ...fields,
       remindAt: remindAt || undefined,
+      streak: streak ? undefined : false,
       items: {
         order: items.map((x) => x.id),
         // An emptied name keeps the old one.
@@ -300,6 +304,30 @@ export function ChecklistForm({
             : 'Optional. Only on days the list runs, and only while something on it is still unticked.'}
         </small>
       </div>
+
+      {kind !== 'goal' && editing?.id !== HABITS && (
+        <fieldset className="field">
+          <legend>Streaks</legend>
+          <ul className="import-parts">
+            <li>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={streak}
+                  onChange={(e) => setStreak(e.target.checked)}
+                />
+                <span>
+                  Keep streaks
+                  <small>
+                    One for each item. Settings has a warning before one is
+                    lost.
+                  </small>
+                </span>
+              </label>
+            </li>
+          </ul>
+        </fieldset>
+      )}
 
       {error && (
         <p className="form-error" role="alert">

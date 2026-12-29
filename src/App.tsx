@@ -27,6 +27,7 @@ import { useCalendarData } from './calendar/useCalendarData'
 import {
   AVOID,
   HABITS,
+  STREAKS,
   amountOn,
   blockProgress,
   countsUp,
@@ -532,7 +533,7 @@ function App() {
         )}
 
         <DueBanner
-          due={stillDue(notifications.due, checklistLists)}
+          due={stillDue(notifications.due, checklistLists, blocks)}
           habitButton={(id) => (countsUp(habitWith(id)) ? 'One more' : 'Done')}
           onHabit={noteHabit}
           onDismiss={notifications.dismiss}
@@ -556,6 +557,11 @@ function App() {
                 nativeNotifications.rescheduleNow()
                 push.refresh()
               },
+            }}
+            streaks={{
+              remindAt: calendar.checklists.find((x) => x.id === STREAKS)
+                ?.remindAt,
+              onChange: calendar.setStreakWarning,
             }}
             sync={{
               status: sync.status,

@@ -51,7 +51,9 @@ export function HabitTile({
           <DaySquare key={x.day} {...x} />
         ))}
       </span>
-      {run.streak > 1 && <span>{run.streak} in a row</span>}
+      {run.streak > 1 && habit.streak !== false && (
+        <span>{run.streak} in a row</span>
+      )}
     </span>
   )
 
