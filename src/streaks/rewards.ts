@@ -5,11 +5,13 @@ import type {
   Reward,
   TimeBlock,
 } from '../calendar/types.ts'
-import { isListed, listsToTick } from '../checklists/checklist.ts'
-import { bestSince, keepsStreak, listOfBlock, runOn } from './streaks.ts'
+import { daysSince } from '../checklists/avoid.ts'
+import { AVOID, isListed, listsToTick } from '../checklists/checklist.ts'
+import { bestSince, keepsStreak, listOfBlock } from './streaks.ts'
 
 /*
- * Rewards to write down for a streak, earned once it gets to their number.
+ * Rewards to write down for a streak, or for the days since something to avoid
+ * happened, earned once it gets to their number.
  * Whether one is earned is worked out from the ticks each time, so a tick
  * taken back takes the reward back too. Only that it was taken is kept.
  */
@@ -34,25 +36,38 @@ export interface RewardsNow {
   ahead?: Reward
 }
 
-/** How the rewards of `item` stand on `today`, with its streak at `run`. */
-export function rewardsNow(
+/** How `rewards` stand, where `best` says how far it got since a day. */
+function standing(
+  rewards: Reward[],
+  best: (since: string) => number,
+): RewardsNow {
+  const waiting = rewards.filter((x) => !x.taken).sort((a, b) => a.at - b.at)
+  const earned = waiting.filter((x) => best(x.since) >= x.at)
+  return { earned, ahead: waiting.find((x) => !earned.includes(x)) }
+}
+
+/** How the rewards for the streak of `item` stand on `today`. */
+export const rewardsNow = (
   list: Checklist,
   item: ChecklistItem,
   checks: DayChecks[],
   blocks: TimeBlock[],
   today: string,
-  run = runOn(list, item, checks, blocks, today),
-): RewardsNow {
-  if (item.streak === false || !item.rewards) return { earned: [] }
-  const waiting = item.rewards
-    .filter((x) => !x.taken)
-    .sort((a, b) => a.at - b.at)
-  const earned = waiting.filter(
-    (x) => bestSince(list, item, checks, blocks, x.since, today) >= x.at,
+): RewardsNow =>
+  standing((item.streak !== false && item.rewards) || [], (since) =>
+    bestSince(list, item, checks, blocks, since, today),
   )
-  const ahead = waiting.find((x) => x.at > run && !earned.includes(x))
-  return { earned, ahead }
-}
+
+/** The same for something to avoid, by the days since it happened. */
+export const rewardsAvoiding = (
+  item: ChecklistItem,
+  checks: DayChecks[],
+  today: string,
+): RewardsNow =>
+  standing(
+    item.rewards ?? [],
+    (since) => daysSince(checks, item, today, since).best,
+  )
 
 /** Every reward earned by `today` and not taken yet. */
 export function rewardsEarned(
@@ -73,6 +88,16 @@ export function rewardsEarned(
         })),
       ),
   )
+  const avoided = (checklists.find((x) => x.id === AVOID)?.items ?? [])
+    .filter((item) => isListed(item, today))
+    .flatMap((item) =>
+      rewardsAvoiding(item, checks, today).earned.map((reward) => ({
+        reward,
+        id: item.id,
+        list: AVOID,
+        title: item.title,
+      })),
+    )
   const kept = blocks.filter(keepsStreak).flatMap((block) => {
     const list = listOfBlock(block)
     const { earned } = rewardsNow(list, list.items[0], checks, [block], today)
@@ -82,7 +107,7 @@ export function rewardsEarned(
       title: block.title,
     }))
   })
-  return [...items, ...kept]
+  return [...items, ...kept, ...avoided]
 }
 
 /** A reward while it is being written in a form. */

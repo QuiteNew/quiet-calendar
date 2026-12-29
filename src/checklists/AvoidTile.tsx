@@ -1,5 +1,7 @@
 import { Icon } from '../Icon'
 import type { ChecklistItem, DayChecks } from '../calendar/types'
+import { RewardLine } from '../streaks/RewardLine'
+import { rewardsAvoiding } from '../streaks/rewards'
 import { daysSince, didHappen, nextMark } from './avoid'
 
 /** One thing to avoid: the days since it happened, and when it does. */
@@ -24,7 +26,9 @@ export function AvoidTile({
   // Days to come aren't avoided yet.
   const { days, best } = daysSince(checks, item, ahead ? today : day)
   const happened = didHappen(checks, item.id, day)
-  const mark = nextMark(days)
+  const rewards = day === today && rewardsAvoiding(item, checks, today)
+  // A reward is the next thing to get to, when there is one.
+  const mark = (rewards && rewards.ahead?.at) || nextMark(days)
   return (
     <li className="habit avoid">
       <span className="avoid-days">
@@ -48,6 +52,7 @@ export function AvoidTile({
           <Icon name="edit" />
         </button>
       )}
+      {rewards && <RewardLine rewards={rewards} />}
       <span className="avoid-foot">
         <span className="goal-progress" aria-hidden>
           <span style={{ width: `${(days / mark) * 100}%` }} />

@@ -763,11 +763,12 @@ function App() {
           {avoidSheet && (
             <AvoidForm
               editing={avoidSheet.item}
+              checks={calendar.checks}
               today={dayKey(new Date())}
-              onSave={(title, since) => {
+              onSave={(title, since, rewards) => {
                 const { item } = avoidSheet
-                if (item) calendar.updateAvoided(item.id, title, since)
-                else calendar.addChecklistItem(AVOID, title, since)
+                if (item) calendar.updateAvoided(item.id, title, since, rewards)
+                else calendar.addChecklistItem(AVOID, title, since, { rewards })
               }}
               onDelete={() => {
                 if (avoidSheet.item) removeItem(AVOID, avoidSheet.item.id)

@@ -29,14 +29,7 @@ export function useHabitRuns(
             list && day === today
               ? {
                   ...x,
-                  rewards: rewardsNow(
-                    list,
-                    x.item,
-                    checks,
-                    [],
-                    today,
-                    x.streak,
-                  ),
+                  rewards: rewardsNow(list, x.item, checks, [], today),
                 }
               : x,
           ],

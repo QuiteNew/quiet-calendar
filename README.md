@@ -202,6 +202,8 @@ and once the streak gets there the reward shows on the Today page and the
 Checklists tab until you press **Take it**, which can be undone. A reward earned
 stays earned when the streak ends later, and goes again when the tick that
 earned it is taken back. Taken ones stay listed in the sheet with their day.
+Days since something to avoid can earn them as well, such as a weekend away at
+100 days without smoking.
 
 New checklist in the header adds more lists: ones kept forever like Every day,
 or ones running between two dates, such as "Exam weeks" from Dec 14 to Dec 31. A

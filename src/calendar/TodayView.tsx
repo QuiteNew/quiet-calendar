@@ -110,14 +110,7 @@ export function TodayView({
         blocks.filter(keepsStreak).map((x) => {
           const list = listOfBlock(x)
           const run = blockRun(x, checks, thisDay)
-          const rewards = rewardsNow(
-            list,
-            list.items[0],
-            checks,
-            [x],
-            thisDay,
-            run,
-          )
+          const rewards = rewardsNow(list, list.items[0], checks, [x], thisDay)
           return [x.id, { run, rewards }]
         }),
       ),

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
+import { AVOID } from '../checklists/checklist'
 import { Icon } from '../Icon'
 import { rewardsEarned, type Earned } from './rewards'
 
@@ -34,7 +35,12 @@ export function RewardsEarned({
             <span>
               {x.reward.text}
               <small>
-                {x.title}, {x.reward.at} in a row
+                {x.title}, {x.reward.at}{' '}
+                {x.list !== AVOID
+                  ? 'in a row'
+                  : x.reward.at === 1
+                    ? 'day'
+                    : 'days'}
               </small>
             </span>
             <button onClick={() => onTake(x)}>

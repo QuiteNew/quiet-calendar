@@ -8,15 +8,17 @@ const MARKS = [7, 14, 30, 50, 100, 200, 365]
 /** The number a new reward starts at: the next round one. */
 const nextAt = (from: number) => MARKS.find((x) => x > from) ?? from + 100
 
-/** The rewards for a streak: a number to get to, and what to get for it. */
+/** The rewards for something: a number to get to, and what to get for it. */
 export function RewardFields({
   rewards,
   run,
+  counts = 'in a row',
   onChange,
 }: {
   rewards: RewardDraft[]
-  /** Where the streak is now. */
+  /** Where the streak or the days since are now. */
   run: number
+  counts?: 'in a row' | 'days'
   onChange: (rewards: RewardDraft[]) => void
 }) {
   const set = (id: string, change: Partial<RewardDraft>) =>
@@ -32,7 +34,7 @@ export function RewardFields({
                 <span className="reward-taken">
                   {x.text}
                   <small>
-                    For {x.at} in a row, taken {shortDay(x.taken)}
+                    For {x.at} {counts}, taken {shortDay(x.taken)}
                   </small>
                 </span>
               ) : (
@@ -46,7 +48,7 @@ export function RewardFields({
                       value={x.at}
                       onChange={(e) => set(x.id, { at: e.target.value })}
                     />
-                    in a row
+                    {counts}
                   </label>
                   <input
                     aria-label="What you get"
@@ -85,7 +87,8 @@ export function RewardFields({
         {rewards.length > 0 ? 'Another reward' : 'Add a reward'}
       </button>
       <small className="field-hint">
-        Something to treat yourself to once the streak gets there.
+        Something to treat yourself to once{' '}
+        {counts === 'days' ? 'it has been that long' : 'the streak gets there'}.
         {run > 0 && ` It is at ${run} now.`}
       </small>
     </fieldset>

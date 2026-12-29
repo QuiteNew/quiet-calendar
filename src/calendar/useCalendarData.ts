@@ -378,8 +378,13 @@ export function useCalendarData() {
           unsynced: markUnsynced(next, checksId(HABITS, day)),
         }
       }),
-    /** Renames something to avoid, or counts it from another day. */
-    updateAvoided: (id: string, title: string, since: string) =>
+    /** Changes something to avoid: its name, first day and rewards. */
+    updateAvoided: (
+      id: string,
+      title: string,
+      since: string,
+      rewards?: Reward[],
+    ) =>
       setData((d) => ({
         ...d,
         checklists: d.checklists.map((x) =>
@@ -387,7 +392,7 @@ export function useCalendarData() {
             ? listChanged(d, {
                 ...x,
                 items: x.items.map((y) =>
-                  y.id === id ? { ...y, title, since } : y,
+                  y.id === id ? { ...y, title, since, rewards } : y,
                 ),
               })
             : x,

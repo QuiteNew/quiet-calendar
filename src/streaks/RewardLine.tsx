@@ -1,13 +1,16 @@
 import { Icon } from '../Icon'
 import type { RewardsNow } from './rewards'
 
-/** On a tile, the reward that was earned, or how far the next one is. */
+/**
+ * On a tile, the reward that was earned, or how far the next one is. Without a
+ * `run`, which number it is for.
+ */
 export function RewardLine({
   rewards,
   run,
 }: {
   rewards: RewardsNow
-  run: number
+  run?: number
 }) {
   const { earned, ahead } = rewards
   if (earned.length === 0 && !ahead) return null
@@ -16,7 +19,9 @@ export function RewardLine({
       <Icon name="gift" />
       {earned.length > 0
         ? `Earned: ${earned.map((x) => x.text).join(', ')}`
-        : `${ahead!.at - run} to go: ${ahead!.text}`}
+        : run === undefined
+          ? `At ${ahead!.at}: ${ahead!.text}`
+          : `${ahead!.at - run} to go: ${ahead!.text}`}
     </span>
   )
 }

@@ -136,7 +136,7 @@ export interface ChecklistItem {
   earlier?: { days?: number[]; until: string }[]
   /** False for a habit whose streak isn't shown or warned about. */
   streak?: boolean
-  /** What its streak earns. */
+  /** What its streak earns, or for something to avoid, the days since. */
   rewards?: Reward[]
   /** For a habit, the times it was put on hold, oldest first. */
   pauses?: Pause[]
@@ -145,7 +145,7 @@ export interface ChecklistItem {
 /** Something to treat yourself to once a streak gets to a number. */
 export interface Reward {
   id: string
-  /** How many in a row earn it. */
+  /** How many in a row earn it, or how many days since. */
   at: number
   text: string
   /** The day it was written down. A longer streak before that doesn't count. */

@@ -7,9 +7,14 @@ import type {
   Reward,
   TimeBlock,
 } from '../calendar/types.ts'
-import { emptyHabits, toggleCheck } from '../checklists/checklist.ts'
+import {
+  emptyAvoid,
+  emptyHabits,
+  toggleCheck,
+} from '../checklists/checklist.ts'
 import {
   draftsOf,
+  rewardsAvoiding,
   rewardsEarned,
   rewardsFrom,
   rewardsNow,
@@ -185,4 +190,42 @@ test('damaged rewards are refused', () => {
   ]) {
     assert.deepEqual(holds(bad), [false, false], JSON.stringify(bad))
   }
+})
+
+test('days since something to avoid earn rewards too', () => {
+  const smoking = (...rewards: Reward[]) => ({
+    ...habit(...rewards),
+    title: 'Smoking',
+  })
+  const stand = (item: ChecklistItem, happened: number[], today: number) => {
+    const checks = ticked(happened, 'avoid')
+    const now = rewardsAvoiding(item, checks, day(today))
+    return [now.earned.map((x) => x.at), now.ahead?.at]
+  }
+  const item = smoking(reward(10, 2), reward(5, 2))
+  assert.deepEqual(stand(item, [], 5), [[], 5])
+  assert.deepEqual(stand(item, [], 6), [[5], 10])
+  assert.deepEqual(stand(item, [], 11), [[5, 10], undefined])
+  // It happened on the 5th, just before it would have been five days.
+  assert.deepEqual(stand(item, [5], 6), [[], 5])
+  assert.deepEqual(stand(item, [5], 10), [[5], 10])
+  // On the 6th it had been five, as its best says too.
+  assert.deepEqual(stand(item, [6], 6), [[5], 10])
+  // Earned, it stays earned when it happens afterwards.
+  assert.deepEqual(stand(item, [8], 9), [[5], 10])
+  // A longer time from before it was written down doesn't count.
+  assert.deepEqual(stand(smoking(reward(5, 9)), [8], 12), [[], 5])
+  assert.deepEqual(stand(smoking(reward(5, 9)), [8], 13), [[5], undefined])
+  assert.deepEqual(stand({ ...item, rewards: undefined }, [], 9), [
+    [],
+    undefined,
+  ])
+
+  const lists = [{ ...emptyAvoid(), items: [item] }]
+  const earned = rewardsEarned(lists, [], [], day(6))
+  assert.deepEqual(earned, [
+    { reward: reward(5, 2), id: 'h', list: 'avoid', title: 'Smoking' },
+  ])
+  const gone = [{ ...emptyAvoid(), items: [{ ...item, until: day(6) }] }]
+  assert.deepEqual(rewardsEarned(gone, [], [], day(6)), [])
 })

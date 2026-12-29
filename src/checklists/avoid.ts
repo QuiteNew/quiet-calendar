@@ -39,11 +39,15 @@ export const happenedOn = (checks: DayChecks[], item: string): string[] =>
 export const didHappen = (checks: DayChecks[], item: string, day: string) =>
   checks.some((x) => x.id === checksId(AVOID, day) && x.done.includes(item))
 
-/** How long `item` had been avoided on `day`. */
+/**
+ * How long `item` had been avoided on `day`, with the longest it ever was, or
+ * the longest it got to since `bestFrom`.
+ */
 export function daysSince(
   checks: DayChecks[],
   item: ChecklistItem,
   day: string,
+  bestFrom = item.since,
 ): DaysSince {
   // From before the count started, it says nothing about it.
   const happened = happenedOn(checks, item.id).filter(
@@ -52,7 +56,7 @@ export function daysSince(
   let from = item.since
   let best = 0
   for (const x of happened) {
-    best = Math.max(best, daysBetween(from, x))
+    if (x >= bestFrom) best = Math.max(best, daysBetween(from, x))
     from = x
   }
   const days = Math.max(0, daysBetween(from, day))
