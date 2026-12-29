@@ -77,6 +77,22 @@ export interface AvoidedDay {
   happened: boolean
 }
 
+/** How often it happened, in words. */
+export const timesHappened = (n: number): string =>
+  n === 0
+    ? 'did not happen'
+    : `happened ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`}`
+
+/** The square of a day on which something was to be avoided. */
+export const squareOf = ({ day, days, happened }: AvoidedDay) =>
+  days === undefined
+    ? { day, result: null }
+    : {
+        day,
+        result: happened ? ('missed' as const) : ('done' as const),
+        label: happened ? 'happened' : 'did not happen',
+      }
+
 /** How `item` went on each day from `first` to `last`, both included. */
 export function avoidedDays(
   checks: DayChecks[],

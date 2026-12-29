@@ -240,10 +240,13 @@ did; Every day can be renamed and given a reminder, but not ended or deleted.
 
 Week, next to Day at the top of the tab, looks back on a week, and the arrows,
 keys and a swipe move to the ones before. It says how much of everything was
-done, compared to the week before, with a bar for each day. Under that is every
-habit, item and time block that keeps a streak, with its seven days, how many of
-them it was done and how many in a row that made by then, and the steps of goals
-that were done. The week that is on leaves out what is still open today.
+done, compared to the week before, with a bar for each day, and has the energy
+of the days next to it. Day by day has the line written about each day and its
+top 3, done or not. Under that is every habit, item and time block that keeps a
+streak, with its seven days, how many of them it was done and how many in a row
+that made by then, and the steps of goals that were done. Rewards taken that
+week and how often each thing to avoid happened come last. The week that is on
+leaves out what is still open today.
 
 Month shows the month with each day shaded by how much of that day's lists was
 done, from an outline for nothing to full colour for everything, and pressing a

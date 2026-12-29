@@ -1,19 +1,20 @@
 import { useMemo } from 'react'
 import { fromDayKey, weekdayOf } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
+import { squareOf, timesHappened } from '../checklists/avoid'
 import { DaySquare } from '../checklists/DaySquare'
 import { longDate, weekdayName } from '../checklists/dayNames'
 import { hueOf } from '../checklists/habitColours'
 import { percentOf, type ItemStats } from '../checklists/stats'
 import { WeekdayBars } from '../checklists/WeekdayBars'
-import { weekReview, type Week } from './week'
+import { Icon } from '../Icon'
+import { weekReview, type DayNotes, type Week } from './week'
 
 const weekday = (day: string) => weekdayOf(fromDayKey(day))
 
-/** How the share done compares to the week before. */
-function compared({ total, before }: Week): string {
-  if (!before) return ''
-  const [now, then] = [percentOf(total), percentOf(before)]
+/** How a number of percent compares to the one of the week before. */
+function compared(now: number, then: number | undefined): string {
+  if (then === undefined) return ''
   return now === then
     ? ', the same as the week before'
     : `, ${then < now ? 'up' : 'down'} from ${then}% the week before`
@@ -34,6 +35,58 @@ function inWords({ item, done, counted, average, streak }: ItemStats): string {
     .join(', ')
 }
 
+/** "happened twice" as "Happened twice". */
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
+
+/** The names of the days over their squares. */
+function WeekHead({
+  id,
+  title,
+  days,
+}: {
+  id: string
+  title: string
+  days: Week['days']
+}) {
+  return (
+    <header className="week-head">
+      <h2 id={id}>{title}</h2>
+      <div className="week-strip" aria-hidden>
+        {days.map((x) => (
+          <span key={x.day}>{weekdayName(weekday(x.day), 'short')}</span>
+        ))}
+      </div>
+    </header>
+  )
+}
+
+/** What was written down about a day: its line and its top 3. */
+function DayNote({ day, line, top }: DayNotes) {
+  return (
+    <li>
+      <span className="past-line-day">{longDate(day)}</span>
+      <div className="week-note">
+        {line && <p>{line}</p>}
+        {top.length > 0 && (
+          <ul aria-label="Top 3">
+            {top.map((x) => (
+              <li key={x.id} data-done={x.done || undefined}>
+                <Icon name={x.done ? 'check' : 'minus'} />
+                <span>
+                  {x.text}
+                  <span className="visually-hidden">
+                    {x.done ? ', done' : ', not done'}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </li>
+  )
+}
+
 /** The week that the day shown is in, to look back on. */
 export function WeekReview({
   day,
@@ -52,36 +105,70 @@ export function WeekReview({
     () => weekReview(checklists, checks, blocks, day, today),
     [checklists, checks, blocks, day, today],
   )
-  const { days, total, groups, steps } = week
+  const { days, total, before, groups, steps, notes, energy } = week
   if (days[0].day > today) {
     return <p className="list-empty">This week is still to come.</p>
   }
   const current = days[6].day >= today
   return (
     <>
-      <section className="card checklist" aria-label="How the week went">
-        {total.counted > 0 ? (
-          <>
-            <h2>{percentOf(total)}% done</h2>
-            <p className="checklist-meta">
-              {total.done} of {total.counted}
-              {current && ' so far'}
-              {compared(week)}
+      <div className="week-sums">
+        <section className="card checklist" aria-label="How the week went">
+          {total.counted > 0 ? (
+            <>
+              <h2>{percentOf(total)}% done</h2>
+              <p className="checklist-meta">
+                {total.done} of {total.counted}
+                {current && ' so far'}
+                {compared(percentOf(total), before && percentOf(before))}
+              </p>
+            </>
+          ) : (
+            <p className="card-note">
+              {current
+                ? 'Nothing to count yet.'
+                : 'Nothing to count this week.'}
             </p>
-          </>
-        ) : (
-          <p className="card-note">
-            {current ? 'Nothing to count yet.' : 'Nothing to count this week.'}
-          </p>
+          )}
+          {days.some((x) => x.counted > 0) && (
+            <div className="weekday-shares">
+              <WeekdayBars
+                shares={days.map((x) => ({ ...x, weekday: weekday(x.day) }))}
+              />
+            </div>
+          )}
+        </section>
+
+        {energy && (
+          <section className="card checklist" aria-labelledby="week-energy">
+            <h2 id="week-energy">Energy</h2>
+            <p className="checklist-meta">
+              {energy.average}% on average
+              {compared(energy.average, energy.before)}
+            </p>
+            <div className="weekday-shares">
+              <WeekdayBars
+                shares={energy.levels.map((level, i) => ({
+                  weekday: weekday(days[i].day),
+                  done: level ?? 0,
+                  counted: level === undefined ? 0 : 100,
+                }))}
+              />
+            </div>
+          </section>
         )}
-        {days.some((x) => x.counted > 0) && (
-          <div className="weekday-shares">
-            <WeekdayBars
-              shares={days.map((x) => ({ ...x, weekday: weekday(x.day) }))}
-            />
-          </div>
-        )}
-      </section>
+      </div>
+
+      {notes.length > 0 && (
+        <section className="card checklist" aria-labelledby="week-days">
+          <h2 id="week-days">Day by day</h2>
+          <ul className="past-lines">
+            {notes.map((x) => (
+              <DayNote key={x.day} {...x} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {groups.map((group) => (
         <section
@@ -89,14 +176,7 @@ export function WeekReview({
           className="card checklist"
           aria-labelledby={`week-${group.id}`}
         >
-          <header className="week-head">
-            <h2 id={`week-${group.id}`}>{group.title}</h2>
-            <div className="week-strip" aria-hidden>
-              {days.map((x) => (
-                <span key={x.day}>{weekdayName(weekday(x.day), 'short')}</span>
-              ))}
-            </div>
-          </header>
+          <WeekHead id={`week-${group.id}`} title={group.title} days={days} />
           <ul className="stats-items week-items">
             {group.items.map((x) => (
               <li key={x.item.id} data-hue={hueOf(x.item)}>
@@ -124,6 +204,45 @@ export function WeekReview({
                 <span className="stats-numbers">
                   {x.goal}, {longDate(x.day)}
                 </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {week.rewards.length > 0 && (
+        <section className="card checklist" aria-labelledby="week-rewards">
+          <h2 id="week-rewards">Rewards taken</h2>
+          <ul className="stats-items">
+            {week.rewards.map((x) => (
+              <li key={x.id} className="stats-line">
+                <span className="check-title">{x.text}</span>
+                <span className="stats-numbers">
+                  {x.title}, {longDate(x.day)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {week.avoided.length > 0 && (
+        <section className="card checklist" aria-labelledby="week-avoided">
+          <WeekHead id="week-avoided" title="Days since" days={days} />
+          <ul className="stats-items week-items">
+            {week.avoided.map((x) => (
+              <li key={x.id}>
+                <span className="check-title">{x.title}</span>
+                <span className="stats-numbers">
+                  {capital(
+                    timesHappened(x.days.filter((d) => d.happened).length),
+                  )}
+                </span>
+                <div className="week-strip" aria-hidden>
+                  {x.days.map((d) => (
+                    <DaySquare key={d.day} {...squareOf(d)} />
+                  ))}
+                </div>
               </li>
             ))}
           </ul>

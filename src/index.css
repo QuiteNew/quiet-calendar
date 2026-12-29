@@ -3218,6 +3218,62 @@ textarea::placeholder {
   border-radius: 5px;
 }
 
+/* How much was done and the energy for it, side by side where that fits. */
+.week-sums {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  gap: 0 1rem;
+}
+
+/* The bars of both are in line, however long the text over them is. */
+.week-sums .card {
+  display: flex;
+  flex-direction: column;
+}
+
+.week-sums .weekday-shares {
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+/* What was written about a day, beside its date. */
+.week-note p {
+  margin: 0;
+}
+
+.week-note ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-note p + ul {
+  margin-top: 0.3rem;
+}
+
+.past-lines .week-note li {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.1rem 0;
+  border: none;
+  color: var(--muted);
+}
+
+.past-lines .week-note li[data-done] {
+  color: inherit;
+}
+
+.week-note .icon {
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-top: 0.25rem;
+}
+
+.week-note [data-done] .icon {
+  color: var(--accent);
+}
+
 /* The columns are set inline: one per day, at most 30 to a row. */
 .stats-strip {
   display: grid;

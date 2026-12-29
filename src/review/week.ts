@@ -1,13 +1,17 @@
 import { addDays, dayKey, fromDayKey, startOfWeek } from '../calendar/dates.ts'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types.ts'
-import { inOrder } from '../checklists/checklist.ts'
+import { avoidedDays, type AvoidedDay } from '../checklists/avoid.ts'
+import { AVOID, inOrder } from '../checklists/checklist.ts'
 import { dayShare, listStats, type ItemStats } from '../checklists/stats.ts'
+import { lineOn } from '../daily/dayLine.ts'
+import { topOn } from '../daily/top.ts'
+import { energyStats } from '../energy/energy.ts'
 import { freeMissOf } from '../streaks/freeMiss.ts'
 import { KEPT_BLOCKS, keepsStreak, listOfBlock } from '../streaks/streaks.ts'
 
 /*
- * A week to look back on: how much of the checklists was done on its days, and
- * how each thing on them went.
+ * A week to look back on: how much of the checklists was done on its days, how
+ * each thing on them went, and what was written down about the days.
  */
 
 /** The days of the week that `day` is in, as weeks start on this device. */
@@ -33,6 +37,14 @@ export interface WeekGroup {
   items: ItemStats[]
 }
 
+/** What was written down about a day. */
+export interface DayNotes {
+  day: string
+  line: string
+  /** Its top 3, without the empty places. */
+  top: { id: string; text: string; done: boolean }[]
+}
+
 export interface Week {
   /** Each day, with today's share out of everything on it. */
   days: (Share & { day: string })[]
@@ -43,7 +55,18 @@ export interface Week {
   groups: WeekGroup[]
   /** Steps of goals that were done, by day. */
   steps: { id: string; day: string; title: string; goal: string }[]
+  /** The days something was written about. */
+  notes: DayNotes[]
+  /** The energy of each day it was set on, on average, and the week before. */
+  energy?: { levels: (number | undefined)[]; average: number; before?: number }
+  /** The rewards taken, by day, with what earned them. */
+  rewards: { id: string; day: string; text: string; title: string }[]
+  /** Things to avoid, with how each day went, as far as the week has come. */
+  avoided: { id: string; title: string; days: AvoidedDay[] }[]
 }
+
+const byDay = (a: { day: string }, b: { day: string }) =>
+  a.day < b.day ? -1 : a.day > b.day ? 1 : 0
 
 const sum = (shares: Share[]): Share => ({
   done: shares.reduce((n, x) => n + x.done, 0),
@@ -67,6 +90,10 @@ export function weekReview(
   const shareOn = (x: string) => dayShare(all, checks, blocks, x, today)
   const shares = days.map(shareOn)
   const before = sum(weekOf(weeksAfter(day, -1)).map(shareOn))
+
+  const energy = energyStats(checks, days[6], 7)
+  const rewarded = [...checklists.flatMap((x) => x.items), ...blocks]
+  const avoided = checklists.find((x) => x.id === AVOID)?.items ?? []
 
   const statsOf = (list: Checklist) =>
     listStats(list, checks, blocks, today, 7, days[6], freeMiss)
@@ -103,6 +130,42 @@ export function weekReview(
             : [],
         ),
       )
-      .sort((a, b) => (a.day < b.day ? -1 : 1)),
+      .sort(byDay),
+    notes: days
+      .map((x) => ({
+        day: x,
+        line: lineOn(checks, x),
+        top: topOn(checks, x)
+          .filter((y) => y.text)
+          .map(({ id, text, done }) => ({ id, text, done })),
+      }))
+      .filter((x) => x.line || x.top.length > 0),
+    ...(energy.average === undefined
+      ? {}
+      : {
+          energy: {
+            levels: energy.days.map((x) => x.level),
+            average: energy.average,
+            before: energy.before,
+          },
+        }),
+    rewards: rewarded
+      .flatMap(({ title, rewards = [] }) =>
+        rewards.flatMap(({ id, text, taken }) =>
+          taken && days.includes(taken)
+            ? [{ id, day: taken, text, title }]
+            : [],
+        ),
+      )
+      .sort(byDay),
+    avoided: avoided
+      .map(({ id, title, ...rest }) => ({
+        id,
+        title,
+        days: avoidedDays(checks, { id, title, ...rest }, days[0], days[6]).map(
+          (x) => (x.day > today ? { day: x.day, happened: false } : x),
+        ),
+      }))
+      .filter((x) => x.days.some((d) => d.days !== undefined)),
   }
 }

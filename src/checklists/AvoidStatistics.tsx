@@ -1,13 +1,8 @@
 import { addDays, dayKey, fromDayKey } from '../calendar/dates'
 import type { Checklist, DayChecks } from '../calendar/types'
-import { avoidedDays, daysSince } from './avoid'
+import { avoidedDays, daysSince, squareOf, timesHappened } from './avoid'
 import { isListed } from './checklist'
 import { DaySquare } from './DaySquare'
-
-const times = (n: number) =>
-  n === 0
-    ? 'did not happen'
-    : `happened ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`}`
 
 /** How often each thing to avoid happened lately, and the best it has been. */
 export function AvoidStatistics({
@@ -38,7 +33,7 @@ export function AvoidStatistics({
                   <span className="check-title">{item.title}</span>
                   <span className="stats-numbers">
                     {days} {days === 1 ? 'day' : 'days'}, best {best},{' '}
-                    {times(happened)} in the last {span} days
+                    {timesHappened(happened)} in the last {span} days
                   </span>
                 </div>
                 <div
@@ -49,24 +44,7 @@ export function AvoidStatistics({
                   }}
                 >
                   {recent.map((x) => (
-                    <DaySquare
-                      key={x.day}
-                      day={x.day}
-                      label={
-                        x.days === undefined
-                          ? undefined
-                          : x.happened
-                            ? 'happened'
-                            : 'did not happen'
-                      }
-                      result={
-                        x.days === undefined
-                          ? null
-                          : x.happened
-                            ? 'missed'
-                            : 'done'
-                      }
-                    />
+                    <DaySquare key={x.day} {...squareOf(x)} />
                   ))}
                 </div>
               </li>
