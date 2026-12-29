@@ -1,4 +1,6 @@
 import { Icon } from '../Icon'
+import { RewardLine } from '../streaks/RewardLine'
+import type { RewardsNow } from '../streaks/rewards'
 import { formatTime } from './dates'
 import { entryMeta, type DayItem } from './day'
 import { isRepeating } from './recurrence'
@@ -10,7 +12,12 @@ interface Props {
   /** Replaces the usual line under the title. */
   meta?: string
   /** For a time block that keeps a streak: its tick for the day. */
-  tick?: { done: boolean; run: number; onToggle: () => void }
+  tick?: {
+    done: boolean
+    run: number
+    rewards: RewardsNow
+    onToggle: () => void
+  }
   onOpen: (item: DayItem) => void
 }
 
@@ -49,6 +56,7 @@ export function AgendaRow({ item, done, meta, tick, onOpen }: Props) {
         <span className="agenda-text">
           <span className="agenda-title">{item.entry.title}</span>
           {line && <span className="agenda-meta">{line}</span>}
+          {tick && <RewardLine rewards={tick.rewards} run={tick.run} />}
         </span>
       </button>
       {tick && (

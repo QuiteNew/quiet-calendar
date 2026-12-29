@@ -1,12 +1,15 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
 import { EFFORTS } from '../energy/effort'
+import { newId } from '../newId'
+import { RewardFields } from '../streaks/RewardFields'
+import { draftsOf, rewardsFrom } from '../streaks/rewards'
 import {
   addDays,
   dayKey,
   toLocalInputValue,
+  shortDay,
   weekdayOf,
-  yearIfOther,
 } from './dates'
 import { WeekdayPicker } from './WeekdayPicker'
 import { DateField } from './DateField'
@@ -64,6 +67,8 @@ interface Props {
   onSkip?: () => void
   /** The checklists that go with the block being edited, on `occurrence`. */
   blockChecklists?: { title: string; done: number; total: number }[]
+  /** The streak of the block being edited. */
+  blockRun?: number
   /** Whether the block being edited was ticked off on `occurrence`. */
   blockDone?: boolean
   /** Ticks it off on `occurrence`, or takes that back. */
@@ -101,18 +106,6 @@ function waysToGoBy(first: Date): By[] {
     ...(date <= 28 ? (['weekday'] as const) : []),
     ...(date + 7 > length.getDate() ? (['last'] as const) : []),
   ]
-}
-
-/** A day such as 2026-12-21 as "Mon, Dec 21". */
-function shortDay(day: string): string {
-  const [y, m, d] = day.split('-').map(Number)
-  const date = new Date(y, m - 1, d)
-  return date.toLocaleDateString(undefined, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: yearIfOther(date),
-  })
 }
 
 /** A day and a time side by side, as one value such as 2026-12-24T17:30. */
@@ -172,6 +165,7 @@ export function EntryForm({
   occurrence,
   onSkip,
   blockChecklists = [],
+  blockRun = 0,
   blockDone = false,
   onBlockDone,
   onOpenChecklists,
@@ -233,6 +227,16 @@ export function EntryForm({
       : '',
   )
   const [streak, setStreak] = useState(!!fromBlock?.streak)
+  const [rewards, setRewards] = useState(() =>
+    draftsOf(
+      // A copy has its own streak to earn them with.
+      block
+        ? block.rewards
+        : fromBlock?.rewards
+            ?.filter((x) => !x.taken)
+            .map((x) => ({ ...x, id: newId() })),
+    ),
+  )
   const [wasDone, setWasDone] = useState(blockDone)
   const [effort, setEffort] = useState<Effort | undefined>(from?.entry.effort)
   const [error, setError] = useState('')
@@ -363,6 +367,8 @@ export function EntryForm({
       if (repeating && length > 24 * 60 * 60 * 1000) {
         return setError('A repeating block can last a day at most.')
       }
+      const written = rewardsFrom(rewards, block?.rewards, blockRun, today)
+      if (written.error) return setError(written.error)
       const fields = {
         title: name,
         description: description.trim() || undefined,
@@ -371,6 +377,7 @@ export function EntryForm({
         ...repeat,
         effort,
         streak: (repeating && streak) || undefined,
+        rewards: written.rewards,
         skipped: keptSkipped,
         alertMinutesBefore:
           blockAlert.trim() === '' ? undefined : toInt(blockAlert),
@@ -678,6 +685,17 @@ export function EntryForm({
             )}
           </ul>
         </fieldset>
+      )}
+
+      {kind === 'block' && repeating && streak && (
+        <RewardFields
+          rewards={rewards}
+          run={blockRun}
+          onChange={(x) => {
+            setError('')
+            setRewards(x)
+          }}
+        />
       )}
 
       <fieldset className="field">

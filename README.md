@@ -195,6 +195,14 @@ banner once they are safe. The setting syncs, so every device and the web push
 messages go by it. A habit, a checklist or a time block can be left out in its
 own sheet, which also stops showing its streak.
 
+A streak can earn rewards. In the sheet of a habit, or of a time block that
+keeps a streak, write down what you get and at how many in a row: a new pair of
+shoes at 30, a night out at 100. The tile or row says how far the next one is,
+and once the streak gets there the reward shows on the Today page and the
+Checklists tab until you press **Take it**, which can be undone. A reward earned
+stays earned when the streak ends later, and goes again when the tick that
+earned it is taken back. Taken ones stay listed in the sheet with their day.
+
 New checklist in the header adds more lists: ones kept forever like Every day,
 or ones running between two dates, such as "Exam weeks" from Dec 14 to Dec 31. A
 list for a period only shows on its days, says which day of the period it is,
@@ -454,6 +462,7 @@ quiet-calendar/
 │   ├── TimeZoneSettings.tsx    # the switch for it in Settings
 │   ├── weekStart.ts            # whether weeks start on Monday or Sunday
 │   ├── Icon.tsx                # line icons
+│   ├── newId.ts                # a random id for something new
 │   ├── Sheet.tsx               # the glass sheet for adding and editing
 │   ├── UndoBar.tsx             # the bar that takes a delete back
 │   ├── index.css               # all styles
@@ -541,7 +550,11 @@ quiet-calendar/
 │   │   └── EnergyBattery.tsx   # the battery to drag on the Today page
 │   ├── streaks/
 │   │   ├── streaks.ts          # how often in a row, and the warning about it
-│   │   └── StreakSettings.tsx  # whether and when to warn, in Settings
+│   │   ├── StreakSettings.tsx  # whether and when to warn, in Settings
+│   │   ├── rewards.ts          # which rewards a streak has earned
+│   │   ├── RewardFields.tsx    # writing them down, in the sheets
+│   │   ├── RewardLine.tsx      # how far the next one is, on a tile
+│   │   └── RewardsEarned.tsx   # those waiting to be taken
 │   ├── notifications/
 │   │   ├── schedule.ts         # which alerts are due in a time window
 │   │   ├── useReminderNotifications.ts  # checks every 10 s, shows alerts

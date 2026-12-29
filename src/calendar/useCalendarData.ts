@@ -21,6 +21,8 @@ import { changedList, stampedList } from '../checklists/mergeLists'
 import type { HabitFields } from '../checklists/habitColours'
 import { LINE, setLine } from '../daily/dayLine'
 import { TOP, setTop } from '../daily/top'
+import { newId } from '../newId'
+import type { Earned } from '../streaks/rewards'
 import { ENERGY, setEnergy } from '../energy/energy'
 import {
   isSaved,
@@ -37,6 +39,7 @@ import type {
   ChecklistItem,
   EntryKind,
   Reminder,
+  Reward,
   TimeBlock,
 } from './types'
 
@@ -54,19 +57,6 @@ export type ChecklistFields = Pick<
   items?: { order: string[]; titles: Record<string, string> }
 }
 type Entry = Reminder | TimeBlock
-
-/**
- * A random id for a new entry. crypto.randomUUID only exists on secure pages,
- * and the phone's server hands the app to other devices over plain http.
- */
-function newId(): string {
-  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
-  const b = crypto.getRandomValues(new Uint8Array(16))
-  b[6] = (b[6] & 0x0f) | 0x40
-  b[8] = (b[8] & 0x3f) | 0x80
-  const hex = [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
-}
 
 /**
  * The change time for a new version of `id`: now, or just after its latest
@@ -411,6 +401,41 @@ export function useCalendarData() {
         checks: setAmount(d.checks, habit, day, amount),
         unsynced: markUnsynced(d, checksId(HABITS, day)),
       })),
+    /** Notes that a reward was taken on `day`, or takes that back. */
+    setRewardTaken: ({ id, list, reward }: Earned, day: string | undefined) =>
+      setData((d) => {
+        const mark = (all?: Reward[]) =>
+          all?.map((x) => (x.id === reward.id ? { ...x, taken: day } : x))
+        if (!list) {
+          return {
+            ...d,
+            blocks: d.blocks.map((x) =>
+              x.id === id
+                ? {
+                    ...x,
+                    rewards: mark(x.rewards),
+                    updatedAt: stampFor(d, id),
+                  }
+                : x,
+            ),
+            unsynced: markUnsynced(d, id),
+          }
+        }
+        return {
+          ...d,
+          checklists: d.checklists.map((x) =>
+            x.id === list
+              ? listChanged(d, {
+                  ...x,
+                  items: x.items.map((y) =>
+                    y.id === id ? { ...y, rewards: mark(y.rewards) } : y,
+                  ),
+                })
+              : x,
+          ),
+          unsynced: markUnsynced(d, list),
+        }
+      }),
     /** Sets the time to warn about streaks at, or switches that off. */
     setStreakWarning: (remindAt: string | undefined) =>
       setData((d) => {

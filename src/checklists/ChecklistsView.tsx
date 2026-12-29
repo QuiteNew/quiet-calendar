@@ -28,6 +28,8 @@ import { ChecklistStats } from './ChecklistStats'
 import { Habits } from './Habits'
 import { lineOn, linesBefore } from '../daily/dayLine'
 import { firstEnergyDay } from '../energy/energy'
+import type { Earned } from '../streaks/rewards'
+import { RewardsEarned } from '../streaks/RewardsEarned'
 import { checklistFileName, checklistSheets } from './export'
 import { missedCount } from './stats'
 import { makeXlsx } from './xlsx'
@@ -62,6 +64,7 @@ interface Props {
   onAvoid: (item?: ChecklistItem) => void
   /** Sets how much of a counted habit was done on the day shown. */
   onHabitAmount: (habit: ChecklistItem, amount: number) => void
+  onTakeReward: (earned: Earned) => void
   /** One day's lists, what was missed lately, or how they have gone. */
   mode: ChecklistMode
   onMode: (mode: ChecklistMode) => void
@@ -195,6 +198,7 @@ function ChecklistCard({
   | 'onHabit'
   | 'onAvoid'
   | 'onHabitAmount'
+  | 'onTakeReward'
 > & {
   list: Checklist
 }) {
@@ -340,6 +344,7 @@ export function ChecklistsView({
   onHabit,
   onAvoid,
   onHabitAmount,
+  onTakeReward,
   ...rest
 }: Props) {
   // In Day, a swipe to the side moves a day, and the lists slide in from
@@ -442,6 +447,13 @@ export function ChecklistsView({
         <ChecklistMissed checklists={checklists} onTick={onTick} {...rest} />
       ) : (
         <>
+          <RewardsEarned
+            checklists={checklists}
+            checks={rest.checks}
+            blocks={rest.blocks}
+            today={rest.today}
+            onTake={onTakeReward}
+          />
           <Habits
             checklists={checklists}
             checks={rest.checks}

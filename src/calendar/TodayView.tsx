@@ -9,7 +9,14 @@ import { energyOn, powerOf } from '../energy/energy'
 import { EnergyBattery } from '../energy/EnergyBattery'
 import { laterDays, tooMuch, type Move } from '../energy/lighter'
 import { TooMuch } from '../energy/TooMuch'
-import { KEPT_BLOCKS, blockRun, keepsStreak } from '../streaks/streaks'
+import { rewardsNow, type Earned } from '../streaks/rewards'
+import { RewardsEarned } from '../streaks/RewardsEarned'
+import {
+  KEPT_BLOCKS,
+  blockRun,
+  keepsStreak,
+  listOfBlock,
+} from '../streaks/streaks'
 import { useNow } from '../useNow'
 import { AgendaRow } from './AgendaRow'
 import { addDays, dayKey, formatTime } from './dates'
@@ -46,6 +53,7 @@ interface Props {
   onLine: (day: string, text: string) => void
   /** Ticks a time block off for `day`, or takes that back. */
   onBlockDone: (block: string, day: string) => void
+  onTakeReward: (earned: Earned) => void
   /** Sets the energy for `day`, or takes it away. */
   onEnergy: (day: string, level: number | undefined) => void
   /** Moves entries of today to later days. */
@@ -77,6 +85,7 @@ export function TodayView({
   onTopFill,
   onLine,
   onBlockDone,
+  onTakeReward,
   onEnergy,
   onMoveLater,
 }: Props) {
@@ -98,9 +107,19 @@ export function TodayView({
   const runs = useMemo(
     () =>
       new Map(
-        blocks
-          .filter(keepsStreak)
-          .map((x) => [x.id, blockRun(x, checks, thisDay)]),
+        blocks.filter(keepsStreak).map((x) => {
+          const list = listOfBlock(x)
+          const run = blockRun(x, checks, thisDay)
+          const rewards = rewardsNow(
+            list,
+            list.items[0],
+            checks,
+            [x],
+            thisDay,
+            run,
+          )
+          return [x.id, { run, rewards }]
+        }),
       ),
     [blocks, checks, thisDay],
   )
@@ -124,10 +143,11 @@ export function TodayView({
     const { id } = item.entry
     const day = dayKey(item.at)
     // Tomorrow's can't be done yet.
-    if (day > thisDay) return undefined
+    const now = runs.get(id)
+    if (day > thisDay || !now) return undefined
     return {
       done: isBlockDone(id, day),
-      run: runs.get(id) ?? 0,
+      ...now,
       onToggle: () => onBlockDone(id, day),
     }
   }
@@ -179,6 +199,14 @@ export function TodayView({
           </p>
         )}
       </section>
+
+      <RewardsEarned
+        checklists={checklists}
+        checks={checks}
+        blocks={blocks}
+        today={thisDay}
+        onTake={onTakeReward}
+      />
 
       <section className="energy" aria-label="Energy today">
         <EnergyBattery

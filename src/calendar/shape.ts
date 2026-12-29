@@ -104,6 +104,7 @@ export function isBlock(v: unknown): v is TimeBlock {
       (m) => typeof m === 'number' && Number.isFinite(m) && m >= 0,
     ) ||
     !optional(v.streak, isYesNo) ||
+    !optional(v.rewards, isRewards) ||
     !optional(v.effort, isText) ||
     !optional(v.zone, isText) ||
     !optional(v.updatedAt, isChangeTime)
@@ -145,6 +146,19 @@ const isEarlier = (v: unknown) =>
     (x) => isObject(x) && optional(x.days, isWeekdays) && isDayKey(x.until),
   )
 
+const isRewards = (v: unknown) =>
+  Array.isArray(v) &&
+  v.every(
+    (x) =>
+      isObject(x) &&
+      isText(x.id) &&
+      isText(x.text) &&
+      Number.isInteger(x.at) &&
+      (x.at as number) > 0 &&
+      isDayKey(x.since) &&
+      optional(x.taken, isDayKey),
+  )
+
 const isPauses = (v: unknown) =>
   Array.isArray(v) &&
   v.every((x) => isObject(x) && isDayKey(x.from) && optional(x.until, isDayKey))
@@ -169,7 +183,8 @@ function isItem(v: unknown): v is ChecklistItem {
     optional(v.days, isWeekdays) &&
     optional(v.earlier, isEarlier) &&
     optional(v.pauses, isPauses) &&
-    optional(v.streak, isYesNo)
+    optional(v.streak, isYesNo) &&
+    optional(v.rewards, isRewards)
   )
 }
 

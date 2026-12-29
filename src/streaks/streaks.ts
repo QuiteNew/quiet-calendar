@@ -7,7 +7,7 @@ import type {
   TimeBlock,
 } from '../calendar/types.ts'
 import { listsToTick } from '../checklists/checklist.ts'
-import { listDay, resultIn } from '../checklists/stats.ts'
+import { listDay, resultIn, resultOn } from '../checklists/stats.ts'
 
 /*
  * Streaks: how many times in a row something was done, on the days it was
@@ -34,13 +34,14 @@ export const listOfBlock = (block: TimeBlock): Checklist => ({
       id: block.id,
       title: block.title,
       since: dayKey(new Date(block.start)),
+      rewards: block.rewards,
     },
   ],
 })
 
 /**
  * How many times in a row each of `items` was done by the end of `day`. One
- * still open on `day` itself doesn't end the streak, and days it wasn't for,
+ * still open `today` doesn't end the streak, and days it wasn't for,
  * days off and pauses are passed over.
  */
 function runsOn(
@@ -49,16 +50,17 @@ function runsOn(
   checks: DayChecks[],
   blocks: TimeBlock[],
   day: string,
+  today: string,
 ): Map<string, number> {
   const runs = new Map(items.map((x) => [x.id, 0]))
   // Each day is looked up once for all items that are still going.
   let going = items
   for (let d = fromDayKey(day); going.length > 0; d = addDays(d, -1)) {
     const key = dayKey(d)
-    const listOnDay = listDay(list, checks, blocks, key, day)
+    const listOnDay = listDay(list, checks, blocks, key, today)
     going = going.filter((item) => {
       if (key < item.since) return false
-      const result = resultIn(listOnDay, item, day)
+      const result = resultIn(listOnDay, item, today)
       if (result === 'done') runs.set(item.id, runs.get(item.id)! + 1)
       return result !== 'missed'
     })
@@ -73,7 +75,29 @@ export const runOn = (
   checks: DayChecks[],
   blocks: TimeBlock[],
   day: string,
-): number => runsOn(list, [item], checks, blocks, day).get(item.id)!
+  today = day,
+): number => runsOn(list, [item], checks, blocks, day, today).get(item.id)!
+
+/** The longest streak `item` had on any day from `from` to `today`. */
+export function bestSince(
+  list: Checklist,
+  item: ChecklistItem,
+  checks: DayChecks[],
+  blocks: TimeBlock[],
+  from: string,
+  today: string,
+): number {
+  const before = dayKey(addDays(fromDayKey(from), -1))
+  let run = runOn(list, item, checks, blocks, before, today)
+  let best = 0
+  for (let d = fromDayKey(from); dayKey(d) <= today; d = addDays(d, 1)) {
+    const result = resultOn(list, checks, blocks, item, dayKey(d), today)
+    if (result === 'done') run++
+    else if (result === 'missed') run = 0
+    best = Math.max(best, run)
+  }
+  return best
+}
 
 /** The same for a time block. */
 export function blockRun(
@@ -89,6 +113,8 @@ export function blockRun(
 export interface AtRisk {
   title: string
   run: number
+  /** The reward that doing it today would earn. */
+  reward?: string
 }
 
 /**
@@ -114,8 +140,18 @@ export function streaksAtRisk(
         (item) =>
           item.streak !== false && resultIn(listOnDay, item, day) === 'open',
       )
-      const runs = runsOn(list, open, checks, blocks, day)
-      return open.map(({ id, title }) => ({ title, run: runs.get(id)! }))
+      const runs = runsOn(list, open, checks, blocks, day, day)
+      return open.map((item) => {
+        const run = runs.get(item.id)!
+        const reward = item.rewards?.find(
+          (x) =>
+            !x.taken &&
+            x.at === run + 1 &&
+            // Not one that was earned before and only waits to be taken.
+            bestSince(list, item, checks, blocks, x.since, day) < x.at,
+        )
+        return { title: item.title, run, reward: reward?.text }
+      })
     })
     .filter((x) => x.run > 1)
     .sort((a, b) => b.run - a.run)
@@ -130,10 +166,12 @@ export function streakWarning(streaks: AtRisk[]): {
   body: string
 } {
   if (streaks.length === 1) {
-    const [{ title, run }] = streaks
+    const [{ title, run, reward }] = streaks
     return {
       title: 'Don’t lose your streak',
-      body: `${title}: ${run} in a row, and still to do today`,
+      body:
+        `${title}: ${run} in a row, and still to do today` +
+        (reward ? `. One more earns you: ${reward}` : ''),
     }
   }
   const more = streaks.length - NAMED

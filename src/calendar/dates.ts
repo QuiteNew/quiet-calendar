@@ -71,6 +71,17 @@ export function addDays(date: Date, days: number): Date {
 export const yearIfOther = (date: Date, now = new Date()) =>
   date.getFullYear() === now.getFullYear() ? undefined : ('numeric' as const)
 
+/** A day such as 2026-12-21 as "Mon, Dec 21". */
+export function shortDay(day: string): string {
+  const date = fromDayKey(day)
+  return date.toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: yearIfOther(date),
+  })
+}
+
 export function isSameDay(a: Date, b: Date): boolean {
   return startOfDay(a).getTime() === startOfDay(b).getTime()
 }

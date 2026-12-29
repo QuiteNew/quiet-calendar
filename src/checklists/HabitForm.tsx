@@ -12,6 +12,8 @@ import { WeekdayPicker } from '../calendar/WeekdayPicker'
 import { dayKey, daysLabel, fromDayKey } from '../calendar/dates'
 import type { ChecklistItem, HabitTrack } from '../calendar/types'
 import { HabitGauge, HabitRing, HabitStars } from './HabitGauge'
+import { RewardFields } from '../streaks/RewardFields'
+import { draftsOf, rewardsFrom } from '../streaks/rewards'
 import { pauseAhead, withPause } from './checklist'
 import { HABIT_COLOURS, hueOf, type HabitFields } from './habitColours'
 
@@ -62,6 +64,7 @@ function nextTime(times: string[]): string {
 export function HabitForm({
   editing,
   day,
+  run,
   onSave,
   onDelete,
   onClose,
@@ -69,6 +72,8 @@ export function HabitForm({
   editing?: ChecklistItem
   /** The day it is opened on, from which a change of weekdays counts. */
   day: string
+  /** Its streak now. */
+  run: number
   onSave: (habit: HabitFields & { title: string }) => void
   onDelete: () => void
   onClose: () => void
@@ -96,6 +101,7 @@ export function HabitForm({
   const [pausedFrom, setPausedFrom] = useState(pause?.from ?? today)
   const [backOn, setBackOn] = useState(pause?.until ?? '')
   const [streak, setStreak] = useState(editing?.streak !== false)
+  const [rewards, setRewards] = useState(() => draftsOf(editing?.rewards))
   const hue = hueOf({ colour })
   const [error, setError] = useState('')
 
@@ -120,12 +126,15 @@ export function HabitForm({
             today,
           )
         : { pauses: editing?.pauses }
+    const written = rewardsFrom(rewards, editing?.rewards, run, today)
+    if (written.error) return setError(written.error)
     const rest = {
       days: on,
       reminders,
       colour,
       pauses,
       streak: streak ? undefined : false,
+      rewards: written.rewards,
     }
     if (way === 'check') {
       onSave({ title: name, track: undefined, ...rest })
@@ -319,6 +328,17 @@ export function HabitForm({
           </li>
         </ul>
       </fieldset>
+
+      {streak && (
+        <RewardFields
+          rewards={rewards}
+          run={run}
+          onChange={(x) => {
+            setError('')
+            setRewards(x)
+          }}
+        />
+      )}
 
       {editing && (
         <fieldset className="field">

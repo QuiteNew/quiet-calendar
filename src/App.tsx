@@ -51,7 +51,8 @@ import { Icon, type IconName } from './Icon'
 import { Settings } from './Settings'
 import { usePhoneServer } from './sync/usePhoneServer'
 import { syncSummary, useSync } from './sync/useSync'
-import { KEPT_BLOCKS } from './streaks/streaks'
+import type { Earned } from './streaks/rewards'
+import { KEPT_BLOCKS, blockRun, runOn } from './streaks/streaks'
 import { Sheet } from './Sheet'
 import { useClock } from './timeZone'
 import { UndoBar } from './UndoBar'
@@ -221,6 +222,22 @@ function App() {
     calendar.checklists
       .find((x) => x.id === HABITS)
       ?.items.find((x) => x.id === id)
+
+  /** How often in a row a habit was done by now. */
+  const habitRun = (habit: ChecklistItem) => {
+    const list = calendar.checklists.find((x) => x.id === HABITS)
+    return list
+      ? runOn(list, habit, calendar.checks, blocks, dayKey(new Date()))
+      : 0
+  }
+
+  const takeReward = (earned: Earned) => {
+    const { reward } = earned
+    calendar.setRewardTaken(earned, dayKey(new Date()))
+    offerRestore(`Took “${reward.text}”`, reward.id, () =>
+      calendar.setRewardTaken(earned, undefined),
+    )
+  }
 
   /** Notes a habit from its reminder: one more of it, or all of it. */
   const noteHabit = ({ habit: about }: Alert) => {
@@ -632,6 +649,11 @@ function App() {
                   }))
                 : []
             }
+            blockRun={
+              editing?.kind === 'block'
+                ? blockRun(editing.entry, calendar.checks, dayKey(new Date()))
+                : 0
+            }
             blockDone={
               editing?.kind === 'block' &&
               !!editingOn &&
@@ -716,6 +738,7 @@ function App() {
             <HabitForm
               editing={habitSheet.habit}
               day={dayKey(checkDay)}
+              run={habitSheet.habit ? habitRun(habitSheet.habit) : 0}
               onSave={({ title, ...rest }) => {
                 const day = dayKey(checkDay)
                 const { habit } = habitSheet
@@ -794,6 +817,7 @@ function App() {
             onBlockDone={(block, day) =>
               calendar.toggleCheck(KEPT_BLOCKS, day, block)
             }
+            onTakeReward={takeReward}
             onEnergy={calendar.setEnergy}
             onMoveLater={moveLater}
           />
@@ -857,6 +881,7 @@ function App() {
             onHabitAmount={(habit, amount) =>
               calendar.setHabitAmount(habit, dayKey(checkDay), amount)
             }
+            onTakeReward={takeReward}
             onToggle={(list, item) =>
               calendar.toggleCheck(list, dayKey(checkDay), item)
             }

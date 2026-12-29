@@ -5,7 +5,8 @@ import { amountOn, emptyHabits, isDone } from './checklist'
 import { DaySquare } from './DaySquare'
 import { HabitGauge, HabitRing, HabitStars } from './HabitGauge'
 import { hueOf } from './habitColours'
-import type { ItemStats } from './stats'
+import { RewardLine } from '../streaks/RewardLine'
+import type { HabitRun } from './useHabitRuns'
 
 /** One habit on the day shown, tracked the way it was set up. */
 export function HabitTile({
@@ -24,7 +25,7 @@ export function HabitTile({
   day: string
   ahead: boolean
   /** Its last days up to the one shown, and its streak. */
-  run?: ItemStats
+  run?: HabitRun
   /** Opens its form. Without this the tile has no pencil. */
   onEdit?: (habit: ChecklistItem) => void
   onToggle: (habit: string) => void
@@ -45,16 +46,19 @@ export function HabitTile({
   )
 
   const days = run && !ahead && (
-    <span className="habit-run">
-      <span className="habit-days" aria-hidden>
-        {run.days.map((x) => (
-          <DaySquare key={x.day} {...x} />
-        ))}
+    <>
+      <span className="habit-run">
+        <span className="habit-days" aria-hidden>
+          {run.days.map((x) => (
+            <DaySquare key={x.day} {...x} />
+          ))}
+        </span>
+        {run.streak > 1 && habit.streak !== false && (
+          <span>{run.streak} in a row</span>
+        )}
       </span>
-      {run.streak > 1 && habit.streak !== false && (
-        <span>{run.streak} in a row</span>
-      )}
-    </span>
+      {run.rewards && <RewardLine rewards={run.rewards} run={run.streak} />}
+    </>
   )
 
   if (!track) {

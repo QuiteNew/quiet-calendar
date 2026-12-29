@@ -85,6 +85,8 @@ export interface TimeBlock {
   skipped?: string[]
   /** Whether a repeating one is ticked off each time, to keep a streak. */
   streak?: boolean
+  /** What that streak earns. */
+  rewards?: Reward[]
   /** Notify this many minutes before the block starts (0 = at the start). */
   alertMinutesBefore?: number
   /** How much energy it takes, if that was said. */
@@ -134,8 +136,22 @@ export interface ChecklistItem {
   earlier?: { days?: number[]; until: string }[]
   /** False for a habit whose streak isn't shown or warned about. */
   streak?: boolean
+  /** What its streak earns. */
+  rewards?: Reward[]
   /** For a habit, the times it was put on hold, oldest first. */
   pauses?: Pause[]
+}
+
+/** Something to treat yourself to once a streak gets to a number. */
+export interface Reward {
+  id: string
+  /** How many in a row earn it. */
+  at: number
+  text: string
+  /** The day it was written down. A longer streak before that doesn't count. */
+  since: string
+  /** The day it was taken, once it was. */
+  taken?: string
 }
 
 /** From one day up to the day before another, or until further notice. */
