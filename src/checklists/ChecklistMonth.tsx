@@ -137,13 +137,10 @@ export function ChecklistMonth({
           const key = dayKey(date)
           const inMonth = date.getMonth() === month.getMonth()
           if (!inMonth) return <span key={key} aria-hidden />
-          const { done, counted } = dayShare(
-            checklists,
-            checks,
-            blocks,
-            key,
-            today,
-          )
+          const share = dayShare(checklists, checks, blocks, key, today)
+          const { done } = share
+          // Today is as full as it is done, out of all that is on it.
+          const counted = share.counted + share.open
           const shade = level(done, counted)
           const off = dayOff(key)
           const label = date.toLocaleDateString(undefined, {
