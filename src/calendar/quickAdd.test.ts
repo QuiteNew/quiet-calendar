@@ -631,3 +631,42 @@ test('days and short names written with a dot', () => {
   assert.equal(parse('1. call mum 4pm')?.title, '1. call mum')
   assert.equal(parse('finish chapter 3. 4pm')?.title, 'Finish chapter 3.')
 })
+
+test('a countdown is asked for beside the date, or up front', () => {
+  for (const [line, title, countdown] of [
+    ['exam jan 14 9am countdown', 'Exam', true],
+    ['exam jan 14 9am, count down', 'Exam', true],
+    ['exam jan 14 countdown 9am', 'Exam', true],
+    ['exam 9-11am jan 14 countdown takes a lot', 'Exam', true],
+    ['Countdown to exam jan 14 9am', 'Exam', true],
+    ['count down to jan 14 9am exam', 'Exam', true],
+    ['trip in 30 days 9am countdown', 'Trip', true],
+    ['ana every jan 3 9am countdown', 'Ana', true],
+    ['rent every month on the 5th 9am countdown', 'Rent', true],
+    // Part of the title.
+    ['new year countdown dec 31 11pm', 'New year countdown', undefined],
+    ['dec 31 11pm countdown party', 'Countdown party', undefined],
+    ['countdown fri 8pm', 'Countdown', undefined],
+    ['fri 8pm countdown', 'Countdown', undefined],
+    ['countdown to fri 8pm', 'Countdown', undefined],
+    ['count the towels fri 8pm', 'Count the towels', undefined],
+    ['countdowns jan 14 9am', 'Countdowns', undefined],
+    ['exam jan 14 9am count sheep', 'Exam count sheep', undefined],
+    [
+      'watch countdown to launch jan 14 9am',
+      'Watch countdown to launch',
+      undefined,
+    ],
+    ['countdown party plan jan 14 9am', 'Countdown party plan', undefined],
+    // Back too soon for one.
+    ['gym every tue 7pm countdown', 'Gym countdown', undefined],
+    ['vitamins every day 9am countdown', 'Vitamins countdown', undefined],
+  ] as const) {
+    const entry = parse(line)
+    assert.deepEqual([entry?.title, entry?.countdown], [title, countdown], line)
+  }
+  assert.deepEqual(parse('exam jan 14 9am countdown'), {
+    ...parse('exam jan 14 9am'),
+    countdown: true,
+  })
+})

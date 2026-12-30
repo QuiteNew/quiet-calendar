@@ -43,6 +43,11 @@ test('a line without a time gets the one picked', () => {
   assert.equal(taxes.entry?.effort, 'lot')
 })
 
+test('a line without a time can be counted down to as well', () => {
+  const [{ entry }] = parseLines('exam jan 14 countdown', '09:00', NOW)
+  assert.deepEqual([entry?.title, entry?.countdown], ['Exam', true])
+})
+
 test('the marks of a pasted list are left out', () => {
   assert.deepEqual(
     read('- milk\n* eggs\n• bread\n- [ ] tea\n[x] jam\n-5 degrees').map(

@@ -30,7 +30,8 @@ thu 7-8pm", makes a repeating time block. "Rent every month on the 5th 9am",
 "every 3 days", "every first monday" and "the last friday of every month" work
 too. "From jan 4" and "until june" or "until mar 1" say when something that
 repeats begins and ends, and "takes a lot", "takes some" or "takes a little" how
-much energy it takes.
+much energy it takes. "Countdown" beside the date, as in "exam jan 14 9am
+countdown", counts down the days to it.
 
 Several at once, next to New on Today, takes everything on your mind with one
 thing on each line, also pasted from a list. It shows what each line was read as

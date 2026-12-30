@@ -2,6 +2,22 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { describe } from './describe.ts'
 
+test('a countdown is said last', () => {
+  const at = new Date(new Date().getFullYear() + 1, 0, 14, 9)
+  const said = describe({
+    kind: 'reminder',
+    title: 'Exam',
+    at,
+    effort: 'lot',
+    countdown: true,
+  })
+  assert.match(said, /, takes a lot, counting down the days$/)
+  assert.doesNotMatch(
+    describe({ kind: 'reminder', title: 'Exam', at }),
+    /counting/,
+  )
+})
+
 test('the year is said when it is not this one', () => {
   const year = new Date().getFullYear()
   const said = (at: Date) => describe({ kind: 'reminder', title: 'Tea', at })

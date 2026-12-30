@@ -254,6 +254,7 @@ export function EntryForm({
     setKind(entry.kind)
     setTitle(entry.title)
     setEffort(entry.effort)
+    setCountdown(!!entry.countdown)
     setDays(entry.days ?? [])
     setRepeats(repeatsOf(entry))
     setApart(String(entry.interval ?? 1))

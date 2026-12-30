@@ -8,7 +8,8 @@ import { everyLabel, untilLabel } from './repeatLabel.ts'
 /** Says in words what was understood of a typed line. */
 export function describe(entry: QuickEntry): string {
   const takes = effortLabel(entry.effort)
-  return describeTime(entry) + (takes && `, ${takes}`)
+  const counted = entry.countdown ? ', counting down the days' : ''
+  return describeTime(entry) + (takes && `, ${takes}`) + counted
 }
 
 function describeTime(entry: QuickEntry): string {

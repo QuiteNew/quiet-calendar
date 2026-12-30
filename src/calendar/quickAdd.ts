@@ -8,6 +8,7 @@ import type { Effort, Weekday } from './types.ts'
 export type QuickEntry = Omit<Repeat, 'skipped'> & {
   title: string
   effort?: Effort
+  countdown?: boolean
 } & ({ kind: 'reminder'; at: Date } | { kind: 'block'; start: Date; end: Date })
 
 const DAY_NAMES = [
@@ -362,6 +363,25 @@ const atTime = (day: Date, minutes: number) => {
   return d
 }
 
+/**
+ * The words that say to count down the days, given those `used` for when it is:
+ * "exam jan 14 9am countdown" or "countdown to the exam jan 14 9am". In "new
+ * year countdown dec 31" and "countdown fri 8pm" it is part of the title.
+ */
+function countdownAt(words: string[], used: Set<number>): number[] {
+  const i = words.findIndex(
+    (w, k) => w === 'countdown' || (w === 'count' && words[k + 1] === 'down'),
+  )
+  if (i < 0) return []
+  const next = i + (words[i] === 'count' ? 2 : 1)
+  const leads = i === 0 && words[next] === 'to'
+  const follows = used.has(i - 1) && (next === words.length || used.has(next))
+  if (!leads && !follows) return []
+  const end = leads ? next + 1 : next
+  const hasTitle = words.some((_, k) => !used.has(k) && (k < i || k >= end))
+  return hasTitle ? Array.from({ length: end - i }, (_, k) => i + k) : []
+}
+
 /** Small words that belong to a date or time next to them, not the title. */
 const LINKS = new Set([
   'at',
@@ -687,11 +707,19 @@ export function parseQuickEntry(
     if (LINKS.has(w) && (used.has(i + 1) || used.has(i - 1))) used.add(i)
   })
 
+  const counted = countdownAt(lower, used)
+  const often = repeats && every !== 'month' && every !== 'year'
+  if (!often) take(...counted)
+
   const rest = words.filter((_, i) => !used.has(i)).join(' ')
   const title = rest.charAt(0).toUpperCase() + rest.slice(1)
   if (!title) return null
 
-  const named = { title, ...(effort ? { effort } : {}) }
+  const named = {
+    title,
+    ...(effort ? { effort } : {}),
+    ...(counted.length > 0 && !often ? { countdown: true } : {}),
+  }
   if (inMinutes !== null) {
     const at = new Date(now.getTime() + inMinutes * 60_000)
     at.setSeconds(0, 0)
