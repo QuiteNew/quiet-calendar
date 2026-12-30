@@ -164,11 +164,12 @@ others it isn't missed and doesn't break its streak, and changing its days later
 leaves the days gone by as they were. Each can have a colour of its own, which
 its statistics take too. It can also remind at times of its own, such as water
 at 9:00, 12:00 and 15:00, on its days and until it is done, saying how far it
-has got. In the app the reminder has a button to note it right there: one more
-glass, or done. The ones for today are on the Today page as well, to track
-without opening the tab. One can be put on hold, say the gym while ill, until a
-set day or until it is switched back; those days don't count as missed and keep
-the streak. Each shows how its last seven days went and how many in a row it was
+has got. The reminder has a button to note it right there: one more glass, or
+done. The desktop app has it on the notification itself, where pressing it opens
+no window. The ones for today are on the Today page as well, to track without
+opening the tab. One can be put on hold, say the gym while ill, until a set day
+or until it is switched back; those days don't count as missed and keep the
+streak. Each shows how its last seven days went and how many in a row it was
 done. Habits have streaks, missed days, days off and a reminder like any
 checklist. In the statistics, a counted one has a chart of how much was done
 each day.
@@ -590,6 +591,8 @@ quiet-calendar/
 │   │   ├── NotificationToggle.tsx       # asks for notification permission
 │   │   ├── missed.ts           # many missed alerts as one notification
 │   │   ├── DueBanner.tsx       # in-page list of alerts that went off
+│   │   ├── habitNote.ts        # what the button on a habit's reminder does
+│   │   ├── useHabitButton.ts   # hears when it's pressed on a notification
 │   │   ├── useNativeNotifications.ts    # schedules alerts on Android
 │   │   ├── nativePlan.ts       # which alerts Android holds, when to nudge
 │   │   └── usePushSubscription.ts       # subscribes the browser to push
@@ -615,6 +618,7 @@ quiet-calendar/
 │   ├── icon.ico                # the app's icon, drawn from the favicon
 │   ├── page.ts                 # hands the window the built web app
 │   ├── preload.cjs             # what the page may ask the app for
+│   ├── pressed.ts              # which habit a pressed notification was for
 │   ├── restarts.ts             # when to start a crashed page again
 │   └── windowPlace.ts          # where the window was left
 ├── server/                     # the sync server

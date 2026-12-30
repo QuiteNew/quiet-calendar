@@ -21,6 +21,11 @@ const SHOWN_KEY = 'quiet-calendar:shown'
 function showNotification(alert: Alert) {
   if (typeof Notification === 'undefined') return
   if (Notification.permission !== 'granted') return
+  if (desktop && alert.habit) {
+    const { title, body, habit } = alert
+    void desktop.notify({ title, body, button: habit.button, habit })
+    return
+  }
   const shown = new Notification(alert.title, {
     body: alert.body,
     tag: alert.key,

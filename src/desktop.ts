@@ -1,3 +1,5 @@
+import type { HabitNote } from './notifications/habitNote'
+
 export interface DesktopChoices {
   /** Closing the window leaves the app running in the tray. */
   keepRunning: boolean
@@ -23,6 +25,20 @@ export interface Desktop {
   onFile(listener: () => void): () => void
   /** Opens the window or brings it to the front. */
   show(): Promise<void>
+  /**
+   * Shows a habit's reminder with a button on it, which the notifications a
+   * page can show by itself don't have.
+   */
+  notify(note: {
+    title: string
+    body: string
+    button: string
+    habit: HabitNote
+  }): Promise<void>
+  /** The habits whose button was pressed, once each. */
+  takeHabits(): Promise<HabitNote[]>
+  /** Calls `listener` when there are some to take; gives a way to stop. */
+  onHabit(listener: () => void): () => void
   choices(): Promise<DesktopChoices>
   /** Changes some of the choices and gives them all as they are now. */
   choose(change: Partial<DesktopChoices>): Promise<DesktopChoices>

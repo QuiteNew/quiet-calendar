@@ -228,6 +228,7 @@ test('a habit reminds at its own times until it is done', () => {
     done: [],
     ...change,
   })
+  const late22 = +new Date(2026, 11, 22, 12)
   const said = (checks: DayChecks[], from: Date, to: Date) =>
     alertsBetween([], [], from.getTime(), to.getTime(), {
       checklists: [habits],
@@ -236,6 +237,14 @@ test('a habit reminds at its own times until it is done', () => {
       const at = new Date(a.at)
       return `${at.getDate()} ${at.getHours()}:00 ${a.title}: ${a.body}`
     })
+  const buttons = alertsBetween([], [], +new Date(2026, 11, 22), late22, {
+    checklists: [habits],
+    checks: [],
+  }).map((a) => a.habit)
+  assert.deepEqual(buttons, [
+    { id: 'pills', day: '2026-12-22', button: 'Done' },
+    { id: 'water', day: '2026-12-22', button: 'One more' },
+  ])
   // Water wasn't there on the 21st, and Vitamins isn't for a Monday.
   assert.deepEqual(
     said([], new Date(2026, 11, 21), new Date(2026, 11, 23, 12)),
@@ -313,6 +322,12 @@ test("a habit's reminder keeps up with the habit and goes once it is done", () =
     'Tea: 3 of 8 so far',
   ])
   assert.deepEqual(said([day({ done: ['water'] })]), [])
+  // Counted in pages from then on, all of it is noted at once.
+  const pages = habits('Water')
+  pages.items[0].track.goal = 200
+  const [now] = stillDue([alert], { checklists: [pages], checks: [] })
+  assert.equal(alert.habit?.button, 'One more')
+  assert.equal(now.habit?.button, 'Done')
   // The day after doesn't answer for the day it was for.
   assert.equal(said([day({ done: ['water'] }, '2026-12-23')]).length, 1)
   // The habit was deleted meanwhile, and other alerts are left alone.

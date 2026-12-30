@@ -383,8 +383,8 @@ export function isRestDay(
 const FEW = 20
 
 /** Whether a habit goes up one at a time, as glasses do and 200 pages don't. */
-export const countsUp = (habit: ChecklistItem | undefined): boolean =>
-  !!habit?.track && habit.track.goal <= FEW
+export const countsUp = (habit: ChecklistItem): boolean =>
+  !!habit.track && habit.track.goal <= FEW
 
 /** The checks with `day` made a day off for `list`, or counted again. */
 export function setRestDay(

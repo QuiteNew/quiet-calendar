@@ -17,6 +17,7 @@ import {
   itemsOn,
 } from '../checklists/checklist.ts'
 import { streakWarning, streaksAtRisk } from '../streaks/streaks.ts'
+import { noteButton, type HabitNote } from './habitNote.ts'
 
 /** Checklists and what was ticked, for their daily reminders. */
 export interface Lists {
@@ -35,8 +36,8 @@ export interface Alert {
   at: number
   /** The entry's own title and description, for a snoozed copy. */
   entry: { title: string; description?: string }
-  /** For a habit's own reminder, which habit it is and the day it is for. */
-  habit?: { id: string; day: string }
+  /** For a habit's own reminder, what its button notes down and says. */
+  habit?: HabitNote & { button: string }
   /** For the warning about streaks, the day they would end with. */
   streaks?: string
 }
@@ -129,7 +130,7 @@ function checklistAlerts(
             body: habitProgress(habit, checks, key),
             at,
             entry: { title: habit.title },
-            habit: { id: habit.id, day: key },
+            habit: { id: habit.id, day: key, button: noteButton(habit) },
           })
         }
       }
@@ -209,7 +210,12 @@ export function stillDue(
     const habit = list?.items.find((x) => x.id === id)
     if (!list || !habit || isDone(list, checks, habit, day)) return []
     return [
-      { ...alert, title: habit.title, body: habitProgress(habit, checks, day) },
+      {
+        ...alert,
+        title: habit.title,
+        body: habitProgress(habit, checks, day),
+        habit: { id, day, button: noteButton(habit) },
+      },
     ]
   })
 }

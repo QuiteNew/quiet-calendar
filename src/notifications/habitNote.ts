@@ -1,0 +1,28 @@
+import type { ChecklistItem, DayChecks } from '../calendar/types.ts'
+import { amountOn, countsUp } from '../checklists/checklist.ts'
+
+/** A habit to note down from its reminder, and the day it is for. */
+export interface HabitNote {
+  id: string
+  day: string
+}
+
+/** What the button on a habit's reminder says. */
+export const noteButton = (habit: ChecklistItem): string =>
+  countsUp(habit) ? 'One more' : 'Done'
+
+/**
+ * How much of `habit` is done on `day` once the button on its reminder was
+ * pressed: one more of it, or all of it. Null when it was all done before, as
+ * a notification can lie there long after that.
+ */
+export function amountNoted(
+  checks: DayChecks[],
+  habit: ChecklistItem,
+  day: string,
+): number | null {
+  const goal = habit.track?.goal ?? 1
+  const before = amountOn(checks, habit, day)
+  if (before >= goal) return null
+  return countsUp(habit) ? before + 1 : goal
+}

@@ -1,5 +1,6 @@
 import { Icon } from '../Icon'
 import { formatTime } from '../calendar/dates'
+import type { HabitNote } from './habitNote'
 import type { Alert } from './schedule'
 
 interface Props {
@@ -8,9 +9,8 @@ interface Props {
   onDismissAll: () => void
   /** Brings the alert back in `minutes`. */
   onSnooze: (alert: Alert, minutes: number) => void
-  /** What the button that notes a habit from its reminder says. */
-  habitButton: (habit: string) => string
-  onHabit: (alert: Alert) => void
+  /** Notes a habit down from its reminder. */
+  onHabit: (note: HabitNote) => void
 }
 
 /** How long Snooze puts an alert off. */
@@ -25,7 +25,6 @@ export function DueBanner({
   onDismiss,
   onDismissAll,
   onSnooze,
-  habitButton,
   onHabit,
 }: Props) {
   if (due.length === 0) return null
@@ -49,8 +48,8 @@ export function DueBanner({
             </span>
             <span className="due-actions">
               {a.habit && (
-                <button className="primary" onClick={() => onHabit(a)}>
-                  {habitButton(a.habit.id)}
+                <button className="primary" onClick={() => onHabit(a.habit!)}>
+                  {a.habit.button}
                 </button>
               )}
               <button

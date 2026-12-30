@@ -12,9 +12,11 @@ import {
   session,
   shell,
 } from 'electron'
+import type { HabitNote } from '../src/notifications/habitNote.ts'
 import { readChoices, saveChoices } from './choices.ts'
 import { givenFile } from './givenFile.ts'
 import { APP_ORIGIN, pageServer, syncAddress } from './page.ts'
+import { noteId, pressedHabit } from './pressed.ts'
 import { waitAfterCrash } from './restarts.ts'
 import { SMALLEST, readPlace, savePlace } from './windowPlace.ts'
 
@@ -25,6 +27,8 @@ const ALLOWED = ['notifications', 'persistent-storage']
 
 /** Given when the app starts with the computer: only the tray icon shows. */
 const HIDDEN = '--hidden'
+/** Given by Windows when it starts the app for a pressed notification. */
+const FOR_NOTIFICATION = '-Embedding'
 
 const root = join(import.meta.dirname, '..')
 const icon = join(import.meta.dirname, 'icon.ico')
@@ -33,6 +37,8 @@ let window: BrowserWindow | null = null
 let tray: Tray | null = null
 /** A file the app was opened with, until the page takes it. */
 let given: ReturnType<typeof givenFile> = null
+/** Habits noted from their notifications, until the page takes them. */
+const pressed: HabitNote[] = []
 /** Set once the app is really on its way out, rather than to the tray. */
 let quitting = false
 
@@ -193,6 +199,43 @@ function showWindow() {
   window.focus()
 }
 
+/** Shows a habit's reminder, with a button that notes it down. */
+function showHabit(given: unknown) {
+  const { title, body, button, habit } = Object(given) as Record<
+    string,
+    unknown
+  >
+  const id = process.platform === 'win32' ? noteId(habit) : null
+  new Notification({
+    title: String(title),
+    body: String(body),
+    ...(id
+      ? { id, actions: [{ type: 'button' as const, text: String(button) }] }
+      : {}),
+  }).show()
+}
+
+/**
+ * Listens for what is pressed on the app's notifications, also on those from
+ * before it was last quit. The button on a habit's opens nothing; the page
+ * notes the habit, as soon as there is one.
+ */
+function hearNotifications() {
+  if (process.platform !== 'win32') return
+  Notification.handleActivation(({ type, arguments: said }) => {
+    const habit = pressedHabit(said)
+    if (habit) {
+      pressed.push(habit)
+      window?.webContents.send('habit')
+    } else if (type === 'click') {
+      showWindow()
+    }
+  })
+  // Electron hears of them from the first time notifications are used, which
+  // is too late for the one the app was started by.
+  if (process.argv.includes(FOR_NOTIFICATION)) Notification.isSupported()
+}
+
 /** Answers a call from the app's own page, and from no other. */
 function answer(name: string, reply: (...given: unknown[]) => unknown) {
   ipcMain.handle(name, (event, ...given) => {
@@ -202,6 +245,8 @@ function answer(name: string, reply: (...given: unknown[]) => unknown) {
 }
 
 answer('show', showWindow)
+answer('notify', showHabit)
+answer('take-habits', () => pressed.splice(0))
 answer('take-file', () => {
   const file = given
   given = null
@@ -281,6 +326,7 @@ if (!app.requestSingleInstanceLock()) {
       ALLOWED.includes(what),
     )
     createTray()
+    hearNotifications()
     createWindow({ hidden: process.argv.includes(HIDDEN) })
   })
 }

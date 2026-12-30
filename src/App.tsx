@@ -30,7 +30,6 @@ import {
   STREAKS,
   amountOn,
   blockProgress,
-  countsUp,
   doneOn,
   itemsOn,
 } from './checklists/checklist'
@@ -40,11 +39,13 @@ import { HabitForm } from './checklists/HabitForm'
 import { ChecklistsView, type ChecklistMode } from './checklists/ChecklistsView'
 import { TOP } from './daily/top'
 import { DueBanner } from './notifications/DueBanner'
+import { amountNoted, type HabitNote } from './notifications/habitNote'
 import { SaveWarning } from './SaveWarning'
 import { onSettingsFromElsewhere } from './settingsElsewhere'
+import { useHabitButton } from './notifications/useHabitButton'
 import { useNativeNotifications } from './notifications/useNativeNotifications'
 import { usePushSubscription } from './notifications/usePushSubscription'
-import { stillDue, type Alert } from './notifications/schedule'
+import { stillDue } from './notifications/schedule'
 import { useReminderNotifications } from './notifications/useReminderNotifications'
 import { blocksHere, remindersHere } from './calendar/timeZones'
 import { Icon, type IconName } from './Icon'
@@ -244,25 +245,23 @@ function App() {
   }
 
   /** Notes a habit from its reminder: one more of it, or all of it. */
-  const noteHabit = ({ habit: about }: Alert) => {
-    if (!about) return
-    const habit = habitWith(about.id)
-    if (!habit) return
-    const { day } = about
+  const noteHabit = ({ id, day }: HabitNote) => {
+    for (const x of notifications.due) {
+      // Earlier reminders of the same day are answered with it.
+      if (x.habit?.id === id && x.habit.day === day) {
+        notifications.dismiss(x.key)
+      }
+    }
+    const habit = habitWith(id)
+    const after = habit && amountNoted(calendar.checks, habit, day)
+    if (!habit || !after) return
     const before = amountOn(calendar.checks, habit, day)
     const set = (amount: number) =>
       habit.track
         ? calendar.setHabitAmount(habit, day, amount)
         : calendar.toggleCheck(HABITS, day, habit.id)
     const goal = habit.track?.goal ?? 1
-    const after = countsUp(habit) ? before + 1 : goal
     set(after)
-    for (const x of notifications.due) {
-      // Earlier reminders of the same day are answered with it.
-      if (x.habit?.id === habit.id && x.habit.day === day) {
-        notifications.dismiss(x.key)
-      }
-    }
     offerRestore(
       after < goal
         ? `${habit.title}: ${after} of ${goal}`
@@ -271,6 +270,7 @@ function App() {
       () => set(before),
     )
   }
+  useHabitButton(noteHabit)
 
   const editReminder = (entry: Reminder, on?: Date) => {
     setEditing({ kind: 'reminder', entry })
@@ -564,7 +564,6 @@ function App() {
 
         <DueBanner
           due={stillDue(notifications.due, checklistLists, blocks)}
-          habitButton={(id) => (countsUp(habitWith(id)) ? 'One more' : 'Done')}
           onHabit={noteHabit}
           onDismiss={notifications.dismiss}
           onDismissAll={notifications.dismissAll}
