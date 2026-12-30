@@ -20,11 +20,15 @@ import {
   notedOn,
 } from './checklist.ts'
 import { freeMissOf, type FreeMiss } from '../streaks/freeMiss.ts'
-import { listStats } from './stats.ts'
+import { keptLists } from '../streaks/streaks.ts'
+import { listStats, resultOn } from './stats.ts'
 import type { Cell, Sheet } from './xlsx.ts'
 
 const done = (yes: boolean): Cell =>
   yes ? { number: 1, fill: 'green' } : { number: 0, fill: 'red' }
+
+/** What the time blocks that keep a streak are called together. */
+const BLOCKS = 'Time blocks'
 
 /** The name of an item over its column: "Water (glasses, goal 8)". */
 function columnTitle({ title, track }: ChecklistItem): string {
@@ -95,6 +99,46 @@ function dailySheet(
           }),
         ]
       }),
+    ],
+  }
+}
+
+/**
+ * The time blocks that keep a streak as one sheet: a row for each day any of
+ * them was on, with a cell only for those that were.
+ */
+function blockSheet(
+  lists: Checklist[],
+  checks: DayChecks[],
+  blocks: TimeBlock[],
+  today: string,
+): Sheet {
+  const first = lists.map((x) => x.items[0].since).sort()[0]
+  return {
+    name: BLOCKS,
+    widths: [
+      12,
+      ...lists.map((x) => Math.min(30, Math.max(8, x.title.length + 2))),
+    ],
+    rows: [
+      [
+        { text: 'Date', bold: true },
+        ...lists.map((x) => ({ text: x.title, bold: true })),
+      ],
+      ...daysBetween(first, today)
+        .map((day) => ({
+          day,
+          results: lists.map((x) =>
+            resultOn(x, checks, blocks, x.items[0], day, today),
+          ),
+        }))
+        .filter((x) => x.results.some(Boolean))
+        .map(({ day, results }): Cell[] => [
+          { day },
+          ...results.map((x) =>
+            x === 'done' || x === 'missed' ? done(x === 'done') : null,
+          ),
+        ]),
     ],
   }
 }
@@ -244,39 +288,35 @@ function summarySheet(
     widths: [18, 26, 18, 14, 12, 9, 12, 14, 16],
     rows: [
       head.map((text) => ({ text, bold: true })),
-      ...lists
-        .filter((list) => list.kind !== 'goal')
-        .flatMap((list) =>
-          listStats(
-            list,
-            checks,
-            blocks,
-            today,
-            SUMMARY_DAYS,
-            today,
-            freeMiss,
-          ).map((s): Cell[] => [
-            { text: list.title },
-            { text: s.item.title },
-            { number: s.done },
-            { number: s.counted },
-            s.counted > 0
-              ? { number: s.done / s.counted, percent: true }
-              : null,
-            { number: s.streak },
-            { number: s.best },
-            ...(s.item.track
-              ? [
-                  s.average === undefined
-                    ? null
-                    : { number: Math.round(s.average * 10) / 10 },
-                  {
-                    text: `${s.item.track.goal} ${s.item.track.unit ?? ''}`.trim(),
-                  },
-                ]
-              : []),
-          ]),
-        ),
+      ...lists.flatMap((list) =>
+        listStats(
+          list,
+          checks,
+          blocks,
+          today,
+          SUMMARY_DAYS,
+          today,
+          freeMiss,
+        ).map((s): Cell[] => [
+          { text: list.title },
+          { text: s.item.title },
+          { number: s.done },
+          { number: s.counted },
+          s.counted > 0 ? { number: s.done / s.counted, percent: true } : null,
+          { number: s.streak },
+          { number: s.best },
+          ...(s.item.track
+            ? [
+                s.average === undefined
+                  ? null
+                  : { number: Math.round(s.average * 10) / 10 },
+                {
+                  text: `${s.item.track.goal} ${s.item.track.unit ?? ''}`.trim(),
+                },
+              ]
+            : []),
+        ]),
+      ),
     ],
   }
 }
@@ -284,9 +324,9 @@ function summarySheet(
 /**
  * The checklists as sheets for an Excel workbook: a summary first when any
  * list is ticked each day, then a sheet per list, habits and Every day first,
- * up to and including `today`. Lists with nothing on them are left out. Things
- * to avoid, the day's energy, the minutes focused and the line about each day
- * come last.
+ * up to and including `today`. Lists with nothing on them are left out. Time
+ * blocks that keep a streak, things to avoid, the day's energy, the minutes
+ * focused and the line about each day come last.
  */
 export function checklistSheets(
   checklists: Checklist[],
@@ -306,11 +346,17 @@ export function checklistSheets(
   const focused = firstFocusDay(checks)
   const avoided = checklists.find((x) => x.id === AVOID)
   const lines = lineSheet(checks, today)
+  const kept = keptLists(blocks, today)
+  const daily = [
+    ...lists.filter((list) => list.kind !== 'goal'),
+    ...kept.map((list) => ({ ...list, title: BLOCKS })),
+  ]
   return [
-    ...(lists.some((list) => list.kind !== 'goal')
-      ? [summarySheet(lists, checks, blocks, today, freeMissOf(checklists))]
+    ...(daily.length > 0
+      ? [summarySheet(daily, checks, blocks, today, freeMissOf(checklists))]
       : []),
     ...sheets,
+    ...(kept.length > 0 ? [blockSheet(kept, checks, blocks, today)] : []),
     ...(avoided?.items.some((x) => x.since <= today)
       ? [avoidSheet(avoided, checks, today)]
       : []),

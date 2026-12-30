@@ -323,11 +323,11 @@ export function dayShare(
 }
 
 /**
- * How a list ticked each day went in the `span` days before the last `span`
+ * How lists ticked each day went in the `span` days before the last `span`
  * days, to compare the two. Null when there was nothing to count then.
  */
 export function shareBefore(
-  list: Checklist,
+  lists: Checklist[],
   checks: DayChecks[],
   blocks: TimeBlock[],
   today: string,
@@ -338,10 +338,13 @@ export function shareBefore(
   let counted = 0
   for (let i = 0; i < span; i++) {
     const day = dayKey(addDays(end, -i))
-    for (const item of list.items) {
-      const result = resultOn(list, checks, blocks, item, day, today)
-      if (result === 'done') done++
-      if (result === 'done' || result === 'missed') counted++
+    for (const list of lists) {
+      const listOnDay = listDay(list, checks, blocks, day, today)
+      for (const item of list.items) {
+        const result = resultIn(listOnDay, item, today)
+        if (result === 'done') done++
+        if (result === 'done' || result === 'missed') counted++
+      }
     }
   }
   return counted === 0 ? null : done / counted

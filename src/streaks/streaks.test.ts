@@ -13,6 +13,7 @@ import { listStats } from '../checklists/stats.ts'
 import {
   KEPT_BLOCKS,
   blockRun,
+  keptLists,
   keepsStreak,
   runOn,
   streakWarning,
@@ -185,4 +186,27 @@ test('the warning names the longest streaks', () => {
   })
   assert.ok(streakWarning(some(4)).body.endsWith('T3 (17 in a row)'))
   assert.ok(streakWarning(some(7)).body.endsWith('T3 (17 in a row) and 3 more'))
+})
+
+test('the time blocks that keep a streak come by name, up to their last day', () => {
+  const tea = { ...gym, id: 'tea', title: 'Afternoon tea', until: '2026-12-08' }
+  const once = { ...gym, id: 'once', days: undefined }
+  const quiet = { ...gym, id: 'quiet', streak: undefined }
+  const later = { ...gym, id: 'later', start: '2026-12-15T12:00:00.000Z' }
+  const lists = keptLists([gym, once, tea, quiet, later], '2026-12-10')
+  assert.deepEqual(
+    lists.map((x) => x.title),
+    ['Afternoon tea', gym.title],
+  )
+  assert.equal(lists[0].items[0].until, '2026-12-09')
+  assert.ok(!('until' in lists[1].items[0]))
+  // What it got to by its last day stays.
+  const done = ['2026-12-01', '2026-12-03', '2026-12-08'].map((day) => ({
+    id: `${KEPT_BLOCKS}@${day}`,
+    checklist: KEPT_BLOCKS,
+    day,
+    done: ['tea'],
+  }))
+  assert.equal(blockRun(tea, done, '2026-12-08'), 3)
+  assert.equal(blockRun(tea, done, '2026-12-20'), 3)
 })

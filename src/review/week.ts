@@ -14,7 +14,7 @@ import { topOn } from '../daily/top.ts'
 import { energyStats } from '../energy/energy.ts'
 import { focusStats } from '../focus/log.ts'
 import { freeMissOf } from '../streaks/freeMiss.ts'
-import { KEPT_BLOCKS, keepsStreak, listOfBlock } from '../streaks/streaks.ts'
+import { KEPT_BLOCKS, keptLists } from '../streaks/streaks.ts'
 
 /*
  * A week to look back on: how much of the checklists was done on its days, how
@@ -103,7 +103,7 @@ export function weekReview(
   const days = weekOf(day)
   const lists = inOrder(checklists)
   const daily = lists.filter((x) => x.kind !== 'goal')
-  const kept = blocks.filter(keepsStreak).map(listOfBlock)
+  const kept = keptLists(blocks, days[6])
   const all = [...daily, ...kept]
   const shareOn = (x: string) => dayShare(all, checks, blocks, x, today)
   const shares = days.map(shareOn)

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import type { TimeBlock, Weekday } from '../calendar/types.ts'
 import { setEnergy } from '../energy/energy.ts'
 import { noteFocused } from '../focus/log.ts'
 import { checklistSheets } from './export.ts'
@@ -279,4 +280,62 @@ test('the minutes focused are a sheet of their own', () => {
     checklistSheets([], both, [], '2026-12-18').map((x) => x.name),
     ['Energy', 'Focus'],
   )
+})
+
+test('time blocks that keep a streak are one sheet, and in the summary', () => {
+  const at = (day: number, hour: number) =>
+    new Date(2026, 11, day, hour).toISOString()
+  // Mondays, Wednesdays and Fridays from the 14th, and Wednesdays.
+  const gym = {
+    id: 'gym',
+    title: 'Gym',
+    start: at(14, 18),
+    end: at(14, 19),
+    days: [0, 2, 4] as Weekday[],
+    skipped: ['2026-12-16'],
+    streak: true,
+  }
+  const call = { ...gym, id: 'call', title: 'Call home', start: at(16, 20) }
+  const blocks: TimeBlock[] = [
+    gym,
+    { ...call, end: at(16, 21), days: [2], skipped: undefined },
+    // Still to start, and one without a streak.
+    { ...gym, id: 'later', start: at(28, 18), end: at(28, 19) },
+    { ...gym, id: 'plain', streak: undefined },
+  ]
+  const checks = [
+    { id: 'a', checklist: 'kept-blocks', day: '2026-12-14', done: ['gym'] },
+    { id: 'b', checklist: 'kept-blocks', day: '2026-12-16', done: ['call'] },
+  ].map((x) => ({ ...x, id: `${x.checklist}@${x.day}` }))
+  const sheets = checklistSheets([], checks, blocks, '2026-12-21')
+  assert.deepEqual(
+    sheets.map((x) => x.name),
+    ['Summary', 'Time blocks'],
+  )
+  const yes = { number: 1, fill: 'green' }
+  const no = { number: 0, fill: 'red' }
+  assert.deepEqual(sheets[1].rows, [
+    ['Date', 'Call home', 'Gym'].map((text) => ({ text, bold: true })),
+    [{ day: '2026-12-14' }, null, yes],
+    [{ day: '2026-12-16' }, yes, null],
+    [{ day: '2026-12-18' }, null, no],
+    // Today, and not done yet.
+    [{ day: '2026-12-21' }, null, null],
+  ])
+  assert.deepEqual(
+    sheets[0].rows.slice(1),
+    [
+      ['Time blocks', 'Call home', 1, 1, 1, 1, 1],
+      ['Time blocks', 'Gym', 1, 2, 0.5, 0, 1],
+    ].map(([list, item, done, counted, share, streak, best]) => [
+      { text: list },
+      { text: item },
+      { number: done },
+      { number: counted },
+      { number: share, percent: true },
+      { number: streak },
+      { number: best },
+    ]),
+  )
+  assert.deepEqual(checklistSheets([], checks, blocks, '2026-12-13'), [])
 })

@@ -41,10 +41,21 @@ export const listOfBlock = (block: TimeBlock): Checklist => ({
       id: block.id,
       title: block.title,
       since: dayKey(new Date(block.start)),
+      ...(block.until && {
+        until: dayKey(addDays(fromDayKey(block.until), 1)),
+      }),
       rewards: block.rewards,
     },
   ],
 })
+
+/** One for every time block that keeps a streak and began by `day`, by name. */
+export const keptLists = (blocks: TimeBlock[], day: string): Checklist[] =>
+  blocks
+    .filter(keepsStreak)
+    .map(listOfBlock)
+    .filter((x) => x.items[0].since <= day)
+    .sort((a, b) => a.title.localeCompare(b.title))
 
 /**
  * How many times in a row each of `items` was done by the end of `day`. One
@@ -179,10 +190,7 @@ export function streaksAtRisk(
   day: string,
 ): AtRisk[] {
   const freeMiss = freeMissOf(checklists)
-  const lists = [
-    ...listsToTick(checklists),
-    ...blocks.filter(keepsStreak).map(listOfBlock),
-  ]
+  const lists = [...listsToTick(checklists), ...keptLists(blocks, day)]
   return lists
     .filter((list) => list.streak !== false)
     .flatMap((list) => {

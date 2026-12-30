@@ -12,6 +12,7 @@ import { longDate, weekdayName } from './dayNames'
 import { HabitChart } from './HabitChart'
 import { hueOf } from './habitColours'
 import { freeMissOf, type FreeMiss } from '../streaks/freeMiss'
+import { KEPT_BLOCKS, keptLists } from '../streaks/streaks'
 import {
   listStats,
   percentOf,
@@ -60,14 +61,23 @@ function WeekdayShares({ shares }: { shares: WeekdayShare[] }) {
   )
 }
 
-/** How a list that is ticked each day went, item by item. */
+/** Lists ticked each day that are shown as one, such as all time blocks. */
+interface Group {
+  id: string
+  title: string
+  lists: Checklist[]
+}
+
+/** How something that is ticked each day went, item by item. */
 function DailyStats({
-  list,
+  title,
+  lists,
   span,
   freeMiss,
   ...rest
 }: Omit<Props, 'checklists'> & {
-  list: Checklist
+  title: string
+  lists: Checklist[]
   span: Span
   freeMiss: FreeMiss
 }) {
@@ -75,20 +85,24 @@ function DailyStats({
   // Worked out again only when the ticks, blocks or day change: the app
   // redraws on its own, for one at each sync, and years of ticks take time.
   const stats = useMemo(
-    () => listStats(list, checks, blocks, today, span, today, freeMiss),
-    [list, checks, blocks, today, span, freeMiss],
+    () =>
+      lists.flatMap((list) =>
+        listStats(list, checks, blocks, today, span, today, freeMiss),
+      ),
+    [lists, checks, blocks, today, span, freeMiss],
   )
   const share = useMemo(
-    () => shareBefore(list, checks, blocks, today, span),
-    [list, checks, blocks, today, span],
+    () => shareBefore(lists, checks, blocks, today, span),
+    [lists, checks, blocks, today, span],
   )
+  if (stats.length === 0) return null
   const done = stats.reduce((n, x) => n + x.done, 0)
   const counted = stats.reduce((n, x) => n + x.counted, 0)
   const now = Math.round((done / counted) * 100)
   const before = share === null ? null : Math.round(share * 100)
   return (
-    <section className="card checklist" aria-label={list.title}>
-      <h2>{list.title}</h2>
+    <section className="card checklist" aria-label={title}>
+      <h2>{title}</h2>
       <p className="checklist-meta">
         {counted === 0
           ? 'Nothing to count yet'
@@ -108,7 +122,7 @@ function DailyStats({
               <span className="check-title">{s.item.title}</span>
               <span className="stats-numbers">
                 {[
-                  list.streak !== false &&
+                  lists.every((x) => x.streak !== false) &&
                     s.item.streak !== false &&
                     `Streak ${s.streak}, best ${s.best}`,
                   s.counted > 0 && `${s.done} of ${s.counted} days`,
@@ -173,24 +187,33 @@ function GoalStats({ list, today }: { list: Checklist; today: string }) {
 /**
  * Every checklist with something on it: for lists ticked each day, each
  * item's streak, best run and how the last 7, 30 or 90 days went; for goals,
- * each step. The day's energy and the time focused come first, once there is any,
+ * each step. Time blocks that keep a streak are after them, as one. The day's energy and the time focused come first, once there is any,
  * and things to avoid last.
  */
-export function ChecklistStats({ checklists, ...rest }: Props) {
+export function ChecklistStats({ checklists, checks, blocks, today }: Props) {
   const [span, setSpan] = useState<Span>(30)
-  const lists = inOrder(listsToTick(checklists)).filter(
-    (x) => x.items.length > 0,
-  )
-  const energy = firstEnergyDay(rest.checks) !== undefined
-  const focused = firstFocusDay(rest.checks) !== undefined
+  const groups = useMemo((): Group[] => {
+    const kept = keptLists(blocks, today)
+    return [
+      ...inOrder(listsToTick(checklists))
+        .filter((x) => x.items.length > 0)
+        .map((list) => ({ id: list.id, title: list.title, lists: [list] })),
+      ...(kept.length > 0
+        ? [{ id: KEPT_BLOCKS, title: 'Time blocks', lists: kept }]
+        : []),
+    ]
+  }, [checklists, blocks, today])
+  const energy = firstEnergyDay(checks) !== undefined
+  const focused = firstFocusDay(checks) !== undefined
   const avoided = checklists.find(
-    (x) => x.id === AVOID && x.items.some((y) => isListed(y, rest.today)),
+    (x) => x.id === AVOID && x.items.some((y) => isListed(y, today)),
   )
-  if (lists.length === 0 && !energy && !focused && !avoided) {
+  if (groups.length === 0 && !energy && !focused && !avoided) {
     return (
       <p className="list-empty">
-        Statistics show here once a checklist has something on it, or the day’s
-        energy was set or the focus timer used on Today.
+        Statistics show here once a checklist has something on it, a time block
+        keeps a streak, or the day’s energy was set or the focus timer used on
+        Today.
       </p>
     )
   }
@@ -210,30 +233,29 @@ export function ChecklistStats({ checklists, ...rest }: Props) {
           </label>
         ))}
       </fieldset>
-      {energy && (
-        <EnergyStatistics checks={rest.checks} today={rest.today} span={span} />
-      )}
-      {focused && (
-        <FocusStatistics checks={rest.checks} today={rest.today} span={span} />
-      )}
-      {lists.map((list) =>
-        list.kind === 'goal' ? (
-          <GoalStats key={list.id} list={list} today={rest.today} />
+      {energy && <EnergyStatistics checks={checks} today={today} span={span} />}
+      {focused && <FocusStatistics checks={checks} today={today} span={span} />}
+      {groups.map(({ id, title, lists }) =>
+        lists[0].kind === 'goal' ? (
+          <GoalStats key={id} list={lists[0]} today={today} />
         ) : (
           <DailyStats
-            key={list.id}
-            list={list}
+            key={id}
+            title={title}
+            lists={lists}
             span={span}
             freeMiss={freeMissOf(checklists)}
-            {...rest}
+            checks={checks}
+            blocks={blocks}
+            today={today}
           />
         ),
       )}
       {avoided && (
         <AvoidStatistics
           list={avoided}
-          checks={rest.checks}
-          today={rest.today}
+          checks={checks}
+          today={today}
           span={span}
         />
       )}
