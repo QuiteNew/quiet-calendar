@@ -1,4 +1,4 @@
-import { LINE } from '../daily/dayLine.ts'
+import { LINE } from '../checklists/checklist.ts'
 import { TOP } from '../daily/top.ts'
 import { ENERGY } from '../energy/energy.ts'
 import type { DayChecks } from './types.ts'

@@ -1,6 +1,7 @@
 import { useState, type ComponentProps } from 'react'
 import { BackupSettings } from './calendar/BackupSettings'
 import { desktop } from './desktop'
+import { LineSettings } from './daily/LineSettings'
 import { DesktopSettings } from './DesktopSettings'
 import { NotificationToggle } from './notifications/NotificationToggle'
 import { PalettePicker, ThemePicker } from './PalettePicker'
@@ -14,6 +15,7 @@ import { chooseWeekStart, savedWeekStart, type WeekStart } from './weekStart'
 interface Props {
   notifications: ComponentProps<typeof NotificationToggle>
   streaks: ComponentProps<typeof StreakSettings>
+  line: ComponentProps<typeof LineSettings>
   sync: ComponentProps<typeof SyncSettings>
   backup: Omit<ComponentProps<typeof BackupSettings>, 'onSettingsApplied'>
   timeZone: ComponentProps<typeof TimeZoneSettings>
@@ -58,6 +60,7 @@ function WeekStartPicker({ onChange }: { onChange: () => void }) {
 export function Settings({
   notifications,
   streaks,
+  line,
   sync,
   backup,
   timeZone,
@@ -81,6 +84,11 @@ export function Settings({
       <section className="card" aria-labelledby="settings-streaks">
         <h2 id="settings-streaks">Streaks</h2>
         <StreakSettings {...streaks} />
+      </section>
+
+      <section className="card" aria-labelledby="settings-line">
+        <h2 id="settings-line">One line about today</h2>
+        <LineSettings {...line} />
       </section>
 
       {desktop && (

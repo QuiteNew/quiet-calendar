@@ -27,6 +27,7 @@ import { useCalendarData } from './calendar/useCalendarData'
 import {
   AVOID,
   HABITS,
+  LINE,
   STREAKS,
   amountOn,
   blockProgress,
@@ -593,6 +594,11 @@ function App() {
               onChange: calendar.setStreakWarning,
               freeMiss: isFreeMissOn(freeMiss, dayKey(new Date())),
               onFreeMiss: (on) => calendar.setFreeMiss(on, dayKey(new Date())),
+            }}
+            line={{
+              remindAt: calendar.checklists.find((x) => x.id === LINE)
+                ?.remindAt,
+              onChange: calendar.setLineReminder,
             }}
             sync={{
               status: sync.status,

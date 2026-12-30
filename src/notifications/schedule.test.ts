@@ -2,7 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { DayChecks } from '../calendar/types.ts'
 import { withoutRepeats } from './missed.ts'
-import { emptyHabits, emptyStreaks } from '../checklists/checklist.ts'
+import {
+  emptyHabits,
+  emptyLine,
+  emptyStreaks,
+} from '../checklists/checklist.ts'
+import { setLine } from '../daily/dayLine.ts'
 import { planNativeSchedule } from './nativePlan.ts'
 import { alertsBetween, inTime, stillDue } from './schedule.ts'
 
@@ -394,6 +399,69 @@ test('a streak about to be lost is warned about once a day, until it is safe', (
     }).alerts.map((a) => new Date(a.at).getDate())
   assert.deepEqual(planned(ticked(20, 21)), [22])
   assert.deepEqual(planned(ticked(20, 21, 22)), [23])
+})
+
+test('the line about a day is reminded of in the evening, until it is there', () => {
+  const lists = (remindAt?: string) => [{ ...emptyLine(), remindAt }]
+  const noon = (d: number) => new Date(2026, 11, d, 12).getTime()
+  const reminders = (checks: DayChecks[] = [], at?: string) =>
+    alertsBetween([], [], noon(20), noon(23), { checklists: lists(at), checks })
+  // Off until a time is set.
+  assert.deepEqual(reminders(), [])
+  const all = reminders([], '21:00')
+  assert.deepEqual(
+    all.map((a) => a.at),
+    [20, 21, 22].map((d) => new Date(2026, 11, d, 21).getTime()),
+  )
+  assert.equal(all[0].title, 'One line about today')
+  // Only the days without one, and one that was emptied is none.
+  let checks = setLine([], '2026-12-21', 'Snow at last.', 1)
+  checks = setLine(checks, '2026-12-22', 'Tea', 1)
+  checks = setLine(checks, '2026-12-22', '', 2)
+  assert.deepEqual(
+    reminders(checks, '21:00').map((a) => a.line),
+    ['2026-12-20', '2026-12-22'],
+  )
+  // Moved to later the same day, it comes again.
+  assert.notEqual(reminders([], '22:30')[0].key, all[0].key)
+
+  const [alert] = all
+  const evening = alert.at + 60_000
+  const still = (checks: DayChecks[], now = evening) =>
+    stillDue([alert], { checklists: lists('21:00'), checks }, [], now)
+  assert.deepEqual(still([]), [alert])
+  assert.deepEqual(still(checks), [alert])
+  assert.deepEqual(still(setLine([], '2026-12-20', 'Tea', 1)), [])
+  // After midnight, today is another day.
+  const midnight = new Date(2026, 11, 21).getTime()
+  assert.ok(inTime(alert, midnight - 1))
+  assert.ok(!inTime(alert, midnight))
+  assert.deepEqual(still([], midnight), [])
+
+  // Android has one for every evening, and none for today once it is written.
+  const planned = (checks: DayChecks[]) =>
+    planNativeSchedule([], [], noon(20), {
+      checklists: lists('21:00'),
+      checks,
+    }).alerts.map((a) => a.line)
+  assert.equal(planned([]).length, 30)
+  assert.equal(planned([])[0], '2026-12-20')
+  assert.equal(planned(setLine([], '2026-12-20', 'Tea', 1))[0], '2026-12-21')
+})
+
+test('the line about a day is reminded of once on days of any length', () => {
+  const checklists = [{ ...emptyLine(), remindAt: '02:30' }]
+  const all = alertsBetween(
+    [],
+    [],
+    new Date(2026, 0, 1).getTime(),
+    new Date(2027, 0, 1).getTime(),
+    { checklists, checks: [] },
+  )
+  assert.equal(all.length, 365)
+  assert.equal(new Set(all.map((a) => a.line)).size, 365)
+  assert.equal(new Set(all.map((a) => a.key)).size, 365)
+  for (const a of all) assert.ok(inTime(a, a.at), a.key)
 })
 
 test('warnings are quick to work out with years of ticks', () => {

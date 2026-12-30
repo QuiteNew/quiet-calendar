@@ -91,6 +91,9 @@ with the lines of the last few days under it. All your lines opens every one of
 them, to search, read again and change, with a place for yesterday when it was
 forgotten. The Excel export has them on a sheet.
 
+Settings can remind you of it in the evening, at 21:00 or another time. It is
+one notification a day, and only while nothing is written yet.
+
 The month view shows the month as weeks from Monday, or from Sunday when
 **Week** in Settings says so, with each day's first few entries in the grid, or
 a dot for each on a phone. Picking a day lists everything on it underneath, and
@@ -577,6 +580,7 @@ quiet-calendar/
 │   │   ├── LineToday.tsx       # today's, with the last few under it
 │   │   ├── PastLines.tsx       # every line, to search and change
 │   │   ├── LineField.tsx       # the field a line is written in
+│   │   ├── LineSettings.tsx    # the evening reminder of it, in Settings
 │   │   ├── top.ts              # the three things that matter most on a day
 │   │   └── TopThree.tsx        # writing them down and ticking them off
 │   ├── energy/

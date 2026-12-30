@@ -13,6 +13,7 @@ import {
   emptyEveryDay,
   emptyHabits,
   emptyList,
+  emptyLine,
   emptyStreaks,
   firstDayFor,
   habitsResting,
@@ -401,13 +402,15 @@ test('a habit on hold is not due, and other days stay as they were', () => {
 })
 
 test('what is kept as a list for other things is not one to tick', () => {
-  const lists = [emptyHabits(), emptyAvoid(), emptyStreaks(), emptyEveryDay()]
+  const others = [emptyAvoid(), emptyStreaks(), emptyLine()]
+  const lists = [emptyHabits(), ...others, emptyEveryDay()]
   assert.deepEqual(
     listsToTick(lists).map((x) => x.id),
     ['habits', 'every-day'],
   )
-  for (const list of [emptyAvoid(), emptyStreaks()]) {
+  for (const list of others) {
     assert.ok(isChecklist(list))
+    assert.deepEqual(emptyList(list.id), list)
     assert.ok(!isActiveOn(list, '1970-01-01', []))
     assert.ok(!isActiveOn(list, '2026-12-29', []))
   }

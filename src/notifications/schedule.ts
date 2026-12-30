@@ -9,6 +9,7 @@ import type {
   TimeBlock,
 } from '../calendar/types.ts'
 import {
+  LINE,
   STREAKS,
   amountOn,
   isActiveOn,
@@ -16,6 +17,7 @@ import {
   isRestDay,
   itemsOn,
 } from '../checklists/checklist.ts'
+import { lineOn } from '../daily/dayLine.ts'
 import { streakWarning, streaksAtRisk } from '../streaks/streaks.ts'
 import { noteButton, type HabitNote, type NoteButton } from './habitNote.ts'
 
@@ -40,6 +42,8 @@ export interface Alert {
   habit?: HabitNote & { button: NoteButton }
   /** For the warning about streaks, the day they would end with. */
   streaks?: string
+  /** For the reminder of the line about a day, that day. */
+  line?: string
 }
 
 /** A goal's reminder on `day`, if it is the deadline or the day before. */
@@ -151,17 +155,30 @@ function streakAlert(
   return { title, body, entry: { title, description: body }, streaks: day }
 }
 
+/** The reminder to write the line about `day`, or null once there is one. */
+function lineAlert(
+  checks: DayChecks[],
+  day: string,
+): Omit<Alert, 'at' | 'key'> | null {
+  if (lineOn(checks, day)) return null
+  const title = 'One line about today'
+  const body = 'What is worth remembering?'
+  return { title, body, entry: { title, description: body }, line: day }
+}
+
 /**
- * The warnings about streaks in (from, to]. A day to come only has the
- * streaks that nothing is missing from until then, as things are now.
+ * What `alertOn` has to say about each day in (from, to], at the time set for
+ * it on the list `id`. A day to come goes by how things are now, so a streak
+ * is only warned about there if nothing is missing from it until then.
  */
-function streakAlerts(
-  lists: Lists,
-  blocks: TimeBlock[],
+function onceADay(
+  id: string,
+  { checklists }: Lists,
   from: number,
   to: number,
+  alertOn: (day: string) => Omit<Alert, 'at' | 'key'> | null,
 ): Alert[] {
-  const time = lists.checklists.find((x) => x.id === STREAKS)?.remindAt
+  const time = checklists.find((x) => x.id === id)?.remindAt
   if (!time) return []
   const [h, m] = time.split(':').map(Number)
   const alerts: Alert[] = []
@@ -172,9 +189,9 @@ function streakAlerts(
   ) {
     const at = new Date(day).setHours(h, m, 0, 0)
     if (at <= from || at > to) continue
-    const alert = streakAlert(lists, blocks, dayKey(day))
+    const alert = alertOn(dayKey(day))
     // With its time, for one moved to later on the same day to come again.
-    const key = `streaks@${dayKey(day)}#${time.replace(':', '')}`
+    const key = `${id}@${dayKey(day)}#${time.replace(':', '')}`
     if (alert) alerts.push({ ...alert, key, at })
   }
   return alerts
@@ -182,15 +199,17 @@ function streakAlerts(
 
 /**
  * Whether there is still something to do about `alert`: the day after, a
- * streak it warned about is kept or lost.
+ * streak it warned about is kept or lost, and "today" is another day.
  */
-export const inTime = (alert: Alert, now: number): boolean =>
-  !alert.streaks || alert.streaks === dayKey(new Date(now))
+export function inTime(alert: Alert, now: number): boolean {
+  const day = alert.streaks ?? alert.line
+  return !day || day === dayKey(new Date(now))
+}
 
 /**
  * The alerts still worth showing among those that went off: a habit's
  * reminder says how far the habit is by now, and is gone once it is done, and
- * so is the warning about streaks.
+ * so are the warning about streaks and the reminder of the day's line.
  */
 export function stillDue(
   alerts: Alert[],
@@ -203,6 +222,10 @@ export function stillDue(
       const { streaks: day, key, at } = alert
       const left = streakAlert({ checklists, checks }, blocks, day)
       return left && inTime(alert, now) ? [{ ...left, key, at }] : []
+    }
+    if (alert.line) {
+      const written = lineOn(checks, alert.line)
+      return !written && inTime(alert, now) ? [alert] : []
     }
     if (!alert.habit) return [alert]
     const { id, day } = alert.habit
@@ -269,6 +292,11 @@ export function alertsBetween(
     }
   }
   alerts.push(...checklistAlerts(lists, blocks, from, to))
-  alerts.push(...streakAlerts(lists, blocks, from, to))
+  alerts.push(
+    ...onceADay(STREAKS, lists, from, to, (day) =>
+      streakAlert(lists, blocks, day),
+    ),
+    ...onceADay(LINE, lists, from, to, (day) => lineAlert(lists.checks, day)),
+  )
   return alerts.sort((a, b) => a.at - b.at)
 }

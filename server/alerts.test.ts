@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Checklist, DayChecks } from '../src/calendar/types.ts'
-import { emptyHabits, emptyStreaks } from '../src/checklists/checklist.ts'
+import {
+  emptyHabits,
+  emptyLine,
+  emptyStreaks,
+} from '../src/checklists/checklist.ts'
+import { setLine } from '../src/daily/dayLine.ts'
 import { deviceZone } from '../src/calendar/timeZones.ts'
 import type { Alert } from '../src/notifications/schedule.ts'
 import { pushDueAlerts } from './alerts.ts'
@@ -223,4 +228,29 @@ test('a warning about a streak is pushed that day and not after it', async () =>
   await pushDueAlerts(late.store, evening - minute, late.deliver)
   await pushDueAlerts(late.store, evening + 10 * 60 * minute, late.deliver)
   assert.deepEqual(late.sent, [])
+})
+
+test('the reminder of the line is pushed while there is none', async () => {
+  const evening = new Date(2026, 11, 22, 21).getTime()
+  const list = { ...emptyLine(), remindAt: '21:00' }
+  const kept = (kind: 'checklist' | 'checks', data: Checklist | DayChecks) => ({
+    id: data.id,
+    kind,
+    data,
+    updatedAt: 1,
+    deleted: false,
+  })
+  const pushed = async (written: string, now = evening + minute) => {
+    const { store, sent, deliver } = setUp()
+    const [line] = setLine([], '2026-12-22', written, 1)
+    store.apply([kept('checklist', list), kept('checks', line)])
+    await pushDueAlerts(store, evening - minute, deliver)
+    await pushDueAlerts(store, now, deliver)
+    await pushDueAlerts(store, now + minute, deliver)
+    return sent.map((a) => a.title)
+  }
+  assert.deepEqual(await pushed(''), ['One line about today'])
+  assert.deepEqual(await pushed('Snow at last.'), [])
+  // On a server that was off until the next morning.
+  assert.deepEqual(await pushed('', evening + 10 * 60 * minute), [])
 })

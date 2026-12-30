@@ -32,21 +32,21 @@ export const emptyHabits = (): Checklist => ({
   items: [],
 })
 
-/** Things to avoid, a list of its own on which a tick is nothing good. */
-export const AVOID = 'avoid'
-
-/**
- * Things to avoid as they start. The list runs on no day at all, so nothing on
- * it is ever due or missed, also in an app from before it.
- */
-export const emptyAvoid = (): Checklist => ({
-  id: AVOID,
-  title: 'Days since',
+/** A list that runs on no day at all, so nothing on it is ever due or missed. */
+const onNoDay = (id: string, title: string): Checklist => ({
+  id,
+  title,
   kind: 'period',
   from: '1970-01-02',
   to: '1970-01-01',
   items: [],
 })
+
+/** Things to avoid, a list of its own on which a tick is nothing good. */
+export const AVOID = 'avoid'
+
+/** Things to avoid as they start, never due, also in an app from before them. */
+export const emptyAvoid = () => onNoDay(AVOID, 'Days since')
 
 /** Holds what is set for all streaks, for every device to know. */
 export const STREAKS = 'streaks'
@@ -56,20 +56,27 @@ export const STREAKS = 'streaks'
  * the things to avoid, runs on no day. When to warn is its reminder time, and
  * its items are the times a free miss was on.
  */
-export const emptyStreaks = (): Checklist => ({
-  id: STREAKS,
-  title: 'Streaks',
-  kind: 'period',
-  from: '1970-01-02',
-  to: '1970-01-01',
-  items: [],
-})
+export const emptyStreaks = () => onNoDay(STREAKS, 'Streaks')
+
+/** What the line about each day is kept under; see daily/dayLine.ts. */
+export const LINE = 'line'
+
+/** Holds when to be reminded of the line, as its reminder time. */
+export const emptyLine = () => onNoDay(LINE, 'One line a day')
+
+const NOT_TO_TICK = [AVOID, STREAKS, LINE]
 
 /** The lists that are for ticking off, without those kept for other things. */
 export const listsToTick = (lists: Checklist[]): Checklist[] =>
-  lists.filter((x) => x.id !== AVOID && x.id !== STREAKS)
+  lists.filter((x) => !NOT_TO_TICK.includes(x.id))
 
-const ALWAYS_THERE = [emptyEveryDay, emptyHabits, emptyAvoid, emptyStreaks]
+const ALWAYS_THERE = [
+  emptyEveryDay,
+  emptyHabits,
+  emptyAvoid,
+  emptyStreaks,
+  emptyLine,
+]
 
 /** The list with this id as it starts, if it is one that is always there. */
 export const emptyList = (id: string): Checklist | null =>

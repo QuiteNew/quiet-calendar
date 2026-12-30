@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import {
   AVOID,
   HABITS,
+  LINE,
   STREAKS,
   amountOn,
   checksId,
   emptyList,
-  emptyStreaks,
   firstDayFor,
   removeItem,
   setAmount,
@@ -19,7 +19,7 @@ import {
 } from '../checklists/checklist'
 import { changedList, stampedList } from '../checklists/mergeLists'
 import type { HabitFields } from '../checklists/habitColours'
-import { LINE, setLine } from '../daily/dayLine'
+import { setLine } from '../daily/dayLine'
 import { TOP, setTop } from '../daily/top'
 import { newId } from '../newId'
 import { withFreeMiss } from '../streaks/freeMiss'
@@ -83,19 +83,20 @@ const listChanged = (d: CalendarData, next: Checklist) =>
 const markUnsynced = (d: CalendarData, id: string) =>
   d.unsynced.includes(id) ? d.unsynced : [...d.unsynced, id]
 
-/** The list with the settings for streaks changed by `change`. */
-function streaksChanged(
+/** One of the lists that hold settings for all devices, changed by `change`. */
+function settingsChanged(
   d: CalendarData,
+  id: typeof STREAKS | typeof LINE,
   change: (list: Checklist) => Checklist,
 ): CalendarData {
-  const list = d.checklists.find((x) => x.id === STREAKS) ?? emptyStreaks()
+  const list = d.checklists.find((x) => x.id === id) ?? emptyList(id)!
   return {
     ...d,
     checklists: [
-      ...d.checklists.filter((x) => x.id !== STREAKS),
+      ...d.checklists.filter((x) => x.id !== id),
       listChanged(d, change(list)),
     ],
-    unsynced: markUnsynced(d, STREAKS),
+    unsynced: markUnsynced(d, id),
   }
 }
 
@@ -460,11 +461,18 @@ export function useCalendarData() {
       }),
     /** Sets the time to warn about streaks at, or switches that off. */
     setStreakWarning: (remindAt: string | undefined) =>
-      setData((d) => streaksChanged(d, (list) => ({ ...list, remindAt }))),
+      setData((d) =>
+        settingsChanged(d, STREAKS, (list) => ({ ...list, remindAt })),
+      ),
+    /** Sets the time to be reminded of the day's line, or switches that off. */
+    setLineReminder: (remindAt: string | undefined) =>
+      setData((d) =>
+        settingsChanged(d, LINE, (list) => ({ ...list, remindAt })),
+      ),
     /** Switches the free miss on or off, from `today` on. */
     setFreeMiss: (on: boolean, today: string) =>
       setData((d) =>
-        streaksChanged(d, (list) => withFreeMiss(list, on, today)),
+        settingsChanged(d, STREAKS, (list) => withFreeMiss(list, on, today)),
       ),
     /** Sets how much energy there is on `day`, or takes it away. */
     setEnergy: (day: string, level: number | undefined) =>

@@ -1,14 +1,13 @@
 import { addDays, dayKey, fromDayKey } from '../calendar/dates.ts'
 import { matches } from '../calendar/search.ts'
 import type { DayChecks } from '../calendar/types.ts'
-import { setText, textOn } from '../checklists/checklist.ts'
+import { LINE, setText, textOn } from '../checklists/checklist.ts'
 
 /*
  * One line about each day, to remember it by. They are kept as a day's record
- * like the top 3, under a name no list has.
+ * like the top 3, under the name of a list that only has the time of the reminder.
  */
 
-export const LINE = 'line'
 const TEXT = 'text'
 
 export interface DayLine {
