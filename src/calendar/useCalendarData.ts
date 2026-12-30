@@ -25,6 +25,7 @@ import { newId } from '../newId'
 import { withFreeMiss } from '../streaks/freeMiss'
 import type { Earned } from '../streaks/rewards'
 import { ENERGY, setEnergy } from '../energy/energy'
+import { FOCUS, noteFocused } from '../focus/log'
 import {
   isSaved,
   loadData,
@@ -480,6 +481,13 @@ export function useCalendarData() {
         ...d,
         checks: setEnergy(d.checks, day, level),
         unsynced: markUnsynced(d, checksId(ENERGY, day)),
+      })),
+    /** Notes a stretch of focus that was started on `day`. */
+    noteFocused: (day: string, id: string, minutes: number) =>
+      setData((d) => ({
+        ...d,
+        checks: noteFocused(d.checks, day, id, minutes),
+        unsynced: markUnsynced(d, checksId(FOCUS, day)),
       })),
     /** Writes `text` down for a place on `day`, or clears it. */
     setText: (list: string, day: string, item: string, text: string) =>

@@ -209,7 +209,7 @@ function App() {
     checklists: calendar.checklists,
     checks: calendar.checks,
   }
-  const focusTimer = useFocus()
+  const focusTimer = useFocus(calendar.noteFocused)
   const nativeNotifications = useNativeNotifications(
     reminders,
     blocks,

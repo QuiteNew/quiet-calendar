@@ -70,7 +70,8 @@ goes on while the page is reloaded or the app closed. Each device has its own. A
 notification says when it is time for the break and when that is over: on
 Android also with the app closed, in the desktop app with its window closed, and
 on the website while a page of it is open, where a browser can be up to a minute
-late in a tab that isn't looked at.
+late in a tab that isn't looked at. The minutes focused are kept for each day,
+also of a stretch stopped early, and those of all your devices are added up.
 
 An exam, a trip or a birthday can be counted down to. Switch **Count down the
 days** on in its sheet and Today lists it under Days until, the nearest first,
@@ -266,13 +267,14 @@ did; Every day can be renamed and given a reminder, but not ended or deleted.
 Week, next to Day at the top of the tab, looks back on a week, and the arrows,
 keys and a swipe move to the ones before. It says how much of everything was
 done, compared to the week before, with a bar for each day, and has the energy
-of the days next to it. Day by day has the line written about each day and its
-top 3, done or not. Under that is every habit, item and time block that keeps a
-streak, with its seven days, how many of them it was done and how many in a row
-that made by then, and the steps of goals that were done. Rewards taken that
-week and how often each thing to avoid happened come last. The week that is on
-leaves out what is still open today. On the last day of a week and the first one
-after it, a row on the Today page opens the week to look back on.
+of the days and the minutes focused next to it. Day by day has the line written
+about each day and its top 3, done or not. Under that is every habit, item and
+time block that keeps a streak, with its seven days, how many of them it was
+done and how many in a row that made by then, and the steps of goals that were
+done. Rewards taken that week and how often each thing to avoid happened come
+last. The week that is on leaves out what is still open today. On the last day
+of a week and the first one after it, a row on the Today page opens the week to
+look back on.
 
 Month shows the month with each day shaded by how much of that day's lists was
 done, from an outline for nothing to full colour for everything on it, today
@@ -287,16 +289,16 @@ for a day done, an outline for a day missed and a dot for a day it wasn't on the
 list. Each list also gets a bar for every weekday showing how often it was done
 on that day, and says which weekday it is missed most. A goal shows each step
 and the day it was done. The day's energy comes first, with its average, a bar
-for each day and the weekday it is lowest on. Export to Excel at the bottom of
-the tab saves one .xlsx file: a Summary sheet first, with each item's days done
-in the last 30, its share done and its streaks, then a sheet for every
-checklist. For lists ticked each day the days run down the left and the items
-across the top, with 1 on green for done and 0 on red for not done, and an empty
-cell on a day the item wasn't on the list yet or a habit isn't for that weekday,
-or today for what isn't done yet. A counted habit has how much was done each day
-instead, on green once it reached its goal, and its average a day in the
-summary. A goal's sheet lists its steps and the day each was done, and the day's
-energy has a sheet of its own.
+for each day and the weekday it is lowest on, and the time focused after it.
+Export to Excel at the bottom of the tab saves one .xlsx file: a Summary sheet
+first, with each item's days done in the last 30, its share done and its
+streaks, then a sheet for every checklist. For lists ticked each day the days
+run down the left and the items across the top, with 1 on green for done and 0
+on red for not done, and an empty cell on a day the item wasn't on the list yet
+or a habit isn't for that weekday, or today for what isn't done yet. A counted
+habit has how much was done each day instead, on green once it reached its goal,
+and its average a day in the summary. A goal's sheet lists its steps and the day
+each was done, and the day's energy has a sheet of its own.
 
 Entries are saved in the browser. When sync is turned on, every change is also
 sent to your server and the other devices pick it up within half a minute. If
@@ -599,6 +601,8 @@ quiet-calendar/
 │   │   ├── focus.ts            # a stretch of focus and a break, by the clock
 │   │   ├── focusAlerts.ts      # what is said at the end of each
 │   │   ├── useFocus.ts         # the one on this device, the same in every tab
+│   │   ├── log.ts              # the minutes focused, kept like a day's ticks
+│   │   ├── FocusStatistics.tsx # how many lately, in Statistics
 │   │   └── FocusCard.tsx       # the timer on the Today page
 │   ├── energy/
 │   │   ├── energy.ts           # the day's energy, kept like a day's ticks

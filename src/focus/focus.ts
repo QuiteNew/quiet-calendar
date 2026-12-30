@@ -1,3 +1,6 @@
+import { dayKey } from '../calendar/dates.ts'
+import { isDayKey } from '../calendar/shape.ts'
+
 /*
  * A stretch of focus with a break after it. Nothing counts down: it is kept as
  * the moment it was started, so it goes on by the clock while the page is
@@ -12,12 +15,16 @@ export interface FocusLengths {
 
 export interface Focus extends FocusLengths {
   id: string
+  /** The day it was started on, as a local date (2026-12-30). */
+  day: string
   /** What it is for, when it was started from a time block. */
   title?: string
   /** How much of it was over, in ms, when it last went on. */
   done: number
   /** When it last went on, in ms. Missing while it is paused. */
   since?: number
+  /** Whether its minutes were noted down; see log.ts. */
+  noted?: true
 }
 
 export const USUAL_LENGTHS: FocusLengths = { work: 25, rest: 5 }
@@ -36,7 +43,15 @@ export const started = (
   { work, rest }: FocusLengths,
   title: string | undefined,
   now: number,
-): Focus => ({ id, work, rest, ...(title && { title }), done: 0, since: now })
+): Focus => ({
+  id,
+  day: dayKey(new Date(now)),
+  work,
+  rest,
+  ...(title && { title }),
+  done: 0,
+  since: now,
+})
 
 /** How much of it is over at `now`, in ms, break included. */
 const elapsed = ({ done, since }: Focus, now: number) =>
@@ -78,6 +93,10 @@ export function focusAt(focus: Focus, now: number): FocusNow | null {
   return null
 }
 
+/** How many whole minutes of `focus` were spent focusing by `now`. */
+export const minutesFocused = (focus: Focus, now: number): number =>
+  Math.min(focus.work, Math.floor(elapsed(focus, now) / MINUTE))
+
 /** "24:59", counting a second that has begun, so it starts at the full time. */
 export function timeLeft(ms: number): string {
   const seconds = Math.ceil(ms / 1000)
@@ -104,14 +123,19 @@ export function readFocus(saved: string | null): SavedFocus {
     return isLength('work', work) && isLength('rest', rest)
   }
   const isFocus = (x: unknown): x is Focus => {
-    const { id, title, done, since } = Object(x) as Record<string, unknown>
+    const { id, day, title, done, since, noted } = Object(x) as Record<
+      string,
+      unknown
+    >
     return (
       haveLengths(x) &&
       typeof id === 'string' &&
+      isDayKey(day) &&
       (title === undefined || typeof title === 'string') &&
       Number.isFinite(done) &&
       (done as number) >= 0 &&
-      (since === undefined || Number.isFinite(since))
+      (since === undefined || Number.isFinite(since)) &&
+      (noted === undefined || noted === true)
     )
   }
   return {

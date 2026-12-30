@@ -10,6 +10,7 @@ import { EnergyBattery } from '../energy/EnergyBattery'
 import { laterDays, tooMuch, type Move } from '../energy/lighter'
 import { TooMuch } from '../energy/TooMuch'
 import { FocusCard } from '../focus/FocusCard'
+import { focusedOn } from '../focus/log'
 import type { FocusTimer } from '../focus/useFocus'
 import { freeMissOf } from '../streaks/freeMiss'
 import { rewardsNow, type Earned } from '../streaks/rewards'
@@ -217,7 +218,11 @@ export function TodayView({
         )}
       </section>
 
-      <FocusCard timer={focusTimer} title={current?.entry.title} />
+      <FocusCard
+        timer={focusTimer}
+        title={current?.entry.title}
+        today={focusedOn(checks, thisDay)}
+      />
 
       <RewardsEarned
         checklists={checklists}

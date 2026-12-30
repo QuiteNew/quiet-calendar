@@ -3,6 +3,8 @@ import { weekOrder } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { firstEnergyDay } from '../energy/energy'
 import { EnergyStatistics } from '../energy/EnergyStatistics'
+import { FocusStatistics } from '../focus/FocusStatistics'
+import { everFocused } from '../focus/log'
 import { AvoidStatistics } from './AvoidStatistics'
 import { AVOID, inOrder, isListed, listsToTick } from './checklist'
 import { DaySquare } from './DaySquare'
@@ -171,8 +173,8 @@ function GoalStats({ list, today }: { list: Checklist; today: string }) {
 /**
  * Every checklist with something on it: for lists ticked each day, each
  * item's streak, best run and how the last 7, 30 or 90 days went; for goals,
- * each step. The day's energy comes first, once it was ever set, and things to
- * avoid last.
+ * each step. The day's energy and the time focused come first, once there is any,
+ * and things to avoid last.
  */
 export function ChecklistStats({ checklists, ...rest }: Props) {
   const [span, setSpan] = useState<Span>(30)
@@ -180,14 +182,15 @@ export function ChecklistStats({ checklists, ...rest }: Props) {
     (x) => x.items.length > 0,
   )
   const energy = firstEnergyDay(rest.checks) !== undefined
+  const focused = everFocused(rest.checks)
   const avoided = checklists.find(
     (x) => x.id === AVOID && x.items.some((y) => isListed(y, rest.today)),
   )
-  if (lists.length === 0 && !energy && !avoided) {
+  if (lists.length === 0 && !energy && !focused && !avoided) {
     return (
       <p className="list-empty">
         Statistics show here once a checklist has something on it, or the day’s
-        energy was set on Today.
+        energy was set or the focus timer used on Today.
       </p>
     )
   }
@@ -209,6 +212,9 @@ export function ChecklistStats({ checklists, ...rest }: Props) {
       </fieldset>
       {energy && (
         <EnergyStatistics checks={rest.checks} today={rest.today} span={span} />
+      )}
+      {focused && (
+        <FocusStatistics checks={rest.checks} today={rest.today} span={span} />
       )}
       {lists.map((list) =>
         list.kind === 'goal' ? (

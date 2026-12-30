@@ -66,10 +66,13 @@ function whatFollows(focus: Focus, { part, left }: FocusNow, now: number) {
 export function FocusCard({
   timer,
   title,
+  today,
 }: {
   timer: FocusTimer
   /** The time block that is on now, to start it for. */
   title?: string
+  /** The minutes focused today, by all devices. */
+  today: number
 }) {
   const { focus } = timer
   const [now, setNow] = useState(Date.now)
@@ -91,6 +94,7 @@ export function FocusCard({
         <h2 id="focus">{title ? `Focus on ${title}` : 'Focus'}</h2>
         <button onClick={() => timer.start(title)}>Start</button>
         <Lengths lengths={timer.lengths} onChange={timer.setLengths} />
+        {today > 0 && <p>{formatDuration(today)} focused today</p>}
       </section>
     )
   }

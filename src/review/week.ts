@@ -12,6 +12,7 @@ import { dayShare, listStats, type ItemStats } from '../checklists/stats.ts'
 import { lineOn } from '../daily/dayLine.ts'
 import { topOn } from '../daily/top.ts'
 import { energyStats } from '../energy/energy.ts'
+import { focusStats } from '../focus/log.ts'
 import { freeMissOf } from '../streaks/freeMiss.ts'
 import { KEPT_BLOCKS, keepsStreak, listOfBlock } from '../streaks/streaks.ts'
 
@@ -74,6 +75,8 @@ export interface Week {
   notes: DayNotes[]
   /** The energy of each day it was set on, on average, and the week before. */
   energy?: { levels: (number | undefined)[]; average: number; before?: number }
+  /** The minutes focused on each day, if any, and the week before. */
+  focus?: { minutes: number[]; total: number; before?: number }
   /** The rewards taken, by day, with what earned them. */
   rewards: { id: string; day: string; text: string; title: string }[]
   /** Things to avoid, with how each day went, as far as the week has come. */
@@ -107,6 +110,7 @@ export function weekReview(
   const before = sum(weekOf(weeksAfter(day, -1)).map(shareOn))
 
   const energy = energyStats(checks, days[6], 7)
+  const focus = focusStats(checks, days[6], 7)
   const rewarded = [...checklists.flatMap((x) => x.items), ...blocks]
   const avoided = checklists.find((x) => x.id === AVOID)?.items ?? []
 
@@ -162,6 +166,15 @@ export function weekReview(
             levels: energy.days.map((x) => x.level),
             average: energy.average,
             before: energy.before,
+          },
+        }),
+    ...(focus.total === 0
+      ? {}
+      : {
+          focus: {
+            minutes: focus.days.map((x) => x.minutes),
+            total: focus.total,
+            before: focus.before,
           },
         }),
     rewards: rewarded

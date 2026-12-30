@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import {
   USUAL_LENGTHS,
   focusAt,
+  minutesFocused,
   paused,
   readFocus,
   resumed,
@@ -21,6 +22,7 @@ const at = (focus: Focus, minutes: number) => {
 test('a stretch of focus is followed by a break, and then it is over', () => {
   const focus = started('a', USUAL_LENGTHS, 'Deep work', T)
   assert.equal(focus.title, 'Deep work')
+  assert.equal(focus.day, '2026-12-30')
   assert.deepEqual(at(focus, 0), ['work', 25, 25])
   assert.deepEqual(at(focus, 24.5), ['work', 0.5, 25])
   assert.deepEqual(at(focus, 25), ['rest', 5, 5])
@@ -85,6 +87,20 @@ test('any run of starts and pauses adds up to the time it ran', () => {
   }
 })
 
+test('whole minutes of focus count, without pauses and the break', () => {
+  const minutes = (focus: Focus, at: number) =>
+    minutesFocused(focus, T + at * MIN)
+  const focus = started('a', USUAL_LENGTHS, undefined, T)
+  assert.equal(minutes(focus, 0.9), 0)
+  assert.equal(minutes(focus, 12.9), 12)
+  assert.equal(minutes(focus, 25), 25)
+  assert.equal(minutes(focus, 28), 25)
+  assert.equal(minutes(focus, 900), 25)
+  const late = paused(focus, T + 10.5 * MIN)
+  assert.equal(minutes(late, 60), 10)
+  assert.equal(minutes(resumed(late, T + 60 * MIN), 60.5), 11)
+})
+
 test('the time left is told in minutes and seconds', () => {
   assert.equal(timeLeft(25 * MIN), '25:00')
   assert.equal(timeLeft(25 * MIN - 1), '25:00')
@@ -108,6 +124,9 @@ test('what is damaged is left out', () => {
   })
   for (const wrong of [
     { id: 5 },
+    { day: undefined },
+    { day: 'today' },
+    { noted: 1 },
     { title: 5 },
     { done: -1 },
     { done: 'x' },

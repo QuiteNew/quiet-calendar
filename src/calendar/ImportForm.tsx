@@ -24,7 +24,9 @@ function partsIn(backup: Backup): { part: Part; name: string; size: string }[] {
         count(listsToTick(backup.checklists ?? []).length, 'list', 'lists'),
         count(ticked, 'day ticked', 'days ticked'),
         ...(written > 0
-          ? [`energy, top 3 or a line on ${count(written, 'day', 'days')}`]
+          ? [
+              `energy, focus, top 3 or a line on ${count(written, 'day', 'days')}`,
+            ]
           : []),
       ].join(', '),
     },

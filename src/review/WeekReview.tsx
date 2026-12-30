@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { fromDayKey, weekdayOf } from '../calendar/dates'
+import { formatDuration } from '../calendar/day'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { squareOf, timesHappened } from '../checklists/avoid'
 import { DaySquare } from '../checklists/DaySquare'
@@ -12,12 +13,16 @@ import { weekReview, type DayNotes, type Week } from './week'
 
 const weekday = (day: string) => weekdayOf(fromDayKey(day))
 
-/** How a number of percent compares to the one of the week before. */
-function compared(now: number, then: number | undefined): string {
+/** How a number, of percent unless `say` says so, compares to the week before. */
+function compared(
+  now: number,
+  then: number | undefined,
+  say = (x: number) => `${x}%`,
+): string {
   if (then === undefined) return ''
   return now === then
     ? ', the same as the week before'
-    : `, ${then < now ? 'up' : 'down'} from ${then}% the week before`
+    : `, ${then < now ? 'up' : 'down'} from ${say(then)} the week before`
 }
 
 /** "5 of 7 days, 6.4 of 8 glasses on average, 12 in a row" */
@@ -105,7 +110,7 @@ export function WeekReview({
     () => weekReview(checklists, checks, blocks, day, today),
     [checklists, checks, blocks, day, today],
   )
-  const { days, total, before, groups, steps, notes, energy } = week
+  const { days, total, before, groups, steps, notes, energy, focus } = week
   if (days[0].day > today) {
     return <p className="list-empty">This week is still to come.</p>
   }
@@ -153,6 +158,28 @@ export function WeekReview({
                   done: level ?? 0,
                   counted: level === undefined ? 0 : 100,
                 }))}
+              />
+            </div>
+          </section>
+        )}
+
+        {focus && (
+          <section className="card checklist" aria-labelledby="week-focus">
+            <h2 id="week-focus">Minutes focused</h2>
+            <p className="checklist-meta">
+              {formatDuration(focus.total)}
+              {current && ' so far'}
+              {compared(focus.total, focus.before, formatDuration)}
+            </p>
+            <div className="weekday-shares">
+              <WeekdayBars
+                shares={focus.minutes.map((minutes, i) => ({
+                  weekday: weekday(days[i].day),
+                  done: minutes,
+                  counted: minutes > 0 ? Math.max(...focus.minutes) : 0,
+                }))}
+                say={(x) => String(x.done)}
+                unit="minutes"
               />
             </div>
           </section>
