@@ -3017,15 +3017,27 @@ textarea::placeholder {
   list-style: none;
 }
 
-.sheet-items li {
+.sheet-items > li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
 }
 
-.sheet-items input {
+.sheet-items > li > input {
   flex: 1;
   min-width: 0;
+}
+
+/* The rewards of an item, open under its row. */
+.sheet-items .field {
+  flex-basis: 100%;
+  min-width: 0;
+  padding: 0.35rem 0 0.75rem;
+}
+
+.check-remove[data-on] {
+  color: var(--accent);
 }
 
 .check-remove:disabled {

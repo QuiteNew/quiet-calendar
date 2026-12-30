@@ -232,13 +232,14 @@ streak forever.
 
 A streak can earn rewards. In the sheet of a habit, or of a time block that
 keeps a streak, write down what you get and at how many in a row: a new pair of
-shoes at 30, a night out at 100. The tile or row says how far the next one is,
-and once the streak gets there the reward shows on the Today page and the
-Checklists tab until you press **Take it**, which can be undone. A reward earned
-stays earned when the streak ends later, and goes again when the tick that
-earned it is taken back. Taken ones stay listed in the sheet with their day.
-Days since something to avoid can earn them as well, such as a weekend away at
-100 days without smoking.
+shoes at 30, a night out at 100. In the sheet of a checklist, the present next
+to an item opens the rewards for that one. The tile or row says how far the next
+one is, and once the streak gets there the reward shows on the Today page and
+the Checklists tab until you press **Take it**, which can be undone. A reward
+earned stays earned when the streak ends later, and goes again when the tick
+that earned it is taken back. Taken ones stay listed in the sheet with their
+day. Days since something to avoid can earn them as well, such as a weekend away
+at 100 days without smoking.
 
 New checklist in the header adds more lists: ones kept forever like Every day,
 or ones running between two dates, such as "Exam weeks" from Dec 14 to Dec 31. A
@@ -566,6 +567,7 @@ quiet-calendar/
 │   ├── checklists/
 │   │   ├── checklist.ts        # items on a day, ticking, removing
 │   │   ├── ChecklistForm.tsx   # the sheet to make or change a checklist
+│   │   ├── SheetItems.tsx      # its items there, with their rewards
 │   │   ├── Habits.tsx          # the habits group
 │   │   ├── HabitsToday.tsx     # today's habits on the Today page
 │   │   ├── HabitTile.tsx       # one habit, tracked its own way

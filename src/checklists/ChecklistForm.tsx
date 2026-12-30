@@ -1,14 +1,26 @@
 import { useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
-import { WEEKDAY_LABELS, formatTime, inWeekOrder } from '../calendar/dates'
+import {
+  WEEKDAY_LABELS,
+  dayKey,
+  formatTime,
+  inWeekOrder,
+} from '../calendar/dates'
 import { everyOf, isRepeating } from '../calendar/recurrence'
 import { everyLabel } from '../calendar/repeatLabel'
 import { DateField } from '../calendar/DateField'
 import { isDayKey } from '../calendar/shape'
 import { TimeField } from '../calendar/TimeField'
-import type { Checklist, TimeBlock } from '../calendar/types'
+import type {
+  Checklist,
+  ChecklistItem,
+  Reward,
+  TimeBlock,
+} from '../calendar/types'
 import type { ChecklistFields } from '../calendar/useCalendarData'
+import { rewardsFrom, type RewardDraft } from '../streaks/rewards'
 import { EVERY_DAY, HABITS } from './checklist'
+import { SheetItems } from './SheetItems'
 
 interface Props {
   /** The checklist being edited, or none for a new one. */
@@ -19,6 +31,8 @@ interface Props {
   day: string
   /** Time blocks a list can go with. */
   blocks: TimeBlock[]
+  /** How often in a row an item of the list being edited was done by now. */
+  runOf: (item: ChecklistItem) => number
   onSave: (fields: ChecklistFields) => void
   onDelete?: () => void
   /** Starts a new list filled in from the one being edited. */
@@ -71,6 +85,7 @@ export function ChecklistForm({
   copyOf,
   day,
   blocks,
+  runOf,
   onSave,
   onDelete,
   onDuplicate,
@@ -124,8 +139,13 @@ export function ChecklistForm({
       ;[next[i], next[i + by]] = [next[i + by], next[i]]
       return next
     })
+  // The rewards changed here, by item. Habits have them in their own sheets.
+  const [drafts, setDrafts] = useState<Record<string, RewardDraft[]>>({})
+  const [open, setOpen] = useState<string>()
+  const earns = !!editing && editing.id !== HABITS && kind !== 'goal' && streak
   const save = (
     fields: Omit<ChecklistFields, 'remindAt' | 'streak' | 'items'>,
+    rewards: Record<string, Reward[] | undefined>,
   ) =>
     onSave({
       ...fields,
@@ -139,6 +159,7 @@ export function ChecklistForm({
             .filter((x) => x.title.trim())
             .map((x) => [x.id, x.title.trim()]),
         ),
+        rewards,
       },
     })
   // Every day and Habits are always there, so they can be renamed but not
@@ -149,29 +170,50 @@ export function ChecklistForm({
     e.preventDefault()
     const name = title.trim() || blocks.find((b) => b.id === block)?.title
     if (!name) return setError('Give it a name.')
+    const rewards: Record<string, Reward[] | undefined> = {}
+    for (const item of earns ? items : []) {
+      if (!drafts[item.id]) continue
+      const written = rewardsFrom(
+        drafts[item.id],
+        item.rewards,
+        runOf(item),
+        dayKey(new Date()),
+      )
+      if (written.error) {
+        setOpen(item.id)
+        return setError(written.error)
+      }
+      rewards[item.id] = written.rewards
+    }
     if (kind === 'block') {
       if (!block) return setError('Add a time block first, then its list.')
-      save({ title: name, kind, block, from: undefined, to: undefined })
+      save(
+        { title: name, kind, block, from: undefined, to: undefined },
+        rewards,
+      )
     } else if (kind === 'goal') {
       if (!to) return setError('Pick a deadline.')
       if (!isDayKey(to)) return setError(OUT_OF_RANGE)
       if (to < goalFrom)
         return setError("The deadline can't be before the goal starts.")
-      save({ title: name, kind, from: goalFrom, to, block: undefined })
+      save({ title: name, kind, from: goalFrom, to, block: undefined }, rewards)
     } else if (kind === 'period') {
       if (!from || !to) return setError('Pick the first and last day.')
       if (!isDayKey(from) || !isDayKey(to)) return setError(OUT_OF_RANGE)
       if (to < from)
         return setError('The last day must not be before the first.')
-      save({ title: name, kind, from, to, block: undefined })
+      save({ title: name, kind, from, to, block: undefined }, rewards)
     } else
-      save({
-        title: name,
-        kind,
-        from: undefined,
-        to: undefined,
-        block: undefined,
-      })
+      save(
+        {
+          title: name,
+          kind,
+          from: undefined,
+          to: undefined,
+          block: undefined,
+        },
+        rewards,
+      )
     onClose()
   }
 
@@ -256,38 +298,25 @@ export function ChecklistForm({
       )}
 
       {items.length > 0 && (
-        <fieldset className="field">
-          <legend>Items</legend>
-          <ul className="sheet-items">
-            {items.map((item, i) => (
-              <li key={item.id}>
-                <input
-                  value={item.title}
-                  onChange={(e) => rename(item.id, e.target.value)}
-                  aria-label={`Name of item ${i + 1}`}
-                />
-                <button
-                  type="button"
-                  className="icon-button check-remove"
-                  aria-label={`Move “${item.title}” up`}
-                  disabled={i === 0}
-                  onClick={() => move(i, -1)}
-                >
-                  <Icon name="up" />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button check-remove"
-                  aria-label={`Move “${item.title}” down`}
-                  disabled={i === items.length - 1}
-                  onClick={() => move(i, 1)}
-                >
-                  <Icon name="down" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </fieldset>
+        <SheetItems
+          items={items}
+          onRename={rename}
+          onMove={move}
+          rewards={
+            earns
+              ? {
+                  drafts,
+                  onChange: (id, x) => {
+                    setError('')
+                    setDrafts((all) => ({ ...all, [id]: x }))
+                  },
+                  open,
+                  onOpen: setOpen,
+                  runOf,
+                }
+              : undefined
+          }
+        />
       )}
 
       <div className="field">

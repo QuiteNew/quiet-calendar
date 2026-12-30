@@ -55,8 +55,13 @@ export type ChecklistFields = Pick<
   /**
    * Items renamed or put in a new order in the sheet: their ids in the new
    * order and their new names. Items not named here keep their place after.
+   * Rewards are only there for the items whose rewards were changed.
    */
-  items?: { order: string[]; titles: Record<string, string> }
+  items?: {
+    order: string[]
+    titles: Record<string, string>
+    rewards: Record<string, Reward[] | undefined>
+  }
 }
 type Entry = Reminder | TimeBlock
 
@@ -296,6 +301,11 @@ export function useCalendarData() {
         const items = [...list.items]
           .sort((a, b) => place(a) - place(b))
           .map((x) => ({ ...x, title: edits?.titles[x.id] ?? x.title }))
+          .map((x) =>
+            edits && x.id in edits.rewards
+              ? { ...x, rewards: edits.rewards[x.id] }
+              : x,
+          )
           .map((x) =>
             start && rest.from && x.since <= start
               ? { ...x, since: rest.from }

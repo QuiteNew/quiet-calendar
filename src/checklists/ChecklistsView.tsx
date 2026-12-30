@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Icon } from '../Icon'
 import { dayKey, formatTime, fromDayKey } from '../calendar/dates'
 import { isRepeating } from '../calendar/recurrence'
@@ -29,9 +29,11 @@ import { Habits } from './Habits'
 import { lineOn, linesBefore } from '../daily/dayLine'
 import { firstEnergyDay } from '../energy/energy'
 import { firstFocusDay } from '../focus/log'
-import type { Earned } from '../streaks/rewards'
+import { freeMissOf, type FreeMiss } from '../streaks/freeMiss'
+import { RewardLine } from '../streaks/RewardLine'
+import { rewardsNow, type Earned } from '../streaks/rewards'
 import { RewardsEarned } from '../streaks/RewardsEarned'
-import { keptLists } from '../streaks/streaks'
+import { keptLists, runOn } from '../streaks/streaks'
 import { WeekReview } from '../review/WeekReview'
 import { checklistFileName, checklistSheets } from './export'
 import { missedCount } from './stats'
@@ -184,6 +186,7 @@ function ChecklistCard({
   today,
   checks,
   blocks,
+  freeMiss,
   onAdd,
   onRemove,
   onToggle,
@@ -204,8 +207,25 @@ function ChecklistCard({
   | 'onTakeReward'
 > & {
   list: Checklist
+  freeMiss: FreeMiss
 }) {
   const [title, setTitle] = useState('')
+  // How far the items with rewards are, which is only told today.
+  const rewards = useMemo(
+    () =>
+      new Map(
+        list.items
+          .filter((x) => x.rewards && day === today)
+          .map((x) => [
+            x.id,
+            {
+              rewards: rewardsNow(list, x, checks, blocks, today, freeMiss),
+              run: runOn(list, x, checks, blocks, today, today, freeMiss),
+            },
+          ]),
+      ),
+    [list, checks, blocks, day, today, freeMiss],
+  )
   const items = itemsOn(list, day, checks)
   const done = (item: (typeof items)[number]) => isDone(list, checks, item, day)
   const ahead = day > today
@@ -282,7 +302,12 @@ function ChecklistCard({
                 <span className="check-box" aria-hidden>
                   <Icon name="check" />
                 </span>
-                <span className="check-title">{item.title}</span>
+                <span className="check-title">
+                  {item.title}
+                  {rewards.has(item.id) && (
+                    <RewardLine {...rewards.get(item.id)!} />
+                  )}
+                </span>
               </label>
               <button
                 className="icon-button check-remove"
@@ -365,6 +390,7 @@ export function ChecklistsView({
     lineOn(rest.checks, rest.today) !== '' ||
     linesBefore(rest.checks, rest.today).length > 0
 
+  const freeMiss = freeMissOf(checklists)
   const missed = missedCount(checklists, rest.checks, rest.blocks, rest.today)
 
   async function exportXlsx() {
@@ -494,7 +520,12 @@ export function ChecklistsView({
           {listsOn(checklists, rest.day, rest.blocks)
             .filter((list) => list.id !== HABITS)
             .map((list) => (
-              <ChecklistCard key={list.id} list={list} {...rest} />
+              <ChecklistCard
+                key={list.id}
+                list={list}
+                freeMiss={freeMiss}
+                {...rest}
+              />
             ))}
           <AvoidCard
             checklists={checklists}

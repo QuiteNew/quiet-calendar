@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { isBlock, isChecklist } from '../calendar/shape.ts'
 import type {
+  Checklist,
   ChecklistItem,
   DayChecks,
   Reward,
@@ -90,6 +91,27 @@ test('without a streak there are no rewards', () => {
     [],
     undefined,
   ])
+})
+
+test('the items of a checklist earn rewards while it keeps streaks', () => {
+  const item = habit(reward(5, 5), reward(9, 5))
+  const list: Checklist = {
+    id: 'l',
+    title: 'Morning',
+    kind: 'period',
+    from: day(1),
+    to: day(31),
+    items: [item],
+  }
+  const checks = ticked(from(3, 8), 'l')
+  const earned = (x: Checklist) =>
+    rewardsEarned([x], checks, [], day(8)).map((y) => [y.list, y.reward.at])
+  assert.deepEqual(earned(list), [['l', 5]])
+  assert.equal(rewardsNow(list, item, checks, [], day(8)).ahead?.at, 9)
+  assert.deepEqual(earned({ ...list, streak: false }), [])
+  // As a goal, a step done on the 1st is not done again each day after it.
+  const step = { ...item, doneOn: day(1) }
+  assert.deepEqual(earned({ ...list, kind: 'goal', items: [step] }), [])
 })
 
 const gym: TimeBlock = {

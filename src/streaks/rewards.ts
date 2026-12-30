@@ -47,7 +47,10 @@ function standing(
   return { earned, ahead: waiting.find((x) => !earned.includes(x)) }
 }
 
-/** How the rewards for the streak of `item` stand on `today`. */
+/**
+ * How the rewards for the streak of `item` stand on `today`. A step of a goal
+ * is done once and has no streak.
+ */
 export const rewardsNow = (
   list: Checklist,
   item: ChecklistItem,
@@ -56,8 +59,13 @@ export const rewardsNow = (
   today: string,
   freeMiss: FreeMiss = [],
 ): RewardsNow =>
-  standing((item.streak !== false && item.rewards) || [], (since) =>
-    bestSince(list, item, checks, blocks, since, today, freeMiss),
+  standing(
+    (list.kind !== 'goal' &&
+      list.streak !== false &&
+      item.streak !== false &&
+      item.rewards) ||
+      [],
+    (since) => bestSince(list, item, checks, blocks, since, today, freeMiss),
   )
 
 /** The same for something to avoid, by the days since it happened. */

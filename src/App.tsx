@@ -233,12 +233,12 @@ function App() {
       ?.items.find((x) => x.id === id)
 
   const freeMiss = freeMissOf(calendar.checklists)
-  /** How often in a row a habit was done by now. */
-  const habitRun = (habit: ChecklistItem) => {
-    const list = calendar.checklists.find((x) => x.id === HABITS)
+  /** How often in a row an item of a checklist was done by now. */
+  const runNow = (id: string, item: ChecklistItem) => {
+    const list = calendar.checklists.find((x) => x.id === id)
     const today = dayKey(new Date())
     return list
-      ? runOn(list, habit, calendar.checks, blocks, today, today, freeMiss)
+      ? runOn(list, item, calendar.checks, blocks, today, today, freeMiss)
       : 0
   }
 
@@ -745,6 +745,7 @@ function App() {
               copyOf={checklistSheet.copy}
               day={dayKey(checkDay)}
               blocks={blocks}
+              runOf={(item) => runNow(checklistSheet.editing?.id ?? '', item)}
               onSave={(fields) => {
                 const editing = checklistSheet.editing
                 if (editing) calendar.updateChecklist(editing.id, fields)
@@ -777,7 +778,7 @@ function App() {
             <HabitForm
               editing={habitSheet.habit}
               day={dayKey(checkDay)}
-              run={habitSheet.habit ? habitRun(habitSheet.habit) : 0}
+              run={habitSheet.habit ? runNow(HABITS, habitSheet.habit) : 0}
               onSave={({ title, ...rest }) => {
                 const day = dayKey(checkDay)
                 const { habit } = habitSheet
