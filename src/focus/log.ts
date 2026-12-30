@@ -29,9 +29,12 @@ export function noteFocused(
   return update(checks, FOCUS, day, { amounts }, now)
 }
 
-/** Whether there ever was a stretch of focus. */
-export const everFocused = (checks: DayChecks[]): boolean =>
-  checks.some((x) => x.checklist === FOCUS)
+/** The first day there was a stretch of focus, if there ever was one. */
+export const firstFocusDay = (checks: DayChecks[]): string | undefined =>
+  checks
+    .filter((x) => x.checklist === FOCUS)
+    .map((x) => x.day)
+    .sort()[0]
 
 /** The minutes focused over some days. */
 export interface FocusStats {

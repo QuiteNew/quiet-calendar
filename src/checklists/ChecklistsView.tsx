@@ -28,6 +28,7 @@ import { ChecklistStats } from './ChecklistStats'
 import { Habits } from './Habits'
 import { lineOn, linesBefore } from '../daily/dayLine'
 import { firstEnergyDay } from '../energy/energy'
+import { firstFocusDay } from '../focus/log'
 import type { Earned } from '../streaks/rewards'
 import { RewardsEarned } from '../streaks/RewardsEarned'
 import { WeekReview } from '../review/WeekReview'
@@ -358,6 +359,7 @@ export function ChecklistsView({
   const exportable =
     checklists.some((list) => list.items.length > 0) ||
     firstEnergyDay(rest.checks) !== undefined ||
+    firstFocusDay(rest.checks) !== undefined ||
     lineOn(rest.checks, rest.today) !== '' ||
     linesBefore(rest.checks, rest.today).length > 0
 
@@ -516,8 +518,8 @@ export function ChecklistsView({
             A summary of the last 30 days first, then a sheet for each checklist
             with the days down the side and 1 on green for done or 0 on red for
             not done. Counted habits have how much was done each day, and things
-            to avoid, the day’s energy and the line about each day have sheets
-            of their own.
+            to avoid, the day’s energy, the minutes focused and the line about
+            each day have sheets of their own.
           </p>
           {error && (
             <p className="form-error" role="alert">

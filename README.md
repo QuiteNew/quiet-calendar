@@ -298,7 +298,8 @@ on red for not done, and an empty cell on a day the item wasn't on the list yet
 or a habit isn't for that weekday, or today for what isn't done yet. A counted
 habit has how much was done each day instead, on green once it reached its goal,
 and its average a day in the summary. A goal's sheet lists its steps and the day
-each was done, and the day's energy has a sheet of its own.
+each was done, and the day's energy and the minutes focused each have a sheet of
+their own.
 
 Entries are saved in the browser. When sync is turned on, every change is also
 sent to your server and the other devices pick it up within half a minute. If

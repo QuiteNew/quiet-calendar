@@ -4,7 +4,7 @@ import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { firstEnergyDay } from '../energy/energy'
 import { EnergyStatistics } from '../energy/EnergyStatistics'
 import { FocusStatistics } from '../focus/FocusStatistics'
-import { everFocused } from '../focus/log'
+import { firstFocusDay } from '../focus/log'
 import { AvoidStatistics } from './AvoidStatistics'
 import { AVOID, inOrder, isListed, listsToTick } from './checklist'
 import { DaySquare } from './DaySquare'
@@ -182,7 +182,7 @@ export function ChecklistStats({ checklists, ...rest }: Props) {
     (x) => x.items.length > 0,
   )
   const energy = firstEnergyDay(rest.checks) !== undefined
-  const focused = everFocused(rest.checks)
+  const focused = firstFocusDay(rest.checks) !== undefined
   const avoided = checklists.find(
     (x) => x.id === AVOID && x.items.some((y) => isListed(y, rest.today)),
   )

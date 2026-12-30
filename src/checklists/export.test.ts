@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { setEnergy } from '../energy/energy.ts'
+import { noteFocused } from '../focus/log.ts'
 import { checklistSheets } from './export.ts'
 import { columnName, crc32, excelDay, makeXlsx, sheetNames } from './xlsx.ts'
 
@@ -256,4 +257,26 @@ test("the day's energy is a sheet of its own", () => {
     [{ day: '2026-12-18' }, { number: 0.15, percent: true }],
   ])
   assert.deepEqual(checklistSheets([], checks, [], '2026-12-10'), [])
+})
+
+test('the minutes focused are a sheet of their own', () => {
+  let checks = noteFocused([], '2026-12-16', 'a', 25, 1)
+  checks = noteFocused(checks, '2026-12-16', 'b', 12, 2)
+  checks = noteFocused(checks, '2026-12-18', 'c', 50, 3)
+  // From another device where it is tomorrow already.
+  checks = noteFocused(checks, '2026-12-19', 'd', 5, 4)
+  const [sheet, ...others] = checklistSheets([], checks, [], '2026-12-18')
+  assert.equal(others.length, 0)
+  assert.equal(sheet.name, 'Focus')
+  assert.deepEqual(sheet.rows.slice(1), [
+    [{ day: '2026-12-16' }, { number: 37 }],
+    [{ day: '2026-12-17' }, { number: 0 }],
+    [{ day: '2026-12-18' }, { number: 50 }],
+  ])
+  assert.deepEqual(checklistSheets([], checks, [], '2026-12-10'), [])
+  const both = setEnergy(checks, '2026-12-18', 40, 5)
+  assert.deepEqual(
+    checklistSheets([], both, [], '2026-12-18').map((x) => x.name),
+    ['Energy', 'Focus'],
+  )
 })

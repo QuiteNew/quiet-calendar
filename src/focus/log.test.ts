@@ -6,24 +6,26 @@ import { toggleCheck } from '../checklists/checklist.ts'
 import { mergeChecks } from '../checklists/mergeChecks.ts'
 import { setEnergy } from '../energy/energy.ts'
 import { weekReview } from '../review/week.ts'
-import { everFocused, focusStats, focusedOn, noteFocused } from './log.ts'
+import { firstFocusDay, focusStats, focusedOn, noteFocused } from './log.ts'
 
 const day = '2026-12-30'
 
 test('the stretches of a day add up, each once', () => {
   assert.equal(focusedOn([], day), 0)
-  assert.ok(!everFocused([]))
+  assert.equal(firstFocusDay([]), undefined)
   let checks = noteFocused([], day, 'a', 25, 100)
   checks = noteFocused(checks, day, 'b', 12, 200)
   checks = noteFocused(checks, day, 'a', 25, 300)
   assert.equal(focusedOn(checks, day), 37)
   assert.equal(focusedOn(checks, '2026-12-29'), 0)
-  assert.ok(everFocused(checks))
+  assert.equal(firstFocusDay(checks), day)
+  const earlier = noteFocused(checks, '2026-12-28', 'c', 5)
+  assert.equal(firstFocusDay(earlier), '2026-12-28')
   assert.ok(checks.every(isChecks))
   // The day's other records are not focus.
   const others = setEnergy(toggleCheck([], 'habits', day, 'gym'), day, 80)
   assert.equal(focusedOn(others, day), 0)
-  assert.ok(!everFocused(others))
+  assert.equal(firstFocusDay(others), undefined)
   assert.deepEqual(daysIn(checks), { ticked: 0, written: 1 })
 })
 

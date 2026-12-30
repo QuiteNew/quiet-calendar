@@ -7,6 +7,7 @@ import type {
 } from '../calendar/types.ts'
 import { lineOn, linesBefore } from '../daily/dayLine.ts'
 import { energyOn, firstEnergyDay } from '../energy/energy.ts'
+import { firstFocusDay, focusedOn } from '../focus/log.ts'
 import { avoidedDays } from './avoid.ts'
 import {
   AVOID,
@@ -172,6 +173,26 @@ function energySheet(checks: DayChecks[], first: string, last: string): Sheet {
   }
 }
 
+/** The minutes focused each day, from the first there were any. */
+const focusSheet = (
+  checks: DayChecks[],
+  first: string,
+  last: string,
+): Sheet => ({
+  name: 'Focus',
+  widths: [12, 10],
+  rows: [
+    [
+      { text: 'Date', bold: true },
+      { text: 'Minutes', bold: true },
+    ],
+    ...daysBetween(first, last).map((day): Cell[] => [
+      { day },
+      { number: focusedOn(checks, day) },
+    ]),
+  ],
+})
+
 /** The line written about each day that has one, up to `today`. */
 function lineSheet(checks: DayChecks[], today: string): Sheet | null {
   const lines = linesBefore(checks, today).reverse()
@@ -264,7 +285,8 @@ function summarySheet(
  * The checklists as sheets for an Excel workbook: a summary first when any
  * list is ticked each day, then a sheet per list, habits and Every day first,
  * up to and including `today`. Lists with nothing on them are left out. Things
- * to avoid, the day's energy and the line about each day come last.
+ * to avoid, the day's energy, the minutes focused and the line about each day
+ * come last.
  */
 export function checklistSheets(
   checklists: Checklist[],
@@ -281,6 +303,7 @@ export function checklistSheets(
       : dailySheet(list, checks, blocks, today),
   )
   const first = firstEnergyDay(checks)
+  const focused = firstFocusDay(checks)
   const avoided = checklists.find((x) => x.id === AVOID)
   const lines = lineSheet(checks, today)
   return [
@@ -292,6 +315,9 @@ export function checklistSheets(
       ? [avoidSheet(avoided, checks, today)]
       : []),
     ...(first && first <= today ? [energySheet(checks, first, today)] : []),
+    ...(focused && focused <= today
+      ? [focusSheet(checks, focused, today)]
+      : []),
     ...(lines ? [lines] : []),
   ]
 }
