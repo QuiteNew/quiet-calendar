@@ -1,4 +1,5 @@
 import { desktop } from '../desktop'
+import { activeWorker } from './activeWorker'
 import type { Alert } from './schedule'
 
 /**
@@ -15,8 +16,8 @@ export async function showAlert(alert: Alert): Promise<void> {
     return desktop.notify({ title, body, button: habit.button, habit })
   }
   const options = { body, tag: key }
-  const worker = await navigator.serviceWorker?.getRegistration()
-  if (worker?.active) {
+  const worker = await activeWorker(navigator.serviceWorker)
+  if (worker) {
     // What is pressed is heard in public/sw.js.
     return worker.showNotification(title, {
       ...options,

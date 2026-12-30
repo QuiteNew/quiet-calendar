@@ -605,6 +605,7 @@ quiet-calendar/
 │   ├── notifications/
 │   │   ├── schedule.ts         # which alerts are due in a time window
 │   │   ├── showAlert.ts        # shows one as a system notification
+│   │   ├── activeWorker.ts     # the service worker, where there can be one
 │   │   ├── useReminderNotifications.ts  # checks every 10 s, shows alerts
 │   │   ├── NotificationToggle.tsx       # asks for notification permission
 │   │   ├── missed.ts           # many missed alerts as one notification
