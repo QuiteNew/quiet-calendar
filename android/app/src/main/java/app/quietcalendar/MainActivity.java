@@ -1,6 +1,7 @@
 package app.quietcalendar;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Build;
@@ -13,11 +14,26 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
 
     private static final int LOCAL_NETWORK_REQUEST = 1;
+    /** Where LocalNotifications says which button was pressed. */
+    private static final String PRESSED = "LocalNotificationUserAction";
+    /** The one that notes a habit; see src/notifications/nativeScheduler.ts. */
+    private static final String NOTE = "note";
+
+    /** Whether the app is out of sight, so a press doesn't put away one in use. */
+    private boolean away = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // Shows the launch screen from the theme, then switches to the app's.
         SplashScreen.installSplashScreen(this);
+        // Opened from the recent apps or built anew, Android gives the intent
+        // the app was first started with once more. A habit noted by that one
+        // must not be noted again.
+        boolean again =
+                savedInstanceState != null
+                        || (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+                                != 0;
+        if (again) setIntent(new Intent(Intent.ACTION_MAIN));
         registerPlugin(PhoneServerPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
@@ -35,9 +51,27 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    /**
+     * Also called for the intent the app is started with. The button on a
+     * habit's reminder can only start the app. The page notes the habit, and
+     * the app goes back to where it was, behind whatever was being done.
+     */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (away && NOTE.equals(intent.getStringExtra(PRESSED))) moveTaskToBack(true);
+    }
+
     @Override
     public void onResume() {
         super.onResume();
+        away = false;
         TimeZoneReceiver.done(this);
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        away = true;
     }
 }

@@ -172,14 +172,16 @@ leaves the days gone by as they were. Each can have a colour of its own, which
 its statistics take too. It can also remind at times of its own, such as water
 at 9:00, 12:00 and 15:00, on its days and until it is done, saying how far it
 has got. The reminder has a button to note it right there: one more glass, or
-done. The notification itself has it too, in the desktop app and in browsers
-that can show one, such as Chrome and Edge, and pressing it there opens nothing.
-The ones for today are on the Today page as well, to track without opening the
-tab. One can be put on hold, say the gym while ill, until a set day or until it
-is switched back; those days don't count as missed and keep the streak. Each
-shows how its last seven days went and how many in a row it was done. Habits
-have streaks, missed days, days off and a reminder like any checklist. In the
-statistics, a counted one has a chart of how much was done each day.
+done. The notification itself has it too, in the desktop app, the Android app
+and in browsers that can show one, such as Chrome and Edge. Pressing it opens
+nothing, except on Android, where the app starts to note it and goes back behind
+what was on the screen. The ones for today are on the Today page as well, to
+track without opening the tab. One can be put on hold, say the gym while ill,
+until a set day or until it is switched back; those days don't count as missed
+and keep the streak. Each shows how its last seven days went and how many in a
+row it was done. Habits have streaks, missed days, days off and a reminder like
+any checklist. In the statistics, a counted one has a chart of how much was done
+each day.
 
 Days since, under the lists, is for things to avoid, such as smoking or a late
 coffee. Each counts the days since it last happened, with a bar to the next

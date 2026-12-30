@@ -3,13 +3,24 @@ import { LocalNotifications } from '@capacitor/local-notifications'
 import { useEffect } from 'react'
 import type { Reminder, TimeBlock } from '../calendar/types'
 import { readLocally, saveLocally } from '../localSave'
-import { nativeScheduler, type Calendar } from './nativeScheduler'
+import {
+  HABIT_ACTIONS,
+  nativeScheduler,
+  type Calendar,
+} from './nativeScheduler'
 import type { Lists } from './schedule'
 
 export const isNativeApp = Capacitor.isNativePlatform()
 
 /** The alerts handed to Android, to know later which have rung. */
 const PLAN_KEY = 'quiet-calendar:native-plan'
+
+// Android calls go through one after another, so this one is before any plan.
+if (isNativeApp) {
+  LocalNotifications.registerActionTypes({ types: HABIT_ACTIONS }).catch(
+    (error) => console.warn("Couldn't set up the buttons:", error),
+  )
+}
 
 /** Wait this long after a change before rescheduling, to group quick edits. */
 const AFTER_CHANGE_MS = 1_000

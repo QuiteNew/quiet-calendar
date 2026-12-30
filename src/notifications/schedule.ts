@@ -17,7 +17,7 @@ import {
   itemsOn,
 } from '../checklists/checklist.ts'
 import { streakWarning, streaksAtRisk } from '../streaks/streaks.ts'
-import { noteButton, type HabitNote } from './habitNote.ts'
+import { noteButton, type HabitNote, type NoteButton } from './habitNote.ts'
 
 /** Checklists and what was ticked, for their daily reminders. */
 export interface Lists {
@@ -37,7 +37,7 @@ export interface Alert {
   /** The entry's own title and description, for a snoozed copy. */
   entry: { title: string; description?: string }
   /** For a habit's own reminder, what its button notes down and says. */
-  habit?: HabitNote & { button: string }
+  habit?: HabitNote & { button: NoteButton }
   /** For the warning about streaks, the day they would end with. */
   streaks?: string
 }

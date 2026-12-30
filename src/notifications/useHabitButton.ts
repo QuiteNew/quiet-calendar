@@ -1,14 +1,21 @@
+import { LocalNotifications } from '@capacitor/local-notifications'
 import { useEffect, useEffectEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { isDayKey } from '../calendar/shape'
 import { desktop } from '../desktop'
 import type { HabitNote } from './habitNote'
+import { NOTE_ACTION } from './nativeScheduler'
+import { isNativeApp } from './useNativeNotifications'
 
 /**
  * Calls `onNote` when the button on a habit's notification is pressed, also
  * while the page is in the background or the window closed to the tray.
  */
 export function useHabitButton(onNote: (note: HabitNote) => void) {
-  const note = useEffectEvent(onNote)
+  // Several can come at once, when the app was started by one or was asleep.
+  // Each has to see what the one before it noted, or it would undo that.
+  const note = useEffectEvent((x: HabitNote) => flushSync(() => onNote(x)))
+  const noteOnOpening = useEffectEvent(onNote)
 
   useEffect(() => {
     if (!desktop) return
@@ -36,12 +43,25 @@ export function useHabitButton(onNote: (note: HabitNote) => void) {
     return () => worker.removeEventListener('message', onMessage)
   }, [])
 
+  // On Android the press starts the app, which steps back again by itself; see
+  // MainActivity. One from before the page was there is kept for it.
+  useEffect(() => {
+    if (!isNativeApp) return
+    const listening = LocalNotifications.addListener(
+      'localNotificationActionPerformed',
+      ({ actionId, notification }) => {
+        if (actionId === NOTE_ACTION) note(notification.extra)
+      },
+    )
+    return () => void listening.then((x) => x.remove())
+  }, [])
+
   // With no page open, it was opened to note this.
   useEffect(() => {
     const given = new URLSearchParams(location.hash.slice(1))
     const [id, day] = [given.get('habit'), given.get('day')]
     if (!id || !isDayKey(day)) return
     history.replaceState(null, '', location.pathname)
-    note({ id, day })
+    noteOnOpening({ id, day })
   }, [])
 }

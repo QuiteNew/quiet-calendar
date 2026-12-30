@@ -7,8 +7,12 @@ export interface HabitNote {
   day: string
 }
 
-/** What the button on a habit's reminder says. */
-export const noteButton = (habit: ChecklistItem): string =>
+/** What the button on a habit's reminder can say. */
+export const NOTE_BUTTONS = ['Done', 'One more'] as const
+export type NoteButton = (typeof NOTE_BUTTONS)[number]
+
+/** What it says for `habit`. */
+export const noteButton = (habit: ChecklistItem): NoteButton =>
   countsUp(habit) ? 'One more' : 'Done'
 
 /**

@@ -1,4 +1,5 @@
 import type { Reminder, TimeBlock } from '../calendar/types.ts'
+import { NOTE_BUTTONS, type HabitNote, type NoteButton } from './habitNote.ts'
 import { planNativeSchedule } from './nativePlan.ts'
 import type { Lists } from './schedule.ts'
 import { clockKey } from './zoneChange.ts'
@@ -16,7 +17,19 @@ export interface Scheduled {
   title: string
   body: string
   schedule: { at: Date; allowWhileIdle: boolean }
+  /** Which button it has; see HABIT_ACTIONS. */
+  actionTypeId?: NoteButton
+  /** What the button notes down. */
+  extra?: HabitNote
 }
+
+/** What Android calls the press of a habit's button; MainActivity knows it. */
+export const NOTE_ACTION = 'note'
+/** The buttons, told to Android once before anything is scheduled. */
+export const HABIT_ACTIONS = NOTE_BUTTONS.map((title) => ({
+  id: title,
+  actions: [{ id: NOTE_ACTION, title }],
+}))
 
 export interface Calendar {
   reminders: Reminder[]
@@ -89,6 +102,10 @@ async function reschedule(
     title: a.title,
     body: a.body,
     schedule: { at: new Date(a.at), allowWhileIdle: true },
+    ...(a.habit && {
+      actionTypeId: a.habit.button,
+      extra: { id: a.habit.id, day: a.habit.day },
+    }),
   }))
   if (nudgeAt !== null) {
     notifications.push({

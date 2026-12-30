@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { dayKey } from '../calendar/dates.ts'
 import { deviceZone, remindersHere } from '../calendar/timeZones.ts'
 import type { Reminder } from '../calendar/types.ts'
+import { emptyHabits } from '../checklists/checklist.ts'
 import {
+  HABIT_ACTIONS,
   nativeScheduler,
   notificationId,
   type Calendar,
@@ -53,7 +56,11 @@ function fakeAndroid(seed: number) {
       for (const n of notifications) held.set(n.id, n)
     },
   }
-  return { api, titles: () => [...held.values()].map((n) => n.title).sort() }
+  return {
+    api,
+    titles: () => [...held.values()].map((n) => n.title).sort(),
+    held: () => [...held.values()],
+  }
 }
 
 test('quick changes leave Android with the plan for the latest data', async () => {
@@ -79,6 +86,48 @@ test('quick changes leave Android with the plan for the latest data', async () =
     }
     await Promise.all(runs)
     assert.deepEqual(android.titles(), ['gym', 'read'], `seed ${seed}`)
+  }
+})
+
+test('only the reminders of habits get a button, which Android was told of', async () => {
+  const android = fakeAndroid(2)
+  const since = '2026-12-01'
+  const habits = {
+    ...emptyHabits(),
+    items: [
+      { id: 'read', title: 'Read', since, reminders: ['23:00'] },
+      {
+        id: 'water',
+        title: 'Water',
+        since,
+        reminders: ['23:00'],
+        track: { as: 'glass' as const, goal: 8 },
+      },
+    ],
+  }
+  const run = nativeScheduler(
+    android.api,
+    () => ({
+      ...calendar([reminder('tea', 1)]),
+      lists: { checklists: [habits], checks: [] },
+    }),
+    memory(),
+    () => now,
+  )
+  await run()
+  const day = dayKey(new Date(now))
+  const said = (title: string) => {
+    const all = android.held().filter((n) => n.title === title)
+    const first = all.sort((a, b) => +a.schedule.at - +b.schedule.at)[0]
+    return [first.actionTypeId, first.extra]
+  }
+  assert.deepEqual(said('Read'), ['Done', { id: 'read', day }])
+  assert.deepEqual(said('Water'), ['One more', { id: 'water', day }])
+  assert.deepEqual(said('tea'), [undefined, undefined])
+  for (const { actionTypeId } of android.held()) {
+    if (!actionTypeId) continue
+    const known = HABIT_ACTIONS.find((x) => x.id === actionTypeId)
+    assert.deepEqual(known?.actions, [{ id: 'note', title: actionTypeId }])
   }
 })
 
