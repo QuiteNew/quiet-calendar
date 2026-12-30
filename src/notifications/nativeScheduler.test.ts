@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { dayKey } from '../calendar/dates.ts'
 import { deviceZone, remindersHere } from '../calendar/timeZones.ts'
 import type { Reminder } from '../calendar/types.ts'
-import { emptyHabits } from '../checklists/checklist.ts'
+import { emptyHabits, emptyLine } from '../checklists/checklist.ts'
 import {
   HABIT_ACTIONS,
   nativeScheduler,
@@ -109,7 +109,10 @@ test('only the reminders of habits get a button, which Android was told of', asy
     android.api,
     () => ({
       ...calendar([reminder('tea', 1)]),
-      lists: { checklists: [habits], checks: [] },
+      lists: {
+        checklists: [habits, { ...emptyLine(), remindAt: '23:00' }],
+        checks: [],
+      },
     }),
     memory(),
     () => now,
@@ -124,6 +127,8 @@ test('only the reminders of habits get a button, which Android was told of', asy
   assert.deepEqual(said('Read'), ['Done', { id: 'read', day }])
   assert.deepEqual(said('Water'), ['One more', { id: 'water', day }])
   assert.deepEqual(said('tea'), [undefined, undefined])
+  // The day whose line it opens, without a button.
+  assert.deepEqual(said('One line about today'), [undefined, { line: day }])
   for (const { actionTypeId } of android.held()) {
     if (!actionTypeId) continue
     const known = HABIT_ACTIONS.find((x) => x.id === actionTypeId)

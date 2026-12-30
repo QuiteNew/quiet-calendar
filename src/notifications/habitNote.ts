@@ -7,6 +7,14 @@ export interface HabitNote {
   day: string
 }
 
+/** What was pressed on a notification. */
+export interface Pressed {
+  /** The button that notes this habit down. */
+  habit?: HabitNote
+  /** The reminder of the line about this day. */
+  line?: string
+}
+
 /** What the button on a habit's reminder can say. */
 export const NOTE_BUTTONS = ['Done', 'One more'] as const
 export type NoteButton = (typeof NOTE_BUTTONS)[number]

@@ -56,6 +56,9 @@ interface Props {
   onTopFill: (day: string, texts: string[]) => void
   /** Writes the line about `day`. */
   onLine: (day: string, text: string) => void
+  /** The day whose line a notification was pressed for. */
+  lineAsked: string | null
+  onLineAnswered: () => void
   /** Ticks a time block off for `day`, or takes that back. */
   onBlockDone: (block: string, day: string) => void
   onTakeReward: (earned: Earned) => void
@@ -91,6 +94,8 @@ export function TodayView({
   onTopToggle,
   onTopFill,
   onLine,
+  lineAsked,
+  onLineAnswered,
   onBlockDone,
   onTakeReward,
   onEnergy,
@@ -282,7 +287,13 @@ export function TodayView({
         onHappened={(item) => onHappened(item, dayKey(now))}
       />
 
-      <LineToday checks={checks} day={dayKey(now)} onText={onLine} />
+      <LineToday
+        checks={checks}
+        day={dayKey(now)}
+        onText={onLine}
+        asked={lineAsked}
+        onAnswered={onLineAnswered}
+      />
 
       <WeekLink
         checklists={checklists}

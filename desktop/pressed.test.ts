@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { noteId, pressedHabit } from './pressed.ts'
+import { lineToast, noteId, whatWasPressed } from './pressed.ts'
 
 const day = '2026-12-30'
 const said = (id: string | null) => `type=action&action=0&tag=${id}`
@@ -12,19 +12,32 @@ test('a pressed button says which habit and day it was for', () => {
     'me@home@2026-01-01',
     'Čaj ☕',
   ]) {
-    assert.deepEqual(pressedHabit(said(noteId({ id, day }))), { id, day })
+    const habit = { id, day }
+    assert.deepEqual(whatWasPressed(said(noteId(habit))), { habit })
   }
 })
 
-test('any other notification is not a habit', () => {
+test('the reminder of the line says which day it is about', () => {
+  const toast = lineToast('One <line> & "more"', 'Tea?', day)!
+  assert.match(toast, /<text>One &lt;line&gt; &amp; &quot;more&quot;<\/text>/)
+  const launch = /launch="([^"]*)"/.exec(toast)![1].replace('&amp;', '&')
+  assert.deepEqual(whatWasPressed(launch), { line: day })
+  for (const none of [undefined, null, '', 'today', 5, `${day}"/>`]) {
+    assert.equal(lineToast('Line', 'Tea?', none), null)
+  }
+})
+
+test('any other notification is neither', () => {
   for (const other of [
     '',
     'type=click&tag=read@2026-12-30',
+    'type=click&line=2026-12-30T10:00',
+    'type=action&line=2026-12-30',
     said('0b7a1c5e-2f0d-4a57-9a53-7c1d3f0e8a11'),
     said(`@${day}`),
     said('read@2026-12-30T10:00'),
   ]) {
-    assert.equal(pressedHabit(other), null)
+    assert.equal(whatWasPressed(other), null)
   }
 })
 

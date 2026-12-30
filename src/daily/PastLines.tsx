@@ -7,16 +7,23 @@ import { LineField } from './LineField'
 /** How many days show at first, and are added at a time. */
 const PAGE = 50
 
+/** `days`, the latest first, with `day` in its place among them. */
+const withDay = (days: string[], day?: string) =>
+  day ? [...new Set([...days, day])].sort().reverse() : days
+
 /** Every line written so far, to search, read again and change. */
 export function PastLines({
   checks,
   day: today,
+  asked,
   onText,
   onClose,
 }: {
   checks: DayChecks[]
   /** Today, as a local date (2026-12-18). */
   day: string
+  /** An earlier day to write about, listed with or without a line. */
+  asked?: string
   onText: (day: string, text: string) => void
   onClose: () => void
 }) {
@@ -24,7 +31,7 @@ export function PastLines({
   // the cursor when its line is emptied or no longer fits the search.
   const [found, setFound] = useState(() => ({
     query: '',
-    days: daysToShow(checks, today, ''),
+    days: withDay(daysToShow(checks, today, ''), asked),
   }))
   const [shown, setShown] = useState(PAGE)
 
@@ -58,6 +65,7 @@ export function PastLines({
                   label={date}
                   text={lineOn(checks, day)}
                   placeholder="Nothing written"
+                  first={day === asked}
                   onText={(text) => onText(day, text)}
                 />
               </li>

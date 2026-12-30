@@ -12,11 +12,11 @@ import {
   session,
   shell,
 } from 'electron'
-import type { HabitNote } from '../src/notifications/habitNote.ts'
+import type { Pressed } from '../src/notifications/habitNote.ts'
 import { readChoices, saveChoices } from './choices.ts'
 import { givenFile } from './givenFile.ts'
 import { APP_ORIGIN, pageServer, syncAddress } from './page.ts'
-import { noteId, pressedHabit } from './pressed.ts'
+import { lineToast, noteId, whatWasPressed } from './pressed.ts'
 import { waitAfterCrash } from './restarts.ts'
 import { SMALLEST, readPlace, savePlace } from './windowPlace.ts'
 
@@ -37,8 +37,8 @@ let window: BrowserWindow | null = null
 let tray: Tray | null = null
 /** A file the app was opened with, until the page takes it. */
 let given: ReturnType<typeof givenFile> = null
-/** Habits noted from their notifications, until the page takes them. */
-const pressed: HabitNote[] = []
+/** What was pressed on notifications, until the page takes it. */
+const pressed: Pressed[] = []
 /** Set once the app is really on its way out, rather than to the tray. */
 let quitting = false
 
@@ -199,13 +199,22 @@ function showWindow() {
   window.focus()
 }
 
-/** Shows a habit's reminder, with a button that notes it down. */
-function showHabit(given: unknown) {
-  const { title, body, button, habit } = Object(given) as Record<
+/**
+ * Shows a reminder that does something when it is pressed: a habit's, with a
+ * button that notes it down, or the one of the line about a day.
+ */
+function showReminder(given: unknown) {
+  const { title, body, button, habit, line } = Object(given) as Record<
     string,
     unknown
   >
-  const id = process.platform === 'win32' ? noteId(habit) : null
+  const onWindows = process.platform === 'win32'
+  const toastXml = lineToast(String(title), String(body), line)
+  if (onWindows && toastXml) {
+    new Notification({ toastXml }).show()
+    return
+  }
+  const id = onWindows ? noteId(habit) : null
   new Notification({
     title: String(title),
     body: String(body),
@@ -217,19 +226,18 @@ function showHabit(given: unknown) {
 
 /**
  * Listens for what is pressed on the app's notifications, also on those from
- * before it was last quit. The button on a habit's opens nothing; the page
- * notes the habit, as soon as there is one.
+ * before it was last quit. What it was goes to the page, as soon as there is
+ * one. The button on a habit's opens nothing.
  */
 function hearNotifications() {
   if (process.platform !== 'win32') return
   Notification.handleActivation(({ type, arguments: said }) => {
-    const habit = pressedHabit(said)
-    if (habit) {
-      pressed.push(habit)
-      window?.webContents.send('habit')
-    } else if (type === 'click') {
-      showWindow()
+    const what = whatWasPressed(said)
+    if (what) {
+      pressed.push(what)
+      window?.webContents.send('pressed')
     }
+    if (type === 'click') showWindow()
   })
   // Electron hears of them from the first time notifications are used, which
   // is too late for the one the app was started by.
@@ -245,8 +253,8 @@ function answer(name: string, reply: (...given: unknown[]) => unknown) {
 }
 
 answer('show', showWindow)
-answer('notify', showHabit)
-answer('take-habits', () => pressed.splice(0))
+answer('notify', showReminder)
+answer('take-pressed', () => pressed.splice(0))
 answer('take-file', () => {
   const file = given
   given = null
@@ -326,7 +334,10 @@ if (!app.requestSingleInstanceLock()) {
       ALLOWED.includes(what),
     )
     createTray()
+    // Started by a notification, it opens if that was more than a habit noted.
+    createWindow({
+      hidden: [HIDDEN, FOR_NOTIFICATION].some((x) => process.argv.includes(x)),
+    })
     hearNotifications()
-    createWindow({ hidden: process.argv.includes(HIDDEN) })
   })
 }

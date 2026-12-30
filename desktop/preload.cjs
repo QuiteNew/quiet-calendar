@@ -13,11 +13,11 @@ contextBridge.exposeInMainWorld('desktop', {
   },
   show: () => ipcRenderer.invoke('show'),
   notify: (note) => ipcRenderer.invoke('notify', note),
-  takeHabits: () => ipcRenderer.invoke('take-habits'),
-  onHabit: (listener) => {
-    const pressed = () => listener()
-    ipcRenderer.on('habit', pressed)
-    return () => ipcRenderer.removeListener('habit', pressed)
+  takePressed: () => ipcRenderer.invoke('take-pressed'),
+  onPressed: (listener) => {
+    const heard = () => listener()
+    ipcRenderer.on('pressed', heard)
+    return () => ipcRenderer.removeListener('pressed', heard)
   },
   choices: () => ipcRenderer.invoke('choices'),
   choose: (change) => ipcRenderer.invoke('choose', change),

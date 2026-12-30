@@ -11,6 +11,8 @@ interface Props {
   onSnooze: (alert: Alert, minutes: number) => void
   /** Notes a habit down from its reminder. */
   onHabit: (note: HabitNote) => void
+  /** Goes to where the line about `day` is written. */
+  onLine: (day: string) => void
 }
 
 /** How long Snooze puts an alert off. */
@@ -26,6 +28,7 @@ export function DueBanner({
   onDismissAll,
   onSnooze,
   onHabit,
+  onLine,
 }: Props) {
   if (due.length === 0) return null
   return (
@@ -50,6 +53,11 @@ export function DueBanner({
               {a.habit && (
                 <button className="primary" onClick={() => onHabit(a.habit!)}>
                   {a.habit.button}
+                </button>
+              )}
+              {a.line && (
+                <button className="primary" onClick={() => onLine(a.line!)}>
+                  Write it
                 </button>
               )}
               <button

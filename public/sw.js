@@ -152,27 +152,30 @@ self.addEventListener('push', (event) => {
           // As the page shows them; see src/notifications/showAlert.ts.
           ...(alert.habit && {
             actions: [{ action: 'note', title: alert.habit.button }],
-            data: { habit: alert.habit, pushed: true },
           }),
+          data: { habit: alert.habit, line: alert.line, pushed: true },
         })
       }),
   )
 })
 
-// Clicking a notification brings the app forward, or opens it. The button on
-// a habit's reminder notes the habit and leaves everything where it is.
+// Clicking a notification brings the app forward, or opens it, for the line
+// about a day right where that is written. The button on a habit's reminder
+// notes the habit and leaves everything where it is.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const { habit, pushed } = event.notification.data ?? {}
-  event.waitUntil(event.action === 'note' ? note(habit, pushed) : openApp())
+  const { habit, line, pushed } = event.notification.data ?? {}
+  event.waitUntil(event.action === 'note' ? note(habit, pushed) : openApp(line))
 })
 
 const appWindows = () =>
   self.clients.matchAll({ type: 'window', includeUncontrolled: true })
 
-async function openApp() {
+async function openApp(line) {
   const [open] = await appWindows()
-  return open ? open.focus() : self.clients.openWindow('/')
+  if (!open) return self.clients.openWindow(line ? `/#line=${line}` : '/')
+  if (line) open.postMessage({ line })
+  return open.focus()
 }
 
 /**

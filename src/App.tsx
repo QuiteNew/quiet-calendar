@@ -43,8 +43,8 @@ import { DueBanner } from './notifications/DueBanner'
 import { amountNoted, type HabitNote } from './notifications/habitNote'
 import { SaveWarning } from './SaveWarning'
 import { onSettingsFromElsewhere } from './settingsElsewhere'
-import { useHabitButton } from './notifications/useHabitButton'
 import { useNativeNotifications } from './notifications/useNativeNotifications'
+import { usePressed } from './notifications/usePressed'
 import { usePushSubscription } from './notifications/usePushSubscription'
 import { stillDue } from './notifications/schedule'
 import { useReminderNotifications } from './notifications/useReminderNotifications'
@@ -271,7 +271,13 @@ function App() {
       () => set(before),
     )
   }
-  useHabitButton(noteHabit)
+  /** The day whose line was asked for, until the page is there to write it. */
+  const [lineAsked, setLineAsked] = useState<string | null>(null)
+  const writeLine = (day: string) => {
+    setView('today')
+    setLineAsked(day)
+  }
+  usePressed({ onHabit: noteHabit, onLine: writeLine })
 
   const editReminder = (entry: Reminder, on?: Date) => {
     setEditing({ kind: 'reminder', entry })
@@ -566,6 +572,7 @@ function App() {
         <DueBanner
           due={stillDue(notifications.due, checklistLists, blocks)}
           onHabit={noteHabit}
+          onLine={writeLine}
           onDismiss={notifications.dismiss}
           onDismissAll={notifications.dismissAll}
           onSnooze={(alert, minutes) => {
@@ -845,6 +852,8 @@ function App() {
             onTopToggle={(day, place) => calendar.toggleCheck(TOP, day, place)}
             onTopFill={calendar.setTop}
             onLine={calendar.setLine}
+            lineAsked={lineAsked}
+            onLineAnswered={() => setLineAsked(null)}
             onBlockDone={(block, day) =>
               calendar.toggleCheck(KEPT_BLOCKS, day, block)
             }

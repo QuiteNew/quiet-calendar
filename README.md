@@ -92,7 +92,9 @@ them, to search, read again and change, with a place for yesterday when it was
 forgotten. The Excel export has them on a sheet.
 
 Settings can remind you of it in the evening, at 21:00 or another time. It is
-one notification a day, and only while nothing is written yet.
+one notification a day, and only while nothing is written yet. Pressing it opens
+Today with the cursor in the line, or, when it was left until another day, your
+lines at the day it was for.
 
 The month view shows the month as weeks from Monday, or from Sunday when
 **Week** in Settings says so, with each day's first few entries in the grid, or
@@ -611,7 +613,7 @@ quiet-calendar/
 │   │   ├── missed.ts           # many missed alerts as one notification
 │   │   ├── DueBanner.tsx       # in-page list of alerts that went off
 │   │   ├── habitNote.ts        # what the button on a habit's reminder does
-│   │   ├── useHabitButton.ts   # hears when it's pressed on a notification
+│   │   ├── usePressed.ts       # hears what is pressed on a notification
 │   │   ├── useNativeNotifications.ts    # schedules alerts on Android
 │   │   ├── nativePlan.ts       # which alerts Android holds, when to nudge
 │   │   └── usePushSubscription.ts       # subscribes the browser to push
@@ -637,7 +639,7 @@ quiet-calendar/
 │   ├── icon.ico                # the app's icon, drawn from the favicon
 │   ├── page.ts                 # hands the window the built web app
 │   ├── preload.cjs             # what the page may ask the app for
-│   ├── pressed.ts              # which habit a pressed notification was for
+│   ├── pressed.ts              # what a pressed notification was for
 │   ├── restarts.ts             # when to start a crashed page again
 │   └── windowPlace.ts          # where the window was left
 ├── server/                     # the sync server

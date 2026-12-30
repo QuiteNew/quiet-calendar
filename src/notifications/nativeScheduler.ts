@@ -19,8 +19,8 @@ export interface Scheduled {
   schedule: { at: Date; allowWhileIdle: boolean }
   /** Which button it has; see HABIT_ACTIONS. */
   actionTypeId?: NoteButton
-  /** What the button notes down. */
-  extra?: HabitNote
+  /** What the button notes down, or the day whose line it reminds of. */
+  extra?: HabitNote | { line: string }
 }
 
 /** What Android calls the press of a habit's button; MainActivity knows it. */
@@ -106,6 +106,7 @@ async function reschedule(
       actionTypeId: a.habit.button,
       extra: { id: a.habit.id, day: a.habit.day },
     }),
+    ...(a.line && { extra: { line: a.line } }),
   }))
   if (nudgeAt !== null) {
     notifications.push({

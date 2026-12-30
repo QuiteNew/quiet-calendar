@@ -205,6 +205,7 @@ async function checkAlerts() {
           body: alert.body,
           tag: alert.key,
           habit: alert.habit,
+          line: alert.line,
         }),
         vapidKeys,
         PUSH_CONTACT,
