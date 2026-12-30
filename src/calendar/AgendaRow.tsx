@@ -9,6 +9,8 @@ interface Props {
   item: DayItem
   /** Shown dimmed, for what has already happened. */
   done?: boolean
+  /** Replaces the time on the left. */
+  when?: string
   /** Replaces the usual line under the title. */
   meta?: string
   /** For a time block that keeps a streak: its tick for the day. */
@@ -25,7 +27,7 @@ interface Props {
  * One entry in a list: its time on the left, a bar for a time block or an
  * icon for a reminder, then the title with a short line under it.
  */
-export function AgendaRow({ item, done, meta, tick, onOpen }: Props) {
+export function AgendaRow({ item, done, when, meta, tick, onOpen }: Props) {
   const line = [
     meta ?? entryMeta(item),
     ...(tick && tick.run > 1 ? [`${tick.run} in a row`] : []),
@@ -39,8 +41,8 @@ export function AgendaRow({ item, done, meta, tick, onOpen }: Props) {
         onClick={() => onOpen(item)}
       >
         <span className="agenda-time">
-          <span>{formatTime(item.at)}</span>
-          {item.kind === 'block' && (
+          <span>{when ?? formatTime(item.at)}</span>
+          {item.kind === 'block' && !when && (
             <>
               <span className="visually-hidden"> to </span>
               <span className="agenda-dash" aria-hidden />

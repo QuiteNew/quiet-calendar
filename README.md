@@ -62,6 +62,12 @@ items each has done, which open the Checklists tab, then the rest of the day
 and tomorrow as a simple list with times on the left. What has already happened
 today is folded away under Earlier today.
 
+An exam, a trip or a birthday can be counted down to. Switch **Count down the
+days** on in its sheet and Today lists it under Days until, the nearest first,
+with the days left and the date. One that repeats every month or year is counted
+down to its next time, and once the day is there it is with the rest of today
+instead. More than five are folded away.
+
 Under it is a battery for the day's energy. Drag it to how you feel, or use the
 arrow keys, and it says what the day is good for: small things only, about half,
 or everything. Each day has its own, it syncs with your other devices and goes
@@ -514,6 +520,7 @@ quiet-calendar/
 │   │   ├── describe.ts         # says in words what a line was read as
 │   │   ├── SeveralForm.tsx     # the sheet to type them in
 │   │   ├── day.ts              # one day's entries in time order
+│   │   ├── countdown.ts        # the days left until an entry
 │   │   ├── backup.ts           # backup file: make, read, import
 │   │   ├── ics.ts              # .ics export for other calendar apps
 │   │   ├── icsImport.ts        # reads .ics files from other calendars
@@ -526,6 +533,7 @@ quiet-calendar/
 │   │   ├── TimeField.tsx       # a time, typed or picked from a list
 │   │   ├── timeText.ts         # reads and writes times as text
 │   │   ├── TodayView.tsx       # now, next, and the rest of the day
+│   │   ├── CountdownsToday.tsx # what is counted down to, on Today
 │   │   ├── AgendaRow.tsx       # one entry row, shared by Today and List
 │   │   ├── WeekView.tsx        # the week grid
 │   │   ├── useBlockDrag.ts     # dragging entries to a new time or length

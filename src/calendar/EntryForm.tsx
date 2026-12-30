@@ -11,6 +11,7 @@ import {
   shortDay,
   weekdayOf,
 } from './dates'
+import { canCountDown } from './countdown'
 import { WeekdayPicker } from './WeekdayPicker'
 import { DateField } from './DateField'
 import { TimeField } from './TimeField'
@@ -239,6 +240,7 @@ export function EntryForm({
   )
   const [wasDone, setWasDone] = useState(blockDone)
   const [effort, setEffort] = useState<Effort | undefined>(from?.entry.effort)
+  const [countdown, setCountdown] = useState(!!from?.entry.countdown)
   const [error, setError] = useState('')
   const [quick, setQuick] = useState('')
   const [understood, setUnderstood] = useState<QuickEntry | null>(null)
@@ -340,6 +342,8 @@ export function EntryForm({
       return setError('None of its days come before the last day.')
     }
 
+    const counted = (countdown && canCountDown(repeat)) || undefined
+
     if (kind === 'reminder') {
       const minutes = toInt(againEvery)
       const times = toInt(againTimes)
@@ -355,6 +359,7 @@ export function EntryForm({
         at: startDate.toISOString(),
         ...repeat,
         effort,
+        countdown: counted,
         followUp: minutes > 0 ? { everyMinutes: minutes, times } : undefined,
         skipped: keptSkipped,
       }
@@ -376,6 +381,7 @@ export function EntryForm({
         end: endDate.toISOString(),
         ...repeat,
         effort,
+        countdown: counted,
         streak: (repeating && streak) || undefined,
         rewards: written.rewards,
         skipped: keptSkipped,
@@ -714,6 +720,27 @@ export function EntryForm({
           ))}
         </div>
       </fieldset>
+
+      {repeats !== 'day' && repeats !== 'week' && (
+        <fieldset className="field">
+          <legend>Countdown</legend>
+          <ul className="import-parts">
+            <li>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={countdown}
+                  onChange={(e) => setCountdown(e.target.checked)}
+                />
+                <span>
+                  Count down the days
+                  <small>Today shows how many are left.</small>
+                </span>
+              </label>
+            </li>
+          </ul>
+        </fieldset>
+      )}
 
       {kind === 'block' && blockChecklists.length > 0 && occurrence && (
         <div className="field">

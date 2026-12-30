@@ -39,6 +39,8 @@ export interface Reminder {
   followUp?: { everyMinutes: number; times: number }
   /** How much energy it takes, if that was said. */
   effort?: Effort
+  /** Whether the Today page counts down the days to it. */
+  countdown?: boolean
   /**
    * The time zone its time was set in, such as Europe/Berlin, so the same
    * time on the clock can be found in another. Entries from before this was
@@ -91,6 +93,8 @@ export interface TimeBlock {
   alertMinutesBefore?: number
   /** How much energy it takes, if that was said. */
   effort?: Effort
+  /** Whether the Today page counts down the days to it. */
+  countdown?: boolean
   /**
    * The time zone its time was set in, such as Europe/Berlin, so the same
    * time on the clock can be found in another. Entries from before this was

@@ -2228,6 +2228,11 @@ textarea::placeholder {
   cursor: pointer;
 }
 
+/* The rest of a list, right below it. */
+.agenda + .earlier {
+  margin-top: 0.75rem;
+}
+
 /* Month */
 
 .month-view {

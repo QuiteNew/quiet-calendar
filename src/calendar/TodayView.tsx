@@ -21,6 +21,7 @@ import {
 import { WeekLink } from '../review/WeekLink'
 import { useNow } from '../useNow'
 import { AgendaRow } from './AgendaRow'
+import { CountdownsToday } from './CountdownsToday'
 import { addDays, dayKey, formatTime } from './dates'
 import { formatDuration, isAhead, itemsOn, type DayItem } from './day'
 import type {
@@ -70,8 +71,9 @@ const minutesBetween = (from: Date, to: Date) =>
 /**
  * Today at a glance: what is on now or next, the energy for it, the three
  * things that matter most, how today's checklists are going, the rest of the
- * day, the habits to keep up and things to avoid, one line about the day, and
- * tomorrow. What has already happened is folded away at the bottom.
+ * day, the days until what is counted down to, the habits to keep up and things
+ * to avoid, one line about the day, and tomorrow. What has already happened is
+ * folded away at the bottom.
  */
 export function TodayView({
   reminders,
@@ -257,6 +259,13 @@ export function TodayView({
           <ul className="agenda">{ahead.map(row)}</ul>
         </section>
       )}
+
+      <CountdownsToday
+        reminders={reminders}
+        blocks={blocks}
+        now={now}
+        onOpen={open}
+      />
 
       <HabitsToday
         checklists={checklists}
