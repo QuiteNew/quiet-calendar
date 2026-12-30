@@ -1,4 +1,6 @@
 import type { Reminder, TimeBlock } from '../calendar/types.ts'
+import type { Focus } from '../focus/focus.ts'
+import { focusAlerts } from '../focus/focusAlerts.ts'
 import { NOTE_BUTTONS, type HabitNote, type NoteButton } from './habitNote.ts'
 import { planNativeSchedule } from './nativePlan.ts'
 import type { Lists } from './schedule.ts'
@@ -35,6 +37,7 @@ export interface Calendar {
   reminders: Reminder[]
   blocks: TimeBlock[]
   lists: Lists
+  focus: Focus | null
 }
 
 /** Where the plan last handed to Android is kept, also over a restart. */
@@ -88,13 +91,16 @@ async function reschedule(
     })
   }
 
-  const { reminders, blocks, lists } = calendar
+  const { reminders, blocks, lists, focus } = calendar
   const plan = planNativeSchedule(reminders, blocks, now, lists)
   const { nudgeAt } = plan
   // After a trip west the clock shows the same hours again. What rang in them
   // the first time isn't scheduled for the second.
   const rung = rungSince(memory, now)
-  const alerts = plan.alerts.filter((a) => !(clockKey(a.key) in rung))
+  const alerts = [
+    ...focusAlerts(focus).filter((a) => a.at > now),
+    ...plan.alerts,
+  ].filter((a) => !(clockKey(a.key) in rung))
   const planned = Object.fromEntries(alerts.map((a) => [clockKey(a.key), a.at]))
   memory.write(JSON.stringify({ ...planned, ...rung }))
   const notifications: Scheduled[] = alerts.map((a) => ({

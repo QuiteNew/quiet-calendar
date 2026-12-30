@@ -52,6 +52,13 @@ export const paused = (focus: Focus, now: number): Focus => ({
 export const resumed = (focus: Focus, now: number): Focus =>
   focus.since === undefined ? { ...focus, since: now } : focus
 
+/** When the stretch and the break end, in ms, or null while it is paused. */
+export function focusEnds({ work, rest, done, since }: Focus) {
+  if (since === undefined) return null
+  const end = since - done + work * MINUTE
+  return { work: end, rest: end + rest * MINUTE }
+}
+
 export interface FocusNow {
   part: keyof FocusLengths
   /** How much of this part is left and how long all of it is, in ms. */

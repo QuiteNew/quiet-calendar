@@ -66,7 +66,11 @@ today is folded away under Earlier today.
 Under what is on now is a timer to focus. **Start** runs it for 25 minutes and
 then 5 minutes of break, or for as long as you set there, and says which time
 block it is for if one is on. It can be paused, and goes by the clock, so it
-goes on while the page is reloaded or the app closed. Each device has its own.
+goes on while the page is reloaded or the app closed. Each device has its own. A
+notification says when it is time for the break and when that is over: on
+Android also with the app closed, in the desktop app with its window closed, and
+on the website while a page of it is open, where a browser can be up to a minute
+late in a tab that isn't looked at.
 
 An exam, a trip or a birthday can be counted down to. Switch **Count down the
 days** on in its sheet and Today lists it under Days until, the nearest first,
@@ -593,6 +597,7 @@ quiet-calendar/
 │   │   └── TopThree.tsx        # writing them down and ticking them off
 │   ├── focus/
 │   │   ├── focus.ts            # a stretch of focus and a break, by the clock
+│   │   ├── focusAlerts.ts      # what is said at the end of each
 │   │   ├── useFocus.ts         # the one on this device, the same in every tab
 │   │   └── FocusCard.tsx       # the timer on the Today page
 │   ├── energy/

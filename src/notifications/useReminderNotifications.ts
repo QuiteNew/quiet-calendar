@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { DAY_MS } from '../calendar/dates'
 import { deviceZone, type Clock } from '../calendar/timeZones'
 import type { Reminder, TimeBlock } from '../calendar/types'
+import type { Focus } from '../focus/focus'
+import { focusAlerts, focusAlertsBetween } from '../focus/focusAlerts'
 import { readLocally, saveLocally } from '../localSave'
 import { notifications, withoutRepeats } from './missed'
 import { alertsBetween, inTime, type Alert, type Lists } from './schedule'
@@ -20,24 +22,27 @@ const SHOWN_KEY = 'quiet-calendar:shown'
 
 /**
  * While the app is open, shows a browser notification for every reminder and
- * time block alert that
- * comes due. Alerts missed while the app was closed are shown on the next
- * open, unless they are older than a day. Also returns the alerts shown this
- * session, for an in-page banner.
+ * time block alert that comes due, and when a stretch of focus is over. Alerts
+ * missed while the app was closed are shown on the next open, unless they are
+ * older than a day. Also returns the alerts shown this session, for an in-page
+ * banner.
  */
 export function useReminderNotifications(
   reminders: Reminder[],
   blocks: TimeBlock[],
   lists: Lists,
   clock: Clock,
+  focus: Focus | null,
 ) {
-  const latest = useRef({ reminders, blocks, lists, clock })
+  const latest = useRef({ reminders, blocks, lists, clock, focus })
   /** When this page last checked, in ms; 0 before the first check. */
   const lastCheck = useRef(0)
   const [due, setDue] = useState<Alert[]>([])
+  /** Looks for due alerts at once, rather than when it is time again. */
+  const look = useRef(() => {})
 
   useEffect(() => {
-    latest.current = { reminders, blocks, lists, clock }
+    latest.current = { reminders, blocks, lists, clock, focus }
   })
 
   useEffect(() => {
@@ -61,13 +66,16 @@ export function useReminderNotifications(
       if (lastZone !== clock.zone) saveLocally(LAST_ZONE_KEY, clock.zone)
       lastZone = clock.zone
 
-      const fresh = alertsBetween(
-        latest.current.reminders,
-        latest.current.blocks,
-        from,
-        now,
-        latest.current.lists,
-      ).filter((a) => inTime(a, now) && !(clockKey(a.key) in shown))
+      const fresh = [
+        ...alertsBetween(
+          latest.current.reminders,
+          latest.current.blocks,
+          from,
+          now,
+          latest.current.lists,
+        ),
+        ...focusAlertsBetween(latest.current.focus, from, now),
+      ].filter((a) => inTime(a, now) && !(clockKey(a.key) in shown))
       if (fresh.length === 0) return
       // Another tab may have shown some too.
       shown = { ...readShown(readLocally(SHOWN_KEY), now), ...shown }
@@ -77,6 +85,7 @@ export function useReminderNotifications(
       setDue((d) => [...d, ...withoutRepeats(fresh)])
     }
 
+    look.current = check
     check()
     const timer = setInterval(check, CHECK_EVERY_MS)
     document.addEventListener('visibilitychange', check)
@@ -85,6 +94,15 @@ export function useReminderNotifications(
       document.removeEventListener('visibilitychange', check)
     }
   }, [])
+
+  // The end of a stretch of focus is waited for to the second.
+  useEffect(() => {
+    const timers = focusAlerts(focus)
+      .map((x) => x.at - Date.now())
+      .filter((wait) => wait > 0)
+      .map((wait) => setTimeout(() => look.current(), wait + 20))
+    return () => timers.forEach(clearTimeout)
+  }, [focus])
 
   const dismiss = useCallback(
     (key: string) => setDue((d) => d.filter((a) => a.key !== key)),

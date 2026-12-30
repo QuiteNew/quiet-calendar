@@ -39,6 +39,7 @@ import { ChecklistForm } from './checklists/ChecklistForm'
 import { HabitForm } from './checklists/HabitForm'
 import { ChecklistsView, type ChecklistMode } from './checklists/ChecklistsView'
 import { TOP } from './daily/top'
+import { stillHolds } from './focus/focusAlerts'
 import { useFocus } from './focus/useFocus'
 import { DueBanner } from './notifications/DueBanner'
 import { amountNoted, type HabitNote } from './notifications/habitNote'
@@ -208,10 +209,12 @@ function App() {
     checklists: calendar.checklists,
     checks: calendar.checks,
   }
+  const focusTimer = useFocus()
   const nativeNotifications = useNativeNotifications(
     reminders,
     blocks,
     checklistLists,
+    focusTimer.focus,
   )
   const sync = useSync(calendar.data, calendar.updateAll)
   const push = usePushSubscription(sync.serverUrl, sync.token, clock)
@@ -221,14 +224,13 @@ function App() {
     blocks,
     checklistLists,
     clock,
+    focusTimer.focus,
   )
 
   const habitWith = (id: string) =>
     calendar.checklists
       .find((x) => x.id === HABITS)
       ?.items.find((x) => x.id === id)
-
-  const focusTimer = useFocus()
 
   const freeMiss = freeMissOf(calendar.checklists)
   /** How often in a row a habit was done by now. */
@@ -573,7 +575,9 @@ function App() {
         )}
 
         <DueBanner
-          due={stillDue(notifications.due, checklistLists, blocks)}
+          due={stillDue(notifications.due, checklistLists, blocks).filter((x) =>
+            stillHolds(x, focusTimer.focus),
+          )}
           onHabit={noteHabit}
           onLine={writeLine}
           onDismiss={notifications.dismiss}

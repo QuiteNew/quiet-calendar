@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { useEffect } from 'react'
 import type { Reminder, TimeBlock } from '../calendar/types'
+import type { Focus } from '../focus/focus'
 import { readLocally, saveLocally } from '../localSave'
 import {
   HABIT_ACTIONS,
@@ -30,6 +31,7 @@ let latest: Calendar = {
   reminders: [],
   blocks: [],
   lists: { checklists: [], checks: [] },
+  focus: null,
 }
 /** One scheduler for the whole app, so its runs never overlap. */
 const reschedule = nativeScheduler(LocalNotifications, () => latest, {
@@ -47,9 +49,10 @@ export function useNativeNotifications(
   reminders: Reminder[],
   blocks: TimeBlock[],
   lists: Lists,
+  focus: Focus | null,
 ) {
   useEffect(() => {
-    latest = { reminders, blocks, lists }
+    latest = { reminders, blocks, lists, focus }
   })
   const { checklists, checks } = lists
 
@@ -57,7 +60,7 @@ export function useNativeNotifications(
     if (!isNativeApp) return
     const timer = setTimeout(reschedule, AFTER_CHANGE_MS)
     return () => clearTimeout(timer)
-  }, [reminders, blocks, checklists, checks])
+  }, [reminders, blocks, checklists, checks, focus])
 
   useEffect(() => {
     if (!isNativeApp) return

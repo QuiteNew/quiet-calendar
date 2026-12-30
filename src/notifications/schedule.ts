@@ -44,6 +44,8 @@ export interface Alert {
   streaks?: string
   /** For the reminder of the line about a day, that day. */
   line?: string
+  /** For the end of a stretch of focus or of its break; see focusAlerts.ts. */
+  focus?: true
 }
 
 /** A goal's reminder on `day`, if it is the deadline or the day before. */

@@ -4,6 +4,7 @@ import { dayKey } from '../calendar/dates.ts'
 import { deviceZone, remindersHere } from '../calendar/timeZones.ts'
 import type { Reminder } from '../calendar/types.ts'
 import { emptyHabits, emptyLine } from '../checklists/checklist.ts'
+import { paused, resumed, started, type Focus } from '../focus/focus.ts'
 import {
   HABIT_ACTIONS,
   nativeScheduler,
@@ -23,6 +24,7 @@ const calendar = (reminders: Reminder[]): Calendar => ({
   reminders,
   blocks: [],
   lists: { checklists: [], checks: [] },
+  focus: null,
 })
 
 /** Keeps the last plan, as localStorage does. */
@@ -134,6 +136,54 @@ test('only the reminders of habits get a button, which Android was told of', asy
     const known = HABIT_ACTIONS.find((x) => x.id === actionTypeId)
     assert.deepEqual(known?.actions, [{ id: 'note', title: actionTypeId }])
   }
+})
+
+test('Android rings at the end of a stretch of focus and of its break', async () => {
+  const android = fakeAndroid(3)
+  const lengths = { work: 25, rest: 5 }
+  let focus: Focus | null = started('a', lengths, 'Essay', now)
+  let clock = now
+  const scheduler = () =>
+    nativeScheduler(
+      android.api,
+      () => ({ ...calendar([reminder('tea', 1)]), focus }),
+      memory(),
+      () => clock,
+    )
+  const run = scheduler()
+  const held = () =>
+    android
+      .held()
+      .filter((n) => n.title !== 'tea')
+      .map((n) => [n.title, (+n.schedule.at - now) / 60_000])
+      .sort()
+  await run()
+  assert.deepEqual(held(), [
+    ['The break is over', 30],
+    ['Time for a break', 25],
+  ])
+  assert.ok(android.titles().includes('tea'))
+  // Paused it has none, and in the break only the end of that.
+  clock = now + 10 * 60_000
+  focus = paused(focus, clock)
+  await run()
+  assert.deepEqual(held(), [])
+  clock = now + 20 * 60_000
+  focus = resumed(focus, clock)
+  await run()
+  assert.deepEqual(held(), [
+    ['The break is over', 40],
+    ['Time for a break', 35],
+  ])
+  clock = now + 36 * 60_000
+  await run()
+  assert.deepEqual(held(), [['The break is over', 40]])
+  // Also when nothing is remembered of what has rung.
+  await scheduler()()
+  assert.deepEqual(held(), [['The break is over', 40]])
+  focus = null
+  await run()
+  assert.deepEqual(held(), [])
 })
 
 test('a failed run does not stop the next one', async () => {
