@@ -9,6 +9,8 @@ import { energyOn, powerOf } from '../energy/energy'
 import { EnergyBattery } from '../energy/EnergyBattery'
 import { laterDays, tooMuch, type Move } from '../energy/lighter'
 import { TooMuch } from '../energy/TooMuch'
+import { FocusCard } from '../focus/FocusCard'
+import type { FocusTimer } from '../focus/useFocus'
 import { freeMissOf } from '../streaks/freeMiss'
 import { rewardsNow, type Earned } from '../streaks/rewards'
 import { RewardsEarned } from '../streaks/RewardsEarned'
@@ -64,6 +66,7 @@ interface Props {
   onTakeReward: (earned: Earned) => void
   /** Sets the energy for `day`, or takes it away. */
   onEnergy: (day: string, level: number | undefined) => void
+  focusTimer: FocusTimer
   /** Moves entries of today to later days. */
   onMoveLater: (moves: Move[]) => void
 }
@@ -72,8 +75,8 @@ const minutesBetween = (from: Date, to: Date) =>
   (to.getTime() - from.getTime()) / 60_000
 
 /**
- * Today at a glance: what is on now or next, the energy for it, the three
- * things that matter most, how today's checklists are going, the rest of the
+ * Today at a glance: what is on now or next, a timer to focus on it, the energy
+ * for it, the three things that matter most, how today's checklists are going, the rest of the
  * day, the days until what is counted down to, the habits to keep up and things
  * to avoid, one line about the day, and tomorrow. What has already happened is
  * folded away at the bottom.
@@ -99,6 +102,7 @@ export function TodayView({
   onBlockDone,
   onTakeReward,
   onEnergy,
+  focusTimer,
   onMoveLater,
 }: Props) {
   const now = useNow()
@@ -212,6 +216,8 @@ export function TodayView({
           </p>
         )}
       </section>
+
+      <FocusCard timer={focusTimer} title={current?.entry.title} />
 
       <RewardsEarned
         checklists={checklists}

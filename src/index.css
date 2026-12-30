@@ -510,6 +510,7 @@ kbd {
 .card,
 .month,
 .up-next,
+.focus,
 .energy,
 .rewards,
 .top-three,
@@ -1712,6 +1713,77 @@ textarea::placeholder {
   padding-top: 0.8rem;
   border-top: 1px solid var(--line);
   font-size: 0.9rem;
+}
+
+/* The focus timer: one row until it runs, then the time left and a bar. */
+.focus {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.35rem 1.25rem;
+  padding: 1rem 1.3rem;
+  border-radius: var(--radius-lg);
+}
+
+.focus h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.focus p {
+  margin: 0;
+}
+
+.focus details,
+.focus-bar,
+.focus-actions {
+  grid-column: 1 / -1;
+}
+
+.focus summary,
+.focus.on > p:not(.focus-left) {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.focus summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.focus .sentence {
+  margin-top: 0.6rem;
+}
+
+.focus-left {
+  grid-row: span 2;
+  font-size: 1.9rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.focus-bar {
+  height: 6px;
+  margin: 0.4rem 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.focus-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.focus-actions {
+  display: flex;
+  gap: 0.5rem;
 }
 
 /* The day's energy: how much in words, and a battery to drag. */

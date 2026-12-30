@@ -39,6 +39,7 @@ import { ChecklistForm } from './checklists/ChecklistForm'
 import { HabitForm } from './checklists/HabitForm'
 import { ChecklistsView, type ChecklistMode } from './checklists/ChecklistsView'
 import { TOP } from './daily/top'
+import { useFocus } from './focus/useFocus'
 import { DueBanner } from './notifications/DueBanner'
 import { amountNoted, type HabitNote } from './notifications/habitNote'
 import { SaveWarning } from './SaveWarning'
@@ -226,6 +227,8 @@ function App() {
     calendar.checklists
       .find((x) => x.id === HABITS)
       ?.items.find((x) => x.id === id)
+
+  const focusTimer = useFocus()
 
   const freeMiss = freeMissOf(calendar.checklists)
   /** How often in a row a habit was done by now. */
@@ -859,6 +862,7 @@ function App() {
             }
             onTakeReward={takeReward}
             onEnergy={calendar.setEnergy}
+            focusTimer={focusTimer}
             onMoveLater={moveLater}
           />
         )}

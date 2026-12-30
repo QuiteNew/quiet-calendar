@@ -63,16 +63,22 @@ items each has done, which open the Checklists tab, then the rest of the day
 and tomorrow as a simple list with times on the left. What has already happened
 today is folded away under Earlier today.
 
+Under what is on now is a timer to focus. **Start** runs it for 25 minutes and
+then 5 minutes of break, or for as long as you set there, and says which time
+block it is for if one is on. It can be paused, and goes by the clock, so it
+goes on while the page is reloaded or the app closed. Each device has its own.
+
 An exam, a trip or a birthday can be counted down to. Switch **Count down the
 days** on in its sheet and Today lists it under Days until, the nearest first,
 with the days left and the date. One that repeats every month or year is counted
 down to its next time, and once the day is there it is with the rest of today
 instead. More than five are folded away.
 
-Under it is a battery for the day's energy. Drag it to how you feel, or use the
-arrow keys, and it says what the day is good for: small things only, about half,
-or everything. Each day has its own, it syncs with your other devices and goes
-into backups with the checklists, and Clear takes it away again.
+Below the timer is a battery for the day's energy. Drag it to how you feel, or
+use the arrow keys, and it says what the day is good for: small things only,
+about half, or everything. Each day has its own, it syncs with your other
+devices and goes into backups with the checklists, and Clear takes it away
+again.
 
 When that isn't enough for everything still to come today, it lists what may be
 too much: under 70% what takes a lot, and under 35% all but what takes a little.
@@ -585,6 +591,10 @@ quiet-calendar/
 │   │   ├── LineSettings.tsx    # the evening reminder of it, in Settings
 │   │   ├── top.ts              # the three things that matter most on a day
 │   │   └── TopThree.tsx        # writing them down and ticking them off
+│   ├── focus/
+│   │   ├── focus.ts            # a stretch of focus and a break, by the clock
+│   │   ├── useFocus.ts         # the one on this device, the same in every tab
+│   │   └── FocusCard.tsx       # the timer on the Today page
 │   ├── energy/
 │   │   ├── energy.ts           # the day's energy, kept like a day's ticks
 │   │   ├── lighter.ts          # what is too much today, and days for it
