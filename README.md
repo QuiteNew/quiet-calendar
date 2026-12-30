@@ -165,14 +165,14 @@ leaves the days gone by as they were. Each can have a colour of its own, which
 its statistics take too. It can also remind at times of its own, such as water
 at 9:00, 12:00 and 15:00, on its days and until it is done, saying how far it
 has got. The reminder has a button to note it right there: one more glass, or
-done. The desktop app has it on the notification itself, where pressing it opens
-no window. The ones for today are on the Today page as well, to track without
-opening the tab. One can be put on hold, say the gym while ill, until a set day
-or until it is switched back; those days don't count as missed and keep the
-streak. Each shows how its last seven days went and how many in a row it was
-done. Habits have streaks, missed days, days off and a reminder like any
-checklist. In the statistics, a counted one has a chart of how much was done
-each day.
+done. The notification itself has it too, in the desktop app and in browsers
+that can show one, such as Chrome and Edge, and pressing it there opens nothing.
+The ones for today are on the Today page as well, to track without opening the
+tab. One can be put on hold, say the gym while ill, until a set day or until it
+is switched back; those days don't count as missed and keep the streak. Each
+shows how its last seven days went and how many in a row it was done. Habits
+have streaks, missed days, days off and a reminder like any checklist. In the
+statistics, a counted one has a chart of how much was done each day.
 
 Days since, under the lists, is for things to avoid, such as smoking or a late
 coffee. Each counts the days since it last happened, with a bar to the next
@@ -334,13 +334,15 @@ The server pushes every alert to each browser that has sync and notifications
 turned on, and works out what is due on its own, by the time zone each browser's
 device is set to, which the app tells it when it is opened. For a browser that
 hasn't said yet it uses the computer's own, or `TZ` when that is set, such as
-`TZ=Europe/Berlin`. Push works in browsers on secure pages, so the
-server must be opened through https or as `localhost`. The messages travel
-through the push service of the browser's maker, such as Google's for Chrome or
-Mozilla's for Firefox, which is how web push works in every browser. They are
-encrypted for your browser before they leave the server, so the push service
-cannot read them. Safari also wants a contact address for the server's owner,
-which `QC_PUSH_CONTACT` sets, for example `mailto:you@example.com`.
+`TZ=Europe/Berlin`. Push works in browsers on secure pages, so the server must
+be opened through https or as `localhost`. The messages travel through the push
+service of the browser's maker, such as Google's for Chrome or Mozilla's for
+Firefox, which is how web push works in every browser. They are encrypted for
+your browser before they leave the server, so the push service cannot read them.
+The button on a habit's reminder is answered by the server as well, so a habit
+can be noted with every tab closed; the devices get it with their next sync.
+Safari also wants a contact address for the server's owner, which
+`QC_PUSH_CONTACT` sets, for example `mailto:you@example.com`.
 
 ## Android app
 
@@ -587,6 +589,7 @@ quiet-calendar/
 │   │   └── WeekLink.tsx        # the way to it on the Today page
 │   ├── notifications/
 │   │   ├── schedule.ts         # which alerts are due in a time window
+│   │   ├── showAlert.ts        # shows one as a system notification
 │   │   ├── useReminderNotifications.ts  # checks every 10 s, shows alerts
 │   │   ├── NotificationToggle.tsx       # asks for notification permission
 │   │   ├── missed.ts           # many missed alerts as one notification
@@ -623,6 +626,7 @@ quiet-calendar/
 │   └── windowPlace.ts          # where the window was left
 ├── server/                     # the sync server
 │   ├── main.ts                 # HTTP server, token check, routes
+│   ├── note.ts                 # notes a habit from a pushed reminder
 │   ├── store.ts                # SQLite storage, newer edit wins
 │   ├── validate.ts             # checks sync requests
 │   ├── static.ts               # serves the built web app

@@ -1,0 +1,33 @@
+import { desktop } from '../desktop'
+import type { Alert } from './schedule'
+
+/**
+ * Shows `alert` as a system notification, if those are allowed. A page can't
+ * put a button on one by itself, so where there is something to press, the
+ * desktop app or the page's worker shows it. Chrome on Android shows none but
+ * the worker's, so in a browser that does it for all of them.
+ */
+export async function showAlert(alert: Alert): Promise<void> {
+  if (typeof Notification === 'undefined') return
+  if (Notification.permission !== 'granted') return
+  const { title, body, key, habit } = alert
+  if (desktop && habit) {
+    return desktop.notify({ title, body, button: habit.button, habit })
+  }
+  const options = { body, tag: key }
+  const worker = await navigator.serviceWorker?.getRegistration()
+  if (worker?.active) {
+    // What is pressed is heard in public/sw.js.
+    return worker.showNotification(title, {
+      ...options,
+      icon: '/favicon.svg',
+      ...(habit && {
+        actions: [{ action: 'note', title: habit.button }],
+        data: { habit },
+      }),
+    })
+  }
+  const shown = new Notification(title, options)
+  // The desktop app's window may be closed to the tray.
+  shown.onclick = () => (desktop ? void desktop.show() : window.focus())
+}

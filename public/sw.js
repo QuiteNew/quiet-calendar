@@ -14,6 +14,8 @@ const SHELL = [
 ]
 /** How long to wait for the page before opening the copy kept here. */
 const PAGE_TIMEOUT_MS = 3000
+/** How long the server may take to note a habit. */
+const NOTE_TIMEOUT_MS = 10_000
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -147,19 +149,58 @@ self.addEventListener('push', (event) => {
           // The same tag the app uses, so one alert never shows twice.
           tag: alert.tag,
           icon: '/favicon.svg',
+          // As the page shows them; see src/notifications/showAlert.ts.
+          ...(alert.habit && {
+            actions: [{ action: 'note', title: alert.habit.button }],
+            data: { habit: alert.habit, pushed: true },
+          }),
         })
       }),
   )
 })
 
-// Clicking a notification brings the app forward, or opens it.
+// Clicking a notification brings the app forward, or opens it. The button on
+// a habit's reminder notes the habit and leaves everything where it is.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  event.waitUntil(
-    self.clients
-      .matchAll({ type: 'window', includeUncontrolled: true })
-      .then((windows) =>
-        windows.length > 0 ? windows[0].focus() : self.clients.openWindow('/'),
-      ),
-  )
+  const { habit, pushed } = event.notification.data ?? {}
+  event.waitUntil(event.action === 'note' ? note(habit, pushed) : openApp())
 })
+
+const appWindows = () =>
+  self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+
+async function openApp() {
+  const [open] = await appWindows()
+  return open ? open.focus() : self.clients.openWindow('/')
+}
+
+/**
+ * Has a habit noted: by the server for a reminder it pushed, or else by a page
+ * of the app that is open. Without either it takes opening the app, which is
+ * told in its address.
+ */
+async function note({ id, day }, pushed) {
+  if (pushed && (await noteOnServer({ id, day }))) return
+  const [open] = await appWindows()
+  if (open) return open.postMessage({ habit: { id, day } })
+  await self.clients.openWindow(`/#${new URLSearchParams({ habit: id, day })}`)
+}
+
+/** Whether the server noted it. It knows this browser by its subscription. */
+async function noteOnServer(habit) {
+  try {
+    const subscription = await self.registration.pushManager.getSubscription()
+    const { endpoint, keys } = subscription.toJSON()
+    const res = await fetch('/api/push/note', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ endpoint, auth: keys.auth, habit }),
+      signal: AbortSignal.timeout(NOTE_TIMEOUT_MS),
+    })
+    return (await res.json()).ok === true
+  } catch {
+    // Offline, no longer subscribed, or the server is at another address.
+    return false
+  }
+}

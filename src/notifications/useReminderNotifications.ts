@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { DAY_MS } from '../calendar/dates'
 import { deviceZone, type Clock } from '../calendar/timeZones'
 import type { Reminder, TimeBlock } from '../calendar/types'
-import { desktop } from '../desktop'
 import { readLocally, saveLocally } from '../localSave'
 import { notifications, withoutRepeats } from './missed'
 import { alertsBetween, inTime, type Alert, type Lists } from './schedule'
+import { showAlert } from './showAlert'
 import { clockKey, lookFrom, readShown } from './zoneChange'
 
 const CHECK_EVERY_MS = 10_000
@@ -17,22 +17,6 @@ const LAST_CHECK_KEY = 'quiet-calendar:last-check'
 const LAST_ZONE_KEY = 'quiet-calendar:last-zone'
 /** The alerts shown lately, so a trip west doesn't bring them again. */
 const SHOWN_KEY = 'quiet-calendar:shown'
-
-function showNotification(alert: Alert) {
-  if (typeof Notification === 'undefined') return
-  if (Notification.permission !== 'granted') return
-  if (desktop && alert.habit) {
-    const { title, body, habit } = alert
-    void desktop.notify({ title, body, button: habit.button, habit })
-    return
-  }
-  const shown = new Notification(alert.title, {
-    body: alert.body,
-    tag: alert.key,
-  })
-  // The desktop app's window may be closed to the tray.
-  shown.onclick = () => (desktop ? void desktop.show() : window.focus())
-}
 
 /**
  * While the app is open, shows a browser notification for every reminder and
@@ -89,7 +73,7 @@ export function useReminderNotifications(
       shown = { ...readShown(readLocally(SHOWN_KEY), now), ...shown }
       for (const a of fresh) shown[clockKey(a.key)] = now
       saveLocally(SHOWN_KEY, JSON.stringify(shown))
-      for (const a of notifications(fresh, now)) showNotification(a)
+      for (const a of notifications(fresh, now)) void showAlert(a)
       setDue((d) => [...d, ...withoutRepeats(fresh)])
     }
 

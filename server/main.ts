@@ -7,6 +7,7 @@ import {
 } from 'node:http'
 import { dirname } from 'node:path'
 import { pushDueAlerts } from './alerts.ts'
+import { fromSubscriber, noteHabit } from './note.ts'
 import { createVapidKeys, sendPush, type VapidKeys } from './push.ts'
 import { createStaticHandler } from './static.ts'
 import { openStore } from './store.ts'
@@ -73,9 +74,19 @@ type Handler = (body: unknown, res: ServerResponse) => void
 
 /** Wraps a POST route that needs the token and a JSON body. */
 function authorizedPost(handle: Handler) {
+  const post = jsonPost(handle)
+  return async (req: IncomingMessage, res: ServerResponse) => {
+    if (req.method === 'POST' && !isAuthorized(req)) {
+      return send(res, 401, { error: 'Wrong token.' })
+    }
+    return post(req, res)
+  }
+}
+
+/** Wraps a POST route with a JSON body. */
+function jsonPost(handle: Handler) {
   return async (req: IncomingMessage, res: ServerResponse) => {
     if (req.method !== 'POST') return send(res, 405, { error: 'Use POST.' })
-    if (!isAuthorized(req)) return send(res, 401, { error: 'Wrong token.' })
 
     let body: unknown
     try {
@@ -124,6 +135,16 @@ const routes: Record<
     }
     store.removeSubscription(endpoint)
     send(res, 200, { ok: true })
+  }),
+
+  // The button on a pushed reminder, pressed while no page is open.
+  '/api/push/note': jsonPost((body, res) => {
+    if (!fromSubscriber(store, body)) {
+      return send(res, 401, { error: 'Not a subscribed browser.' })
+    }
+    const { habit } = body as Record<string, unknown>
+    const noted = noteHabit(store, habit, Date.now())
+    send(res, noted ? 200 : 404, noted ? { ok: true } : { error: 'No habit.' })
   }),
 }
 
@@ -183,6 +204,7 @@ async function checkAlerts() {
           title: alert.title,
           body: alert.body,
           tag: alert.key,
+          habit: alert.habit,
         }),
         vapidKeys,
         PUSH_CONTACT,
