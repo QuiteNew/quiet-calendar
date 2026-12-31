@@ -28,7 +28,7 @@ import { useNow } from '../useNow'
 import { AgendaRow } from './AgendaRow'
 import { CountdownsToday } from './CountdownsToday'
 import { addDays, dayKey, formatTime } from './dates'
-import { formatDuration, isAhead, itemsOn, type DayItem } from './day'
+import { formatDuration, isAhead, isAllDay, itemsOn, type DayItem } from './day'
 import type {
   Checklist,
   ChecklistItem,
@@ -153,9 +153,17 @@ export function TodayView({
 
   const current = ahead.find(
     (x): x is Extract<DayItem, { kind: 'block' }> =>
-      x.kind === 'block' && x.at <= now,
+      x.kind === 'block' && !isAllDay(x) && x.at <= now,
   )
   const next = ahead.find((x) => x.at > now)
+
+  const [first] = tomorrow
+  const firstTimed = tomorrow.find((x) => !isAllDay(x))
+  const sayTomorrow = firstTimed
+    ? `Tomorrow starts with ${firstTimed.entry.title} at ${formatTime(firstTimed.at)}.`
+    : first
+      ? `Tomorrow is ${first.entry.title}, all day.`
+      : 'Tomorrow is clear too.'
 
   const energy = energyOn(checks, dayKey(now))
   const heavy = energy === undefined ? [] : tooMuch(ahead, powerOf(energy), now)
@@ -213,11 +221,7 @@ export function TodayView({
         ) : (
           <>
             <p className="up-next-label">Nothing else today</p>
-            <p className="up-next-meta">
-              {tomorrow.length > 0
-                ? `Tomorrow starts with ${tomorrow[0].entry.title} at ${formatTime(tomorrow[0].at)}.`
-                : 'Tomorrow is clear too.'}
-            </p>
+            <p className="up-next-meta">{sayTomorrow}</p>
           </>
         )}
         {current && next && (

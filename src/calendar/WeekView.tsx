@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { blockProgress } from '../checklists/checklist'
 import { hueOf } from '../colours'
 import { Icon } from '../Icon'
 import { PHONE_QUERY, useMediaQuery } from '../useMediaQuery'
 import { useNow } from '../useNow'
 import { useSlideDirection, useSwipe } from '../useSwipe'
+import { daysFrom, daysOfLabel } from './allDay'
 import {
   blockTimes,
   blocksAround,
@@ -132,6 +133,39 @@ function placeBlocks(blocks: TimeBlock[], dayStart: number) {
   }))
 }
 
+/**
+ * What is all day on the days shown, each as one bar over the columns `from` up
+ * to `to`, in the first row that has room there.
+ */
+function placeAllDay(blocks: TimeBlock[], days: Date[]) {
+  const first = startOfDay(days[0])
+  const after = addDays(first, days.length)
+  const items = blocksAround(blocks, first.getTime(), after.getTime())
+    .flatMap((b) =>
+      blockTimes(b, first, after).map(({ start, end }) => ({
+        b,
+        start,
+        end,
+        from: Math.max(0, daysFrom(first, start)),
+        to: Math.min(days.length, daysFrom(first, end)),
+        row: 0,
+      })),
+    )
+    .sort((x, y) => x.from - y.from || y.to - x.to)
+  /** Up to which column each row is taken. */
+  const rows: number[] = []
+  for (const item of items) {
+    const free = rows.findIndex((to) => to <= item.from)
+    item.row = free === -1 ? rows.length : free
+    rows[item.row] = item.to
+  }
+  return items.map((x) => ({
+    ...x,
+    earlier: x.start < first,
+    later: x.end > after,
+  }))
+}
+
 /** Reminders on `day`, sorted by time, pushed down so none overlap. */
 function placeReminders(reminders: Reminder[], day: Date) {
   const from = startOfDay(day)
@@ -163,6 +197,40 @@ function clickable(onOpen: () => void) {
   }
 }
 
+/** A block's title, with its marks and how far its checklists have got. */
+function BlockTitle({
+  block,
+  day,
+  checklists,
+  checks,
+}: {
+  block: TimeBlock
+  day: string
+  checklists: Checklist[]
+  checks: DayChecks[]
+}) {
+  const alerts = block.allDay ? block.alertOn : block.alertMinutesBefore != null
+  return (
+    <span className="item-title">
+      {block.title}
+      {isRepeating(block) && <Icon name="repeat" />}
+      {alerts && <Icon name="bell" />}
+      {blockProgress(checklists, checks, block.standsFor ?? block.id, day).map(
+        ({ list, done, total }) => (
+          <span key={list.id} className="block-checks">
+            <span aria-hidden>
+              {done}/{total}
+            </span>
+            <span className="visually-hidden">
+              , {list.title}: {done} of {total} done
+            </span>
+          </span>
+        ),
+      )}
+    </span>
+  )
+}
+
 export function WeekView({
   weekStart,
   todayPresses = 0,
@@ -181,6 +249,11 @@ export function WeekView({
 }: Props) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
   const now = useNow()
+  // Those for whole days are over the hours instead of in them.
+  const [timed, allDay] = useMemo(
+    () => [blocks.filter((b) => !b.allDay), blocks.filter((b) => b.allDay)],
+    [blocks],
+  )
 
   // On a phone only one day fits. The picked day belongs to the week it was
   // picked in and is forgotten when Today is pressed; otherwise the view shows
@@ -238,7 +311,10 @@ export function WeekView({
   useEffect(() => {
     const id = focusEntry.current
     const moved =
-      id && body.current?.querySelector<HTMLElement>(`[data-entry="${id}"]`)
+      id &&
+      body.current?.parentElement?.querySelector<HTMLElement>(
+        `[data-entry="${id}"]`,
+      )
     if (!moved) return
     focusEntry.current = null
     moved.focus()
@@ -280,6 +356,12 @@ export function WeekView({
       onDelete(item)
     } else onMoveKey(e, at)
   }
+  // What is all day only moves by days.
+  const onAllDayKey = (e: KeyboardEvent, entry: TimeBlock, at: Movable) => {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') return
+    onEntryKey(e, { kind: 'block', entry }, at)
+  }
+  const allDayPlaced = placeAllDay(allDay, shownDays)
 
   // What is held is shown where it would land. A repeating one is left out on
   // the day it was picked up on, and stays as it is on its other days.
@@ -302,19 +384,19 @@ export function WeekView({
           heldReminder,
         ]
       : reminders
-  const heldBlock = blocks
+  const heldBlock = timed
     .filter((b) => b.id === held?.id)
     .map((b) => ({ ...b, ...once, start: held!.start, end: held!.end }))
     .at(0)
   const shownBlocks =
     held && heldBlock
       ? [
-          ...blocks.flatMap((b) =>
+          ...timed.flatMap((b) =>
             b.id === held.id ? without(b, held.day) : b,
           ),
           heldBlock,
         ]
-      : blocks
+      : timed
   // The day it was picked up on is part of the key: what is held stays the same
   // element there, which a finger holding it needs, and isn't taken for the
   // one of another day it is moved over.
@@ -436,6 +518,47 @@ export function WeekView({
         ))}
       </div>
 
+      {allDayPlaced.length > 0 && (
+        <div className="week-all-day" role="group" aria-label="All day">
+          <span className="all-day-label" aria-hidden>
+            All day
+          </span>
+          {allDayPlaced.map(({ b, start, end, from, to, row, ...goes }) => {
+            const open = clickable(() => onEditBlock(b, start))
+            return (
+              <div
+                key={`${b.id}@${dayKey(start)}`}
+                className="block"
+                {...open}
+                onKeyDown={(e) => {
+                  onAllDayKey(e, b, movableAt(b.id, start, end))
+                  if (!e.defaultPrevented) open.onKeyDown(e)
+                }}
+                data-entry={b.id}
+                data-hue={hueOf(b)}
+                data-earlier={goes.earlier || undefined}
+                data-later={goes.later || undefined}
+                title={b.description}
+                style={{
+                  gridColumn: `${from + 2} / ${to + 2}`,
+                  gridRow: row + 1,
+                }}
+              >
+                <BlockTitle
+                  block={b}
+                  day={dayKey(start)}
+                  checklists={checklists}
+                  checks={checks}
+                />
+                <span className="visually-hidden">
+                  , {daysOfLabel(start, end)}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
       <div className="week-body" ref={body}>
         <div className="hours" style={{ height: 24 * HOUR_PX }} aria-hidden>
           {HOURS.slice(1).map((h) => (
@@ -513,27 +636,12 @@ export function WeekView({
                       width: `calc(${100 / columns}% - 4px)`,
                     }}
                   >
-                    <span className="item-title">
-                      {b.title}
-                      {isRepeating(b) && <Icon name="repeat" />}
-                      {b.alertMinutesBefore != null && <Icon name="bell" />}
-                      {/* How far its checklists have got that day. */}
-                      {blockProgress(
-                        checklists,
-                        checks,
-                        b.standsFor ?? b.id,
-                        dayKey(from),
-                      ).map(({ list, done, total }) => (
-                        <span key={list.id} className="block-checks">
-                          <span aria-hidden>
-                            {done}/{total}
-                          </span>
-                          <span className="visually-hidden">
-                            , {list.title}: {done} of {total} done
-                          </span>
-                        </span>
-                      ))}
-                    </span>
+                    <BlockTitle
+                      block={b}
+                      day={dayKey(from)}
+                      checklists={checklists}
+                      checks={checks}
+                    />
                     {/* Too short to show the times, they are still read out. */}
                     <span
                       className={height >= 40 ? 'item-time' : 'visually-hidden'}

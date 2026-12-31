@@ -1,5 +1,5 @@
 import { addDays, startOfDay } from '../calendar/dates.ts'
-import { itemsOn, type DayItem } from '../calendar/day.ts'
+import { isAllDay, itemsOn, type DayItem } from '../calendar/day.ts'
 import { isRepeating } from '../calendar/recurrence.ts'
 import type { Effort, Reminder, TimeBlock } from '../calendar/types.ts'
 import type { Power } from './energy.ts'
@@ -61,7 +61,8 @@ export function laterDays(
     const on = itemsOn(addDays(startOfDay(now), i + 1), reminders, blocks)
     return {
       load: on.reduce((sum, x) => sum + loadOf(x), 0),
-      taken: on as { at: Date; end?: Date }[],
+      // A birthday or a holiday doesn't take the hours of its day.
+      taken: on.filter((x) => !isAllDay(x)) as { at: Date; end?: Date }[],
     }
   })
   return items.map((item) => {

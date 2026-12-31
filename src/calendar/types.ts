@@ -64,6 +64,11 @@ export interface TimeBlock {
   /** ISO 8601 timestamp, after `start`. */
   end: string
   /**
+   * For whole days, from the first midnight to the one its last day ends with.
+   * It is on the same dates in every time zone.
+   */
+  allDay?: boolean
+  /**
    * Weekdays to repeat on, at the same times and for the same length, from
    * the day of `start` on. Empty or missing means it happens once.
    */
@@ -98,6 +103,8 @@ export interface TimeBlock {
   standsFor?: string
   /** Notify this many minutes before the block starts (0 = at the start). */
   alertMinutesBefore?: number
+  /** For one that is all day, when to notify instead: at a time, as 09:00. */
+  alertOn?: { daysBefore: number; time: string }
   /** How much energy it takes, if that was said. */
   effort?: Effort
   /** Its own colour, one of COLOURS. The app's if missing. */

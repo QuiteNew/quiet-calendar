@@ -1,13 +1,16 @@
 import { useId, useState, type FormEvent } from 'react'
 import { ColourPicker } from '../ColourPicker'
 import { Icon } from '../Icon'
+import { daysBeforeLabel, daysLong, lastDayOf, wholeDays } from './allDay'
 import { EFFORTS } from '../energy/effort'
 import { newId } from '../newId'
 import { RewardFields } from '../streaks/RewardFields'
 import { draftsOf, rewardsFrom } from '../streaks/rewards'
 import {
+  DAY_MS,
   addDays,
   dayKey,
+  fromDayKey,
   toLocalInputValue,
   shortDay,
   weekdayOf,
@@ -20,7 +23,12 @@ import { describe } from './describe'
 import { parseQuickEntry, type QuickEntry } from './quickAdd'
 import { everyOf, isRepeating, repeatDays, type Repeat } from './recurrence'
 import { onLabel } from './repeatLabel'
-import { MAX_FOLLOW_UP_MINUTES, MAX_INTERVAL, isDayKey } from './shape'
+import {
+  MAX_FOLLOW_UP_MINUTES,
+  MAX_INTERVAL,
+  MAX_REPEATING_DAYS,
+  isDayKey,
+} from './shape'
 import type { Effort, Reminder, TimeBlock, Weekday } from './types'
 
 type Kind = 'reminder' | 'block'
@@ -121,31 +129,45 @@ function DayAndTime({
   label,
   value,
   onChange,
+  dayOnly = false,
 }: {
   label: string
   value: string
   onChange: (value: string) => void
+  /** Leaves out the time, which stays as it is. */
+  dayOnly?: boolean
 }) {
   const id = useId()
   const [day, time] = value.split('T')
   return (
     <div className="field" role="group" aria-labelledby={id}>
       <span id={id}>{label}</span>
-      <div className="day-and-time">
+      <div className={dayOnly ? undefined : 'day-and-time'}>
         <DateField
-          label={`${label}, day`}
+          label={dayOnly ? label : `${label}, day`}
           value={day}
           onChange={(d) => onChange(`${d}T${time}`)}
         />
-        <TimeField
-          label={`${label}, time`}
-          value={time}
-          onChange={(t) => onChange(`${day}T${t}`)}
-        />
+        {!dayOnly && (
+          <TimeField
+            label={`${label}, time`}
+            value={time}
+            onChange={(t) => onChange(`${day}T${t}`)}
+          />
+        )}
       </div>
     </div>
   )
 }
+
+/** The days before it that an all-day block can alert, to pick from. */
+const DAYS_BEFORE = [0, 1, 2, 3, 7]
+
+/** The times an all-day block gets in the form, for when it no longer is. */
+const allDayTimes = (block: TimeBlock) => ({
+  start: `${dayKey(new Date(block.start))}T09:00`,
+  end: `${dayKey(lastDayOf(new Date(block.end)))}T10:00`,
+})
 
 /** Parses a whole number input; empty or invalid gives 0. */
 const toInt = (value: string) => Math.max(0, Math.floor(Number(value) || 0))
@@ -197,15 +219,20 @@ export function EntryForm({
   const firstStart = (startsAt ?? nextFullHour()).getTime()
   const [title, setTitle] = useState(from?.entry.title ?? '')
   const [description, setDescription] = useState(from?.entry.description ?? '')
+  const [allDay, setAllDay] = useState(!!fromBlock?.allDay)
   const [start, setStart] = useState(() =>
-    toLocalInputValue(
-      new Date(fromReminder?.at ?? fromBlock?.start ?? firstStart),
-    ),
+    fromBlock?.allDay
+      ? allDayTimes(fromBlock).start
+      : toLocalInputValue(
+          new Date(fromReminder?.at ?? fromBlock?.start ?? firstStart),
+        ),
   )
   const [end, setEnd] = useState(() =>
-    toLocalInputValue(
-      new Date(fromBlock?.end ?? endsAt ?? firstStart + 60 * 60 * 1000),
-    ),
+    fromBlock?.allDay
+      ? allDayTimes(fromBlock).end
+      : toLocalInputValue(
+          new Date(fromBlock?.end ?? endsAt ?? firstStart + 60 * 60 * 1000),
+        ),
   )
   const [repeats, setRepeats] = useState<Repeats>(repeatsOf(from?.entry))
   const [days, setDays] = useState<Weekday[]>(from?.entry.days ?? [])
@@ -236,6 +263,16 @@ export function EntryForm({
     fromBlock?.alertMinutesBefore != null
       ? String(fromBlock.alertMinutesBefore)
       : '',
+  )
+  /** The days before an all-day block it alerts, or empty for no alert. */
+  const [alertDays, setAlertDays] = useState(
+    String(fromBlock?.alertOn?.daysBefore ?? ''),
+  )
+  const [alertTime, setAlertTime] = useState(
+    fromBlock?.alertOn?.time ?? '09:00',
+  )
+  const daysToPick = [...new Set([...DAYS_BEFORE, toInt(alertDays)])].sort(
+    (a, b) => a - b,
   )
   const [streak, setStreak] = useState(!!fromBlock?.streak)
   const [rewards, setRewards] = useState(() =>
@@ -287,6 +324,18 @@ export function EntryForm({
     setEnd((e) => toLocalInputValue(new Date(Date.parse(e) + by)))
   }
 
+  // Something of a few hours is for its first day, also when it goes on after
+  // midnight, and gets an end after its start back with its times.
+  function switchAllDay(on: boolean) {
+    setAllDay(on)
+    const [from, to] = [Date.parse(start), Date.parse(end)]
+    if (on && to - from < DAY_MS) {
+      setEnd(`${start.split('T')[0]}T${end.split('T')[1]}`)
+    } else if (!on && !(to > from)) {
+      setEnd(toLocalInputValue(new Date(from + 60 * 60 * 1000)))
+    }
+  }
+
   function pickRepeats(next: Repeats) {
     setRepeats(next)
     const first = new Date(start)
@@ -320,8 +369,13 @@ export function EntryForm({
         quick ? 'Add a time to that line, like 4pm.' : 'Give it a title.',
       )
     }
-    const startDate = new Date(start)
-    if (Number.isNaN(startDate.getTime())) return setError('Pick a time.')
+    const forDays = kind === 'block' && allDay
+    const startDate = forDays
+      ? fromDayKey(start.split('T')[0])
+      : new Date(start)
+    if (Number.isNaN(startDate.getTime())) {
+      return setError(forDays ? 'Pick a day.' : 'Pick a time.')
+    }
     if (!isDayKey(dayKey(startDate))) {
       return setError('Pick a day between 1970 and 9999.')
     }
@@ -380,10 +434,30 @@ export function EntryForm({
       if (reminder) onUpdateReminder(reminder.id, fields)
       else onAddReminder(fields)
     } else {
-      const endDate = new Date(end)
-      if (!(endDate > startDate)) return setError('End must be after start.')
-      const length = endDate.getTime() - startDate.getTime()
-      if (repeating && length > 24 * 60 * 60 * 1000) {
+      // Up to the midnight its last day ends with.
+      const endDate = forDays
+        ? wholeDays(fromDayKey(end.split('T')[0]), 1).end
+        : new Date(end)
+      if (!(endDate > startDate)) {
+        return setError(
+          forDays
+            ? 'It can’t end before its first day.'
+            : 'End must be after start.',
+        )
+      }
+      if (!isDayKey(dayKey(endDate))) {
+        return setError('Pick a day between 1970 and 9999.')
+      }
+      const times = {
+        start: startDate.toISOString(),
+        end: endDate.toISOString(),
+      }
+      if (repeating && forDays && daysLong(times) > MAX_REPEATING_DAYS) {
+        return setError(
+          `What repeats can last ${MAX_REPEATING_DAYS} days at most.`,
+        )
+      }
+      if (repeating && !forDays && +endDate - +startDate > DAY_MS) {
         return setError('A repeating block can last a day at most.')
       }
       const written = rewardsFrom(rewards, block?.rewards, blockRun, today)
@@ -391,8 +465,8 @@ export function EntryForm({
       const fields = {
         title: name,
         description: description.trim() || undefined,
-        start: startDate.toISOString(),
-        end: endDate.toISOString(),
+        ...times,
+        allDay: forDays || undefined,
         ...repeat,
         effort,
         colour,
@@ -402,7 +476,11 @@ export function EntryForm({
         standsFor: repeating ? undefined : block?.standsFor,
         skipped: keptSkipped,
         alertMinutesBefore:
-          blockAlert.trim() === '' ? undefined : toInt(blockAlert),
+          forDays || blockAlert.trim() === '' ? undefined : toInt(blockAlert),
+        alertOn:
+          forDays && alertDays
+            ? { daysBefore: toInt(alertDays), time: alertTime }
+            : undefined,
       }
       if (block) {
         onUpdateBlock(block.id, fields)
@@ -510,14 +588,49 @@ export function EntryForm({
 
       <div className="field-pair">
         <DayAndTime
-          label={repeating ? 'First on' : kind === 'block' ? 'Starts' : 'At'}
+          label={
+            repeating
+              ? 'First on'
+              : kind === 'reminder'
+                ? 'At'
+                : allDay
+                  ? 'First day'
+                  : 'Starts'
+          }
           value={start}
           onChange={moveStart}
+          dayOnly={kind === 'block' && allDay}
         />
         {kind === 'block' && (
-          <DayAndTime label="Ends" value={end} onChange={setEnd} />
+          <DayAndTime
+            label={!allDay ? 'Ends' : repeating ? 'Lasts until' : 'Last day'}
+            value={end}
+            onChange={setEnd}
+            dayOnly={allDay}
+          />
         )}
       </div>
+
+      {kind === 'block' && (
+        <ul className="import-parts all-day-switch">
+          <li>
+            <label>
+              <input
+                type="checkbox"
+                checked={allDay}
+                onChange={(e) => {
+                  setError('')
+                  switchAllDay(e.target.checked)
+                }}
+              />
+              <span>
+                All day
+                <small>For a birthday, a holiday or a trip.</small>
+              </span>
+            </label>
+          </li>
+        </ul>
+      )}
 
       <fieldset className="field" hidden={!!onlyOn}>
         <legend>Repeat</legend>
@@ -663,6 +776,34 @@ export function EntryForm({
             />
             more {toInt(againTimes) === 1 ? 'time' : 'times'}
           </p>
+        </fieldset>
+      ) : allDay ? (
+        <fieldset className="field">
+          <legend>Notify me</legend>
+          <div className="sentence">
+            <select
+              aria-label="Which day"
+              value={alertDays}
+              onChange={(e) => setAlertDays(e.target.value)}
+            >
+              <option value="">Never</option>
+              {daysToPick.map((n) => (
+                <option key={n} value={n}>
+                  {daysBeforeLabel(n).replace(/^./, (x) => x.toUpperCase())}
+                </option>
+              ))}
+            </select>
+            {alertDays && (
+              <>
+                at
+                <TimeField
+                  label="Notify me, time"
+                  value={alertTime}
+                  onChange={setAlertTime}
+                />
+              </>
+            )}
+          </div>
         </fieldset>
       ) : (
         <fieldset className="field">

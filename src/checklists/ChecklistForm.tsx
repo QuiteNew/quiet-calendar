@@ -73,7 +73,7 @@ function blockLabel(b: TimeBlock): string {
             day: 'numeric',
             month: 'short',
           }) + ','
-  return `${b.title}, ${when} ${formatTime(start)}`
+  return `${b.title}, ${when} ${b.allDay ? 'all day' : formatTime(start)}`
 }
 
 /**

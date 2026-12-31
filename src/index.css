@@ -733,6 +733,48 @@ textarea::placeholder {
   color: var(--muted);
 }
 
+/* What is all day, over the hours: a bar from its first to its last day. */
+.week-all-day {
+  display: grid;
+  grid-template-columns: 3.5rem repeat(7, minmax(0, 1fr));
+  gap: 2px 0;
+  max-height: 8.5rem;
+  padding: 4px 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--line);
+}
+
+.all-day-label {
+  grid-row: 1;
+  align-self: center;
+  padding-right: 0.5rem;
+  font-size: 0.7rem;
+  text-align: right;
+  color: var(--muted);
+}
+
+.week-all-day .block {
+  position: static;
+  min-width: 0;
+  margin: 0 3px;
+}
+
+/* It began before the first day shown, or goes on after the last. */
+.week-all-day .block[data-earlier] {
+  margin-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  box-shadow: none;
+}
+
+.week-all-day .block[data-later] {
+  margin-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
 /* In a block's sheet, its checklists that day and a way to open them. */
 .block-checklists {
   display: flex;
@@ -1544,6 +1586,16 @@ textarea::placeholder {
   width: auto;
   max-width: 100%;
   padding-block: 0.35rem;
+}
+
+.sentence .time-field {
+  width: 8.25rem;
+}
+
+.sentence .time-field input {
+  width: 100%;
+  padding-right: 2.1rem;
+  text-align: left;
 }
 
 .sentence input:disabled {
@@ -3944,6 +3996,7 @@ textarea::placeholder {
   }
 
   .week.single-day .week-header,
+  .week.single-day .week-all-day,
   .week.single-day .week-body {
     grid-template-columns: 3rem 1fr;
   }

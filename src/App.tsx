@@ -208,8 +208,12 @@ function App() {
   }
 
   // Says where a dragged entry went, which a screen reader also reads out.
-  const movedTo = (title: string, at: Date) =>
-    `Moved “${title}” to ${at.toLocaleDateString(undefined, { weekday: 'short' })} ${formatTime(at)}`
+  const movedTo = (title: string, at: Date, allDay = false) =>
+    `Moved “${title}” to ${
+      allDay
+        ? shortDay(dayKey(at))
+        : `${at.toLocaleDateString(undefined, { weekday: 'short' })} ${formatTime(at)}`
+    }`
   useEffect(() => {
     if (!undo || holdUndo) return
     const timer = setTimeout(() => setUndo(null), 8000)
@@ -966,7 +970,7 @@ function App() {
               offerUndo(
                 start.getTime() === Date.parse(b.start)
                   ? `“${b.title}” now ends at ${formatTime(end)}`
-                  : movedTo(b.title, start),
+                  : movedTo(b.title, start, b.allDay),
                 { kind: 'block', entry: b },
               )
             }}
@@ -978,7 +982,11 @@ function App() {
               const what =
                 start.getTime() === day.getTime()
                   ? `“${title}” ends at ${formatTime(end)}`
-                  : movedTo(title, start)
+                  : movedTo(
+                      title,
+                      start,
+                      item.kind === 'block' && item.entry.allDay,
+                    )
               return changeDay(
                 item,
                 day,

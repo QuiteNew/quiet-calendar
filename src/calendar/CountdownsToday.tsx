@@ -1,7 +1,7 @@
 import { AgendaRow } from './AgendaRow'
 import { countdowns, daysLeft } from './countdown'
 import { formatTime } from './dates'
-import type { DayItem } from './day'
+import { isAllDay, type DayItem } from './day'
 import type { Reminder, TimeBlock } from './types'
 
 /** How many are shown; the ones further off are folded away. */
@@ -32,7 +32,7 @@ export function CountdownsToday({
         month: 'long',
         // Within a year there is only one such date.
         year: days < 365 ? undefined : 'numeric',
-      })}, ${formatTime(item.at)}`}
+      })}${isAllDay(item) ? '' : `, ${formatTime(item.at)}`}`}
       onOpen={onOpen}
     />
   ))

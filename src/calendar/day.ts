@@ -1,5 +1,6 @@
 import { effortLabel } from '../energy/effort.ts'
-import { addDays, startOfDay } from './dates.ts'
+import { alertOnLabel, daysFrom, daysLong, lastDayOf } from './allDay.ts'
+import { addDays, dayKey, shortDay, startOfDay } from './dates.ts'
 import {
   blockTimes,
   blocksAround,
@@ -14,9 +15,23 @@ import type { Reminder, TimeBlock } from './types.ts'
 /** One thing on a given day: a reminder going off, or a block of time. */
 export type DayItem =
   | { kind: 'reminder'; entry: Reminder; at: Date }
-  | { kind: 'block'; entry: TimeBlock; at: Date; end: Date }
+  | {
+      kind: 'block'
+      entry: TimeBlock
+      at: Date
+      end: Date
+      /** For one of several whole days, which of them the day is. */
+      nth?: number
+    }
 
-/** Everything on `day` in time order. Blocks count on every day they touch. */
+/** Whether it is for whole days, without a time. */
+export const isAllDay = (item: DayItem): boolean =>
+  item.kind === 'block' && !!item.entry.allDay
+
+/**
+ * Everything on `day`: what is all day first, then the rest in time order.
+ * Blocks count on every day they touch.
+ */
 export function itemsOn(
   day: Date,
   reminders: Reminder[],
@@ -32,10 +47,15 @@ export function itemsOn(
   }
   for (const b of blocksAround(blocks, from, to)) {
     for (const { start, end } of blockTimes(b, new Date(from), new Date(to))) {
-      items.push({ kind: 'block', entry: b, at: start, end })
+      const nth = b.allDay ? daysFrom(start, new Date(from)) + 1 : undefined
+      items.push({ kind: 'block', entry: b, at: start, end, nth })
     }
   }
-  return items.sort((x, y) => x.at.getTime() - y.at.getTime())
+  return items.sort(
+    (x, y) =>
+      Number(isAllDay(y)) - Number(isAllDay(x)) ||
+      x.at.getTime() - y.at.getTime(),
+  )
 }
 
 /** Whether `item` is still to come or still going at `now`. */
@@ -69,7 +89,25 @@ export function entryMeta(item: DayItem): string {
   return line ? `${line} · ${takes}` : alone
 }
 
+/** "Day 2 of 5, until Mon, Dec 28", or for a single day nothing. */
+function whichDay(at: Date, end: Date, nth: number | undefined): string {
+  const days = daysLong({ start: at.toISOString(), end: end.toISOString() })
+  if (days === 1) return ''
+  const which = nth ? `Day ${nth} of ${days}` : `${days} days`
+  return `${which}, until ${shortDay(dayKey(lastDayOf(end)))}`
+}
+
 function aboutEntry(item: DayItem): string {
+  if (item.kind === 'block' && item.entry.allDay) {
+    const { alertOn, description } = item.entry
+    const alert = alertOn && `alert ${alertOnLabel(alertOn)}`
+    const line = [whichDay(item.at, item.end, item.nth), alert]
+      .filter(Boolean)
+      .join(', ')
+    return [line.charAt(0).toUpperCase() + line.slice(1), description?.trim()]
+      .filter(Boolean)
+      .join(' · ')
+  }
   if (item.kind === 'block') {
     const minutes = (item.end.getTime() - item.at.getTime()) / 60_000
     const alert = item.entry.alertMinutesBefore

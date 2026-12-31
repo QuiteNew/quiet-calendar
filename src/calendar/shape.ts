@@ -21,6 +21,11 @@ import type {
 export const MAX_FOLLOW_UP_MINUTES = 24 * 60
 const DAY_MS = 24 * 60 * 60 * 1000
 
+/** The longest something that repeats can be when it is for whole days. */
+export const MAX_REPEATING_DAYS = 31
+/** The longest before an all-day block that its alert can be. */
+export const MAX_DAYS_BEFORE = 28
+
 type Fields = Record<string, unknown>
 
 const isObject = (v: unknown): v is Fields =>
@@ -58,6 +63,15 @@ function isFollowUp(v: unknown) {
     isWhole(v.times, 1, 10)
   )
 }
+
+/** A time of day written as 21:00. */
+const isClockTime = (v: unknown) =>
+  typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v)
+
+const isAlertOn = (v: unknown) =>
+  isObject(v) &&
+  isWhole(v.daysBefore, 0, MAX_DAYS_BEFORE) &&
+  isClockTime(v.time)
 
 /** The most days, weeks, months or years between two times of an entry. */
 export const MAX_INTERVAL = 99
@@ -105,6 +119,8 @@ export function isBlock(v: unknown): v is TimeBlock {
       v.alertMinutesBefore,
       (m) => typeof m === 'number' && Number.isFinite(m) && m >= 0,
     ) ||
+    !optional(v.allDay, isYesNo) ||
+    !optional(v.alertOn, isAlertOn) ||
     !optional(v.streak, isYesNo) ||
     !optional(v.rewards, isRewards) ||
     !optional(v.standsFor, isText) ||
@@ -117,8 +133,9 @@ export function isBlock(v: unknown): v is TimeBlock {
     return false
   }
   const length = Date.parse(v.end) - Date.parse(v.start)
-  const repeats = isRepeating(v)
-  return length > 0 && (!repeats || length <= DAY_MS)
+  // Whole days can be an hour longer, when the clocks change in them.
+  const longest = v.allDay ? (MAX_REPEATING_DAYS + 0.5) * DAY_MS : DAY_MS
+  return length > 0 && (!isRepeating(v) || length <= longest)
 }
 
 /** The highest goal a habit can have for a day. */
@@ -128,10 +145,6 @@ export const MAX_STARS = 10
 
 /** The most times a day a habit can remind. */
 export const MAX_HABIT_REMINDERS = 8
-
-/** A time of day written as 21:00. */
-const isClockTime = (v: unknown) =>
-  typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v)
 
 const isTrack = (v: unknown) =>
   isObject(v) &&

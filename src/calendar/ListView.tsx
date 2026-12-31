@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { AgendaRow } from './AgendaRow'
 import { addDays, isSameDay, startOfDay, yearIfOther } from './dates'
-import { isAhead, type DayItem } from './day'
+import { isAhead, isAllDay, type DayItem } from './day'
 import { isOver, isRepeating } from './recurrence'
 import { repeatLabel } from './repeatLabel'
 import { matches } from './search'
@@ -19,6 +19,12 @@ interface Props {
 /** Past entries are drawn this many at a time, newest first. */
 const PAST_PAGE = 200
 
+/** Whether an entry began before `today`, or for whole days ended before it. */
+const isPast = (item: DayItem, today: number) =>
+  item.kind === 'block' && isAllDay(item)
+    ? item.end.getTime() <= today
+    : item.at.getTime() < today
+
 function formatDay(d: Date) {
   const date = d.toLocaleDateString(undefined, {
     weekday: 'long',
@@ -31,11 +37,14 @@ function formatDay(d: Date) {
   return date
 }
 
-/** Groups entries by day, keeping their order. */
-function byDay(items: DayItem[]) {
+/**
+ * Groups entries by day, keeping their order. What began before `from` is with
+ * that day.
+ */
+function byDay(items: DayItem[], from: number) {
   const groups: { day: Date; items: DayItem[] }[] = []
   for (const item of items) {
-    const day = startOfDay(item.at)
+    const day = new Date(Math.max(startOfDay(item.at).getTime(), from))
     const last = groups.at(-1)
     if (last && last.day.getTime() === day.getTime()) last.items.push(item)
     else groups.push({ day, items: [item] })
@@ -110,15 +119,15 @@ export function ListView({
       })),
   ].sort((x, y) => x.at.getTime() - y.at.getTime())
 
-  const upcoming = dated.filter((x) => x.at.getTime() >= today)
-  const past = dated.filter((x) => x.at.getTime() < today).reverse()
+  const upcoming = dated.filter((x) => !isPast(x, today))
+  const past = dated.filter((x) => isPast(x, today)).reverse()
 
   const open = (item: DayItem) =>
     item.kind === 'block' ? onEditBlock(item.entry) : onEditReminder(item.entry)
 
   const now = new Date()
-  const days = (items: DayItem[]) =>
-    byDay(items).map(({ day, items }) => (
+  const days = (items: DayItem[], from = 0) =>
+    byDay(items, from).map(({ day, items }) => (
       <section key={day.getTime()}>
         <h2 className="section-title">{formatDay(day)}</h2>
         <ul className="agenda">
@@ -171,7 +180,7 @@ export function ListView({
         </section>
       )}
 
-      {days(upcoming)}
+      {days(upcoming, today)}
 
       {past.length > 0 && (
         <details

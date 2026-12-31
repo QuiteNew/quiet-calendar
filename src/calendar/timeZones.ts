@@ -1,3 +1,4 @@
+import { daysLong, wholeDays } from './allDay.ts'
 import type { Reminder, TimeBlock } from './types.ts'
 
 /**
@@ -91,7 +92,6 @@ function mapChanged<T>(list: T[], move: (entry: T) => T): T[] {
 
 /** The format of the zone `entry` was made in, or null if that is this one. */
 function madeElsewhere(entry: { zone?: string }, clock: Clock) {
-  if (!clock.keep) return null
   const zone = entry.zone ?? clock.home
   return zone === clock.zone ? null : zoneFormat(zone)
 }
@@ -103,15 +103,26 @@ function madeElsewhere(entry: { zone?: string }, clock: Clock) {
  */
 export const remindersHere = (list: Reminder[], clock: Clock): Reminder[] =>
   mapChanged(list, (r) => {
-    const format = madeElsewhere(r, clock)
+    const format = clock.keep && madeElsewhere(r, clock)
     const at = format ? sameTimeHere(r.at, format) : r.at
     return at === r.at ? r : { ...r, at, zone: clock.zone }
   })
 
-/** Time blocks as they happen here, each as long as it was. */
+/**
+ * Time blocks as they happen here, each as long as it was. One for whole days
+ * is on the same dates everywhere, whatever the others do.
+ */
 export const blocksHere = (list: TimeBlock[], clock: Clock): TimeBlock[] =>
   mapChanged(list, (b) => {
-    const format = madeElsewhere(b, clock)
+    const format = (clock.keep || b.allDay) && madeElsewhere(b, clock)
+    if (format && b.allDay) {
+      const first = new Date(sameTimeHere(b.start, format))
+      const { start, end } = wholeDays(first, daysLong(b))
+      const here = { start: start.toISOString(), end: end.toISOString() }
+      return here.start === b.start && here.end === b.end
+        ? b
+        : { ...b, ...here, zone: clock.zone }
+    }
     const start = format ? sameTimeHere(b.start, format) : b.start
     if (start === b.start) return b
     const length = Date.parse(b.end) - Date.parse(b.start)

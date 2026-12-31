@@ -1,3 +1,4 @@
+import { daysLong, wholeDays } from './allDay.ts'
 import { addDays, dayKey, isSameDay, startOfDay, weekdayOf } from './dates.ts'
 import { dayNumber } from './repeatRule.ts'
 import type { Reminder, TimeBlock, Weekday } from './types.ts'
@@ -158,22 +159,22 @@ export function blockTimes(
 ): { start: Date; end: Date }[] {
   const first = new Date(block.start)
   const length = new Date(block.end).getTime() - first.getTime()
-  const overlaps = (start: Date) =>
-    start < to && start.getTime() + length > from.getTime()
-  if (!isRepeating(block)) {
-    return overlaps(first)
-      ? [{ start: first, end: new Date(first.getTime() + length) }]
-      : []
-  }
+  const days = daysLong(block)
+  const timeFrom = (start: Date) =>
+    block.allDay
+      ? wholeDays(start, days)
+      : { start, end: new Date(start.getTime() + length) }
+  const overlaps = (time: { start: Date; end: Date }) =>
+    time.start < to && time.end > from
+  if (!isRepeating(block)) return [timeFrom(first)].filter(overlaps)
   const times = []
   // Start a day early, for a time that runs past midnight into `from`.
   const since = new Date(from.getTime() - length)
   for (const day of repeatDays(block, first, since, to)) {
     const start = new Date(day)
     start.setHours(first.getHours(), first.getMinutes(), 0, 0)
-    if (overlaps(start)) {
-      times.push({ start, end: new Date(start.getTime() + length) })
-    }
+    const time = timeFrom(start)
+    if (overlaps(time)) times.push(time)
   }
   return times
 }

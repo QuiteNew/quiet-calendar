@@ -102,9 +102,11 @@ function timeLine(
     const time = blockOn(list, day, blocks)
     if (!block) return 'Its time block was deleted'
     if (!time) return null
-    const times = `${formatTime(time.start)} – ${formatTime(time.end)}`
+    const times = time.allDay
+      ? 'all day'
+      : `${formatTime(time.start)} – ${formatTime(time.end)}`
     return block.title === list.title
-      ? times
+      ? times.charAt(0).toUpperCase() + times.slice(1)
       : `With “${block.title}”, ${times}`
   }
   if (list.kind === 'period') {

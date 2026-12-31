@@ -3,7 +3,7 @@ import { Icon } from '../Icon'
 import { RewardLine } from '../streaks/RewardLine'
 import type { RewardsNow } from '../streaks/rewards'
 import { formatTime } from './dates'
-import { entryMeta, type DayItem } from './day'
+import { entryMeta, isAllDay, type DayItem } from './day'
 import { isRepeating } from './recurrence'
 
 interface Props {
@@ -42,8 +42,10 @@ export function AgendaRow({ item, done, when, meta, tick, onOpen }: Props) {
         onClick={() => onOpen(item)}
       >
         <span className="agenda-time">
-          <span>{when ?? formatTime(item.at)}</span>
-          {item.kind === 'block' && !when && (
+          <span>
+            {when ?? (isAllDay(item) ? 'All day' : formatTime(item.at))}
+          </span>
+          {item.kind === 'block' && !item.entry.allDay && !when && (
             <>
               <span className="visually-hidden"> to </span>
               <span className="agenda-dash" aria-hidden />

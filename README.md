@@ -56,6 +56,14 @@ little, some or a lot, which shows with it, and can have a colour of its own,
 which it has wherever it shows: on Today, in the week, the month and the list,
 and a time block in the statistics of its streak.
 
+A time block can be for whole days, such as a birthday, a holiday or a trip:
+switch **All day** on in its sheet and pick its first and last day. It has no
+time then, comes first on each of its days on Today, in the month and the list,
+where a trip says which day of it that is, and is a bar over the hours in the
+week, from its first to its last day. Its alert comes on the day, or some days
+before, at a time you pick. It can repeat like the others and is on the same
+dates in every time zone.
+
 A repeating reminder or block opened from a day in Today, the week or the month
 can skip just that day, or change it, such as the gym an hour later this
 Thursday. Both can be undone, and the rest of its days stay as they are.
@@ -143,28 +151,30 @@ or a pen to another time, or to another day, and a block's bottom edge can be
 dragged to change when it ends. A finger does the same after a long press, so a
 quick swipe or scroll over an entry still swipes or scrolls. Everything lands on
 the quarter hour within the same day, holding an entry near the top or bottom of
-the grid scrolls it, and Escape while dragging puts it back. Of one that
-repeats, only the time that was dragged moves, and the other days stay as they
-are. On a phone it shows one day, and a swipe to the side moves to the next or
-previous day, into the next week past its last day, and so do the arrow keys in
-its day picker; on a larger touch screen a swipe moves by a week. The new days
-slide in from the side they come from. The list view shows every entry in one
-place, with repeating reminders and blocks first, then upcoming entries by day
-and past ones folded away, and a search box for titles and descriptions. Its
-rows look like the ones in Today, and entries from earlier today are dimmed.
+the grid scrolls it, and Escape while dragging puts it back. What is all day is
+above the hours, and Alt with the left and right arrows moves it by a day. Of
+one that repeats, only the time that was dragged moves, and the other days stay
+as they are. On a phone it shows one day, and a swipe to the side moves to the
+next or previous day, into the next week past its last day, and so do the arrow
+keys in its day picker; on a larger touch screen a swipe moves by a week. The
+new days slide in from the side they come from. The list view shows every entry
+in one place, with repeating reminders and blocks first, then upcoming entries
+by day and past ones folded away, and a search box for titles and descriptions.
+Its rows look like the ones in Today, and entries from earlier today are dimmed.
 Clicking an entry in either view opens it for editing, and the edit sheet is
 also where it can be deleted, or duplicated into a new entry with the same
 details. A bar at the bottom offers to undo a delete or a move for a few
 seconds. Times follow the device's own 12 or 24 hour setting.
 
-When the device's time zone changes, on a trip or because it was set to
-another, reminders and time blocks keep their time on the clock: 8:00 stays
-8:00. **Time zone** in Settings has a switch to let them move with the time
-difference instead. The app goes by the time zone the device is set to and
-never asks for its location. Each entry notes the zone its time was set in, so
-nothing is rewritten on a trip and devices in different places can still sync.
-On Android, where alarms are set ahead of time, a notification asks you to open
-the app once after the zone changed, so it can set them again.
+When the device's time zone changes, on a trip or because it was set to another,
+reminders and time blocks keep their time on the clock: 8:00 stays 8:00. **Time
+zone** in Settings has a switch to let them move with the time difference
+instead. The app goes by the time zone the device is set to and never asks for
+its location. What is all day stays on its dates either way. Each entry notes
+the zone its time was set in, so nothing is rewritten on a trip and devices in
+different places can still sync. On Android, where alarms are set ahead of time,
+a notification asks you to open the app once after the zone changed, so it can
+set them again.
 
 Notifications appear as system notifications once you allow them, and as a
 banner at the top of the page either way. With sync turned on, the sync server
@@ -555,6 +565,7 @@ quiet-calendar/
 │   │   ├── timeZones.ts        # entries at the time this device's clock has
 │   │   ├── recurrence.ts       # when repeating reminders go off
 │   │   ├── oneDay.ts           # one day of a repeating entry by itself
+│   │   ├── allDay.ts           # time blocks for whole days
 │   │   ├── repeatLabel.ts      # says how an entry repeats in words
 │   │   ├── quickAdd.ts         # reads "dentist tue 4pm" into an entry
 │   │   ├── quickLines.ts       # reads several such lines at once

@@ -87,12 +87,17 @@ export function blockOn(
   list: Checklist,
   day: string,
   blocks: TimeBlock[],
-): { start: Date; end: Date } | undefined {
+): { start: Date; end: Date; allDay?: boolean } | undefined {
   const block = blocks.find((b) => b.id === list.block)
   if (!block) return undefined
   const from = fromDayKey(day)
   return [block, ...standIns(block, blocks)]
-    .flatMap((b) => blockTimes(b, from, addDays(from, 1)))
+    .flatMap((b) =>
+      blockTimes(b, from, addDays(from, 1)).map((t) => ({
+        ...t,
+        allDay: b.allDay,
+      })),
+    )
     .find((t) => dayKey(t.start) === day)
 }
 

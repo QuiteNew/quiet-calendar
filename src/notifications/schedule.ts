@@ -1,4 +1,11 @@
-import { addDays, dayKey, formatTime, startOfDay } from '../calendar/dates.ts'
+import { daysLong, lastDayOf } from '../calendar/allDay.ts'
+import {
+  addDays,
+  dayKey,
+  formatTime,
+  shortDay,
+  startOfDay,
+} from '../calendar/dates.ts'
 import { formatDuration } from '../calendar/day.ts'
 import { blockTimes, firingsBetween } from '../calendar/recurrence.ts'
 import type {
@@ -245,6 +252,36 @@ export function stillDue(
   })
 }
 
+/** The alerts of a block for whole days in (from, to], at a time it has. */
+function allDayAlerts(block: TimeBlock, from: number, to: number): Alert[] {
+  if (!block.alertOn) return []
+  const { daysBefore, time } = block.alertOn
+  const [h, m] = time.split(':').map(Number)
+  const first = startOfDay(new Date(from))
+  const end = addDays(startOfDay(new Date(to)), daysBefore + 1)
+  return blockTimes(block, first, end).flatMap((t) => {
+    const at = addDays(t.start, -daysBefore).setHours(h, m, 0, 0)
+    if (at <= from || at > to) return []
+    const when =
+      daysBefore === 0
+        ? 'Today'
+        : daysBefore === 1
+          ? 'Tomorrow'
+          : `In ${daysBefore} days, ${shortDay(dayKey(t.start))}`
+    const last =
+      daysLong(block) > 1 ? `, until ${shortDay(dayKey(lastDayOf(t.end)))}` : ''
+    const { id, title, description } = block
+    const note = description?.trim()
+    return {
+      key: `block:${id}@${at}`,
+      title,
+      body: when + last + (note ? ` · ${note}` : ''),
+      at,
+      entry: { title, description },
+    }
+  })
+}
+
 /** All alerts due in (from, to], oldest first. */
 export function alertsBetween(
   reminders: Reminder[],
@@ -267,6 +304,10 @@ export function alertsBetween(
     }
   }
   for (const b of blocks) {
+    if (b.allDay) {
+      alerts.push(...allDayAlerts(b, from, to))
+      continue
+    }
     if (b.alertMinutesBefore == null) continue
     const before = b.alertMinutesBefore * 60_000
     // Times starting in (from, to] once moved earlier by the alert.
