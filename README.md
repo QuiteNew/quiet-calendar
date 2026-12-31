@@ -282,25 +282,30 @@ last. The week that is on leaves out what is still open today. On the last day
 of a week and the first one after it, a row on the Today page opens the week to
 look back on.
 
-Month shows the month with each day shaded by how much of that day's lists was
-done, from an outline for nothing to full colour for everything on it, today
-included, and pressing a day opens it. With a keyboard its grid works like the
-calendar's month: a single stop moved with the arrows, Home, End, Page Up and
-Page Down. Missed lists what was left unticked on each of the last seven days,
-newest first, and any goal past its deadline with steps left; something done but
-not ticked can be ticked there. Statistics shows how each list has gone: for
-every item its streak of days in a row, its best run, how many of the last 7, 30
-or 90 days it was done, and a square for each of those days, 30 to a row, filled
-for a day done, an outline for a day missed and a dot for a day it wasn't on the
-list. Each list also gets a bar for every weekday showing how often it was done
-on that day, and says which weekday it is missed most. The time blocks that keep
-a streak have all of that together after the lists. A goal shows each step and
-the day it was done. The day's energy comes first, with its average, a bar for
-each day and the weekday it is lowest on, and the time focused after it. Export
-to Excel at the bottom of the tab saves one .xlsx file: a Summary sheet first,
-with each item's days done in the last 30, its share done and its streaks, then
-a sheet for every checklist. For lists ticked each day the days run down the
-left and the items across the top, with 1 on green for done and 0 on red for not
+Month shows the month with each day shaded by how much of that day's lists and
+of the time blocks that keep a streak was done, from an outline for nothing to
+full colour for everything on it, today included, and pressing a day opens it.
+With a keyboard its grid works like the calendar's month: a single stop moved
+with the arrows, Home, End, Page Up and Page Down. Under it is the whole year as
+twelve small months shaded the same way, with how much was done and on how many
+days all of it was. Pressing a month opens it above, and the arrows go to other
+years.
+
+Missed lists what was left unticked on each of the last seven days, newest
+first, and any goal past its deadline with steps left; something done but not
+ticked can be ticked there. Statistics shows how each list has gone: for every
+item its streak of days in a row, its best run, how many of the last 7, 30 or 90
+days it was done, and a square for each of those days, 30 to a row, filled for a
+day done, an outline for a day missed and a dot for a day it wasn't on the list.
+Each list also gets a bar for every weekday showing how often it was done on
+that day, and says which weekday it is missed most. The time blocks that keep a
+streak have all of that together after the lists. A goal shows each step and the
+day it was done. The day's energy comes first, with its average, a bar for each
+day and the weekday it is lowest on, and the time focused after it. Export to
+Excel at the bottom of the tab saves one .xlsx file: a Summary sheet first, with
+each item's days done in the last 30, its share done and its streaks, then a
+sheet for every checklist. For lists ticked each day the days run down the left
+and the items across the top, with 1 on green for done and 0 on red for not
 done, and an empty cell on a day the item wasn't on the list yet or a habit
 isn't for that weekday, or today for what isn't done yet. A counted habit has
 how much was done each day instead, on green once it reached its goal, and its
@@ -598,6 +603,7 @@ quiet-calendar/
 │   │   ├── useHabitRuns.ts     # the last days and streak of each habit
 │   │   ├── ChecklistMissed.tsx # what was missed in the last week
 │   │   ├── ChecklistMonth.tsx  # the month, shaded by how much was done
+│   │   ├── ChecklistYear.tsx   # its year under it, as twelve small months
 │   │   ├── export.ts           # checklists as sheets for Excel
 │   │   ├── xlsx.ts             # a small .xlsx writer
 │   │   └── ChecklistsView.tsx  # the checklists on the day shown
@@ -633,6 +639,7 @@ quiet-calendar/
 │   │   └── RewardsEarned.tsx   # those waiting to be taken
 │   ├── review/
 │   │   ├── week.ts             # how a week went
+│   │   ├── year.ts             # how a year went
 │   │   ├── WeekReview.tsx      # the Week view of the Checklists tab
 │   │   └── WeekLink.tsx        # the way to it on the Today page
 │   ├── notifications/

@@ -8,7 +8,12 @@ import {
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types.ts'
 import { avoidedDays, type AvoidedDay } from '../checklists/avoid.ts'
 import { AVOID, inOrder } from '../checklists/checklist.ts'
-import { dayShare, listStats, type ItemStats } from '../checklists/stats.ts'
+import {
+  dayShare,
+  listStats,
+  type ItemStats,
+  type Share,
+} from '../checklists/stats.ts'
 import { lineOn } from '../daily/dayLine.ts'
 import { topOn } from '../daily/top.ts'
 import { energyStats } from '../energy/energy.ts'
@@ -38,12 +43,6 @@ export const weeksAfter = (day: string, weeks: number): string =>
 export function weekToReview(today: string): string | undefined {
   const at = dayOfWeek(fromDayKey(today))
   return at === 6 ? today : at === 0 ? weeksAfter(today, -1) : undefined
-}
-
-/** How much was done, of what counted. */
-export interface Share {
-  done: number
-  counted: number
 }
 
 /** The items of one checklist, or the time blocks that keep a streak. */

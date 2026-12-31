@@ -292,9 +292,25 @@ export function weekdayShares(stats: ItemStats[]): WeekdayShare[] {
   return shares
 }
 
+/** How much was done, of what counted. */
+export interface Share {
+  done: number
+  counted: number
+}
+
 /** What was done of what counted, in percent. */
-export const percentOf = (x: { done: number; counted: number }) =>
-  Math.round((x.done / x.counted) * 100)
+export const percentOf = (x: Share) => Math.round((x.done / x.counted) * 100)
+
+/**
+ * How full a day is, in steps up to 4 for everything done, 0 being nothing done
+ * and -1 a day without anything to do.
+ */
+export function fullness(done: number, counted: number): number {
+  if (counted === 0) return -1
+  if (done === 0) return 0
+  if (done === counted) return 4
+  return Math.min(3, 1 + Math.floor((done / counted) * 3))
+}
 
 /**
  * How `day` went over every list ticked each day: items done, items that
