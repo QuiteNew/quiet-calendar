@@ -1,5 +1,6 @@
 import type { ChecklistItem, DayChecks } from '../calendar/types.ts'
 import { amountOn, countsUp } from '../checklists/checklist.ts'
+import type { SnoozeNote } from './snooze.ts'
 
 /** A habit to note down from its reminder, and the day it is for. */
 export interface HabitNote {
@@ -13,6 +14,8 @@ export interface Pressed {
   habit?: HabitNote
   /** The reminder of the line about this day. */
   line?: string
+  /** The button that puts this alert off. */
+  snooze?: SnoozeNote
 }
 
 /** What the button on a habit's reminder can say. */

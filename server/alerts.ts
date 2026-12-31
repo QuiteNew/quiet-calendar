@@ -1,21 +1,13 @@
-import type {
-  Checklist,
-  DayChecks,
-  Reminder,
-  TimeBlock,
-} from '../src/calendar/types.ts'
 import {
   blocksHere,
   deviceZone,
   remindersHere,
 } from '../src/calendar/timeZones.ts'
 import { notifications } from '../src/notifications/missed.ts'
-import { isEntry } from '../src/calendar/shape.ts'
 import {
   alertsBetween,
   inTime,
   type Alert,
-  type Lists,
 } from '../src/notifications/schedule.ts'
 import {
   clockKey,
@@ -23,6 +15,7 @@ import {
   readShown,
   type Shown,
 } from '../src/notifications/zoneChange.ts'
+import { calendarIn } from './calendar.ts'
 import type { PushSubscriptionData } from './push.ts'
 import type { Store } from './store.ts'
 
@@ -53,17 +46,7 @@ export async function pushDueAlerts(
   const subscriptions = store.subscriptions()
   if (subscriptions.length === 0) return
 
-  const reminders: Reminder[] = []
-  const blocks: TimeBlock[] = []
-  const lists: Lists = { checklists: [], checks: [] }
-  for (const { kind, data } of store.currentEntries()) {
-    // Kept before the server checked entries, or from a newer app version.
-    if (!isEntry[kind]?.(data)) continue
-    if (kind === 'reminder') reminders.push(data as Reminder)
-    else if (kind === 'block') blocks.push(data as TimeBlock)
-    else if (kind === 'checklist') lists.checklists.push(data as Checklist)
-    else if (kind === 'checks') lists.checks.push(data as DayChecks)
-  }
+  const { reminders, blocks, ...lists } = calendarIn(store)
 
   // Worked out for all before the first is sent, as sending takes its time.
   const outgoing = subscriptions.map((subscription) => {

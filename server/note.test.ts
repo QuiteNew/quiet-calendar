@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { ChecklistItem, DayChecks } from '../src/calendar/types.ts'
+import { isEntry } from '../src/calendar/shape.ts'
+import type {
+  ChecklistItem,
+  DayChecks,
+  Reminder,
+} from '../src/calendar/types.ts'
 import {
   HABITS,
   amountOn,
@@ -8,7 +13,8 @@ import {
   setAmount,
 } from '../src/checklists/checklist.ts'
 import { mergeChecks } from '../src/checklists/mergeChecks.ts'
-import { fromSubscriber, noteHabit } from './note.ts'
+import { calendarIn } from './calendar.ts'
+import { noteHabit, snoozeAlert, subscriberOf } from './note.ts'
 import { openStore } from './store.ts'
 
 const day = '2026-12-30'
@@ -133,7 +139,8 @@ test('only a browser subscribed here may note one', () => {
   const { store } = setUp()
   const endpoint = 'https://push.example.com/a'
   store.addSubscription({ endpoint, p256dh: 'k', auth: 'secret' })
-  assert.equal(fromSubscriber(store, { endpoint, auth: 'secret' }), true)
+  const known = subscriberOf(store, { endpoint, auth: 'secret' })
+  assert.equal(known?.endpoint, endpoint)
   for (const wrong of [
     undefined,
     null,
@@ -147,6 +154,60 @@ test('only a browser subscribed here may note one', () => {
     { endpoint, auth: ['secret'] },
     { endpoint: 'https://push.example.com/b', auth: 'secret' },
   ]) {
-    assert.equal(fromSubscriber(store, wrong), false)
+    assert.equal(subscriberOf(store, wrong), null)
   }
+})
+
+test('an alert put off on the server is a reminder on every device', () => {
+  const { store } = setUp()
+  const tea = {
+    id: 'tea@home.com',
+    title: 'Tea',
+    description: 'Green',
+    at: new Date(now).toISOString(),
+    days: [0, 1, 2],
+    followUp: { everyMinutes: 5, times: 2 },
+  }
+  store.apply([
+    { id: tea.id, kind: 'reminder', data: tea, updatedAt: 1, deleted: false },
+  ])
+  const { seq } = store.changesSince(0)
+  const note = { key: `${tea.id}@${now}#1`, minutes: 30 }
+  assert.equal(snoozeAlert(store, note, 'Asia/Tokyo', now), true)
+  const { changes } = store.changesSince(seq)
+  assert.equal(changes.length, 1)
+  const made = changes[0].data as Reminder
+  assert.ok(isEntry.reminder(made))
+  assert.deepEqual(made, {
+    id: changes[0].id,
+    title: 'Tea',
+    description: 'Green',
+    at: '2026-12-30T10:30:00.000Z',
+    zone: 'Asia/Tokyo',
+    updatedAt: now,
+  })
+  // It is due then, and once more puts it off again.
+  const again = { key: `${made.id}@${Date.parse(made.at)}#0`, minutes: 5 }
+  assert.equal(snoozeAlert(store, again, undefined, now), true)
+  assert.equal(calendarIn(store).reminders.length, 3)
+  const habit = { key: `habit:read@${day}#0900`, minutes: 10 }
+  assert.equal(snoozeAlert(store, habit, undefined, now), true)
+  assert.equal(calendarIn(store).reminders.at(-1)?.title, 'Read')
+})
+
+test('one that is gone, or for a made up time, is not put off', () => {
+  const { store } = setUp()
+  const { seq } = store.changesSince(0)
+  for (const wrong of [
+    undefined,
+    null,
+    {},
+    { key: 'tea@1#0', minutes: 10 },
+    { key: `habit:read@${day}#0900`, minutes: 11 },
+    { key: `habit:read@${day}#0900` },
+    { key: 'read', minutes: 10 },
+  ]) {
+    assert.equal(snoozeAlert(store, wrong, undefined, now), false)
+  }
+  assert.equal(store.changesSince(seq).changes.length, 0)
 })

@@ -1,5 +1,9 @@
 import { addDays, formatTime, startOfDay } from '../calendar/dates.ts'
+import { formatDuration } from '../calendar/day.ts'
+import type { Checklist, Reminder, TimeBlock } from '../calendar/types.ts'
+import { LINE, STREAKS } from '../checklists/checklist.ts'
 import { readLocally, saveLocally } from '../localSave.ts'
+import type { Alert } from './schedule.ts'
 
 /** How many minutes an alert can be put off. */
 export const SNOOZE_LENGTHS = [5, 10, 15, 30, 60, 120]
@@ -15,6 +19,77 @@ export function savedSnooze(): number {
 
 export function keepSnooze(minutes: number): void {
   saveLocally(KEY, String(minutes))
+}
+
+/** The moment an alert put off by `minutes` comes again. */
+export const inMinutes = (minutes: number, now = Date.now()) =>
+  new Date(now + minutes * 60_000)
+
+/** What the button says that puts an alert off by `minutes`. */
+export const snoozeLabel = (minutes: number) =>
+  `Snooze ${formatDuration(minutes)}`
+
+/** An alert put off from its notification. */
+export interface SnoozeNote {
+  /** The alert's own key, which says which entry it was about. */
+  key: string
+  minutes: number
+}
+
+/** `given` from a notification or an address as a note, or null if it is none. */
+export function readSnooze(given: unknown): SnoozeNote | null {
+  const { key, minutes } = Object(given) as Record<string, unknown>
+  return typeof key === 'string' && SNOOZE_LENGTHS.includes(minutes as number)
+    ? { key, minutes: minutes as number }
+    : null
+}
+
+/** The kind and id of the entry that the alert with this key is about. */
+function aboutOf(key: string) {
+  const about = /^(?:(block|checklist|habit|focus):)?(.+)@[^@]*$/s.exec(key)
+  if (!about) return null
+  const [, kind = 'reminder', id] = about
+  return { kind, id }
+}
+
+/**
+ * Whether the notification with this key has a button to put it off. The end of
+ * a stretch of focus, the warning about streaks and the reminder of the line
+ * are about right now, and one for many missed alerts is about none of them.
+ */
+export function canSnooze(key: string): boolean {
+  const about = aboutOf(key)
+  return (
+    !!about && about.kind !== 'focus' && ![STREAKS, LINE].includes(about.id)
+  )
+}
+
+/** What the entry an alert was about says now, or null if it is gone. */
+export function entryOf(
+  key: string,
+  {
+    reminders,
+    blocks,
+    checklists,
+  }: {
+    reminders: Reminder[]
+    blocks: TimeBlock[]
+    checklists: Checklist[]
+  },
+): Alert['entry'] | null {
+  const about = aboutOf(key)
+  if (!about) return null
+  const { kind, id } = about
+  const isIt = (x: { id: string }) => x.id === id
+  if (kind === 'reminder' || kind === 'block') {
+    const entry = (kind === 'block' ? blocks : reminders).find(isIt)
+    return entry ? { title: entry.title, description: entry.description } : null
+  }
+  const it =
+    kind === 'checklist'
+      ? checklists.find(isIt)
+      : checklists.flatMap((x) => x.items).find(isIt)
+  return it ? { title: it.title } : null
 }
 
 /**

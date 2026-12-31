@@ -7,7 +7,8 @@ import {
 } from 'node:http'
 import { dirname } from 'node:path'
 import { pushDueAlerts } from './alerts.ts'
-import { fromSubscriber, noteHabit } from './note.ts'
+import { canSnooze } from '../src/notifications/snooze.ts'
+import { noteHabit, snoozeAlert, subscriberOf } from './note.ts'
 import { createVapidKeys, sendPush, type VapidKeys } from './push.ts'
 import { createStaticHandler } from './static.ts'
 import { openStore } from './store.ts'
@@ -137,14 +138,16 @@ const routes: Record<
     send(res, 200, { ok: true })
   }),
 
-  // The button on a pushed reminder, pressed while no page is open.
+  // The buttons on a pushed reminder, pressed while no page is open.
   '/api/push/note': jsonPost((body, res) => {
-    if (!fromSubscriber(store, body)) {
-      return send(res, 401, { error: 'Not a subscribed browser.' })
-    }
-    const { habit } = body as Record<string, unknown>
-    const noted = noteHabit(store, habit, Date.now())
-    send(res, noted ? 200 : 404, noted ? { ok: true } : { error: 'No habit.' })
+    const browser = subscriberOf(store, body)
+    if (!browser) return send(res, 401, { error: 'Not a subscribed browser.' })
+    const { habit, snooze } = body as Record<string, unknown>
+    const now = Date.now()
+    const noted = snooze
+      ? snoozeAlert(store, snooze, browser.clock?.zone, now)
+      : noteHabit(store, habit, now)
+    send(res, noted ? 200 : 404, noted ? { ok: true } : { error: 'Not there.' })
   }),
 }
 
@@ -206,6 +209,7 @@ async function checkAlerts() {
           tag: alert.key,
           habit: alert.habit,
           line: alert.line,
+          snooze: canSnooze(alert.key),
         }),
         vapidKeys,
         PUSH_CONTACT,

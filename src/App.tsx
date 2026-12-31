@@ -50,7 +50,8 @@ import { onSettingsFromElsewhere } from './settingsElsewhere'
 import { useNativeNotifications } from './notifications/useNativeNotifications'
 import { usePressed } from './notifications/usePressed'
 import { usePushSubscription } from './notifications/usePushSubscription'
-import { stillDue } from './notifications/schedule'
+import { stillDue, type Alert } from './notifications/schedule'
+import { entryOf, inMinutes } from './notifications/snooze'
 import { useReminderNotifications } from './notifications/useReminderNotifications'
 import { blocksHere, remindersHere } from './calendar/timeZones'
 import { Icon, type IconName } from './Icon'
@@ -298,7 +299,34 @@ function App() {
     setView('today')
     setLineAsked(day)
   }
-  usePressed({ onHabit: noteHabit, onLine: writeLine })
+  /**
+   * Puts an alert off with a one-off reminder, so it also comes back as a
+   * notification on the phone and through the server, not only in this page.
+   */
+  const snooze = (key: string, entry: Alert['entry'], until: Date) => {
+    const alert = notifications.due.find((x) => x.key === key)
+    const id = calendar.addReminder({ ...entry, at: until.toISOString() })
+    notifications.dismiss(key)
+    const day = dayKey(until)
+    offerRestore(
+      `“${entry.title}” comes again ${
+        day === dayKey(new Date()) ? '' : `on ${shortDay(day)} `
+      }at ${formatTime(until)}`,
+      id,
+      () => {
+        calendar.removeReminder(id)
+        if (alert) notifications.bringBack(alert)
+      },
+    )
+  }
+  usePressed({
+    onHabit: noteHabit,
+    onLine: writeLine,
+    onSnooze: ({ key, minutes }) => {
+      const entry = entryOf(key, calendar)
+      if (entry) snooze(key, entry, inMinutes(minutes))
+    },
+  })
 
   const editReminder = (entry: Reminder, on?: Date) => {
     setEditing({ kind: 'reminder', entry })
@@ -641,15 +669,7 @@ function App() {
           onLine={writeLine}
           onDismiss={notifications.dismiss}
           onDismissAll={notifications.dismissAll}
-          onSnooze={(alert, until) => {
-            // A one-off reminder, so it also comes back as a notification on
-            // the phone and through the server, not only in this page.
-            calendar.addReminder({
-              ...alert.entry,
-              at: until.toISOString(),
-            })
-            notifications.dismiss(alert.key)
-          }}
+          onSnooze={({ key, entry }, until) => snooze(key, entry, until)}
         />
 
         {view === 'settings' ? (

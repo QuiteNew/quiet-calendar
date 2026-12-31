@@ -14,7 +14,7 @@ const SHELL = [
 ]
 /** How long to wait for the page before opening the copy kept here. */
 const PAGE_TIMEOUT_MS = 3000
-/** How long the server may take to note a habit. */
+/** How long the server may take to note what was pressed. */
 const NOTE_TIMEOUT_MS = 10_000
 
 self.addEventListener('install', (event) => {
@@ -141,31 +141,55 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.clients
       .matchAll({ type: 'window', includeUncontrolled: true })
-      .then((windows) => {
+      .then(async (windows) => {
         // An open, visible app shows the alert itself, with its banner.
         if (windows.some((w) => w.visibilityState === 'visible')) return
+        const { minutes, button } = await snoozeLength()
         return self.registration.showNotification(alert.title, {
           body: alert.body,
           // The same tag the app uses, so one alert never shows twice.
           tag: alert.tag,
           icon: '/favicon.svg',
           // As the page shows them; see src/notifications/showAlert.ts.
-          ...(alert.habit && {
-            actions: [{ action: 'note', title: alert.habit.button }],
-          }),
-          data: { habit: alert.habit, line: alert.line, pushed: true },
+          actions: [
+            ...(alert.habit
+              ? [{ action: 'note', title: alert.habit.button }]
+              : []),
+            ...(alert.snooze ? [{ action: 'snooze', title: button }] : []),
+          ],
+          data: { habit: alert.habit, line: alert.line, minutes, pushed: true },
         })
       }),
   )
 })
 
+/** How long Snooze takes, as last picked; see snoozeInWorker.ts. */
+async function snoozeLength() {
+  try {
+    const kept = await (await caches.open(CACHE)).match('/snooze')
+    if (kept) return await kept.json()
+  } catch {
+    // The usual ten minutes then.
+  }
+  return { minutes: 10, button: 'Snooze 10 minutes' }
+}
+
 // Clicking a notification brings the app forward, or opens it, for the line
-// about a day right where that is written. The button on a habit's reminder
-// notes the habit and leaves everything where it is.
+// about a day right where that is written. Its buttons note a habit or put the
+// alert off, and leave everything where it is.
 self.addEventListener('notificationclick', (event) => {
-  event.notification.close()
-  const { habit, line, pushed } = event.notification.data ?? {}
-  event.waitUntil(event.action === 'note' ? note(habit, pushed) : openApp(line))
+  const { notification, action } = event
+  notification.close()
+  const { habit, line, minutes, pushed } = notification.data ?? {}
+  if (action === 'note') {
+    const { id, day } = habit
+    const address = { habit: id, day }
+    event.waitUntil(answer({ habit: { id, day } }, address, pushed))
+  } else if (action === 'snooze') {
+    const key = notification.tag
+    const address = { snooze: key, minutes }
+    event.waitUntil(answer({ snooze: { key, minutes } }, address, pushed))
+  } else event.waitUntil(openApp(line))
 })
 
 const appWindows = () =>
@@ -179,26 +203,26 @@ async function openApp(line) {
 }
 
 /**
- * Has a habit noted: by the server for a reminder it pushed, or else by a page
- * of the app that is open. Without either it takes opening the app, which is
- * told in its address.
+ * Has what was pressed done: by the server for a reminder it pushed, or else by
+ * a page of the app that is open. Without either it takes opening the app, which
+ * is told in its address.
  */
-async function note({ id, day }, pushed) {
-  if (pushed && (await noteOnServer({ id, day }))) return
+async function answer(pressed, address, pushed) {
+  if (pushed && (await doneOnServer(pressed))) return
   const [open] = await appWindows()
-  if (open) return open.postMessage({ habit: { id, day } })
-  await self.clients.openWindow(`/#${new URLSearchParams({ habit: id, day })}`)
+  if (open) return open.postMessage(pressed)
+  await self.clients.openWindow(`/#${new URLSearchParams(address)}`)
 }
 
-/** Whether the server noted it. It knows this browser by its subscription. */
-async function noteOnServer(habit) {
+/** Whether the server did it. It knows this browser by its subscription. */
+async function doneOnServer(pressed) {
   try {
     const subscription = await self.registration.pushManager.getSubscription()
     const { endpoint, keys } = subscription.toJSON()
     const res = await fetch('/api/push/note', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ endpoint, auth: keys.auth, habit }),
+      body: JSON.stringify({ endpoint, auth: keys.auth, ...pressed }),
       signal: AbortSignal.timeout(NOTE_TIMEOUT_MS),
     })
     return (await res.json()).ok === true

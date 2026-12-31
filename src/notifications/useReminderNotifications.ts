@@ -111,5 +111,11 @@ export function useReminderNotifications(
 
   const dismissAll = useCallback(() => setDue([]), [])
 
-  return { due, dismiss, dismissAll }
+  /** Puts one back that was dismissed. */
+  const bringBack = useCallback(
+    (alert: Alert) => setDue((d) => [...d, alert]),
+    [],
+  )
+
+  return { due, dismiss, dismissAll, bringBack }
 }

@@ -5,6 +5,7 @@ import type { HabitNote } from './habitNote'
 import type { Alert } from './schedule'
 import { keepSnooze, savedSnooze } from './snooze'
 import { SnoozeButton } from './SnoozeButton'
+import { tellWorkerSnooze } from './snoozeInWorker'
 
 interface Props {
   due: Alert[]
@@ -68,6 +69,7 @@ export function DueBanner({
                 onLength={(minutes) => {
                   setLength(minutes)
                   keepSnooze(minutes)
+                  void tellWorkerSnooze(minutes)
                 }}
                 onSnooze={(until) => onSnooze(a, until)}
               />

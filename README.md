@@ -187,7 +187,9 @@ old, each once, and more than three of them share a single notification.
 **Snooze** in the banner adds a one-off reminder with the same title ten minutes
 later, so it comes back as a notification too. The arrow beside it has other
 lengths, from five minutes to two hours, as well as this evening and tomorrow
-morning. The length you pick stays on the button.
+morning. The length you pick stays on the button. The notification itself has
+the button too, in browsers that can show one, such as Chrome and Edge, for
+reminders, time blocks, habits and checklists. Pressing it opens nothing.
 
 Checklists is a tab of its own for things to tick off each day, like a habit
 tracker. The Every day checklist is always there and has no end: add what you
@@ -405,8 +407,7 @@ be opened through https or as `localhost`. The messages travel through the push
 service of the browser's maker, such as Google's for Chrome or Mozilla's for
 Firefox, which is how web push works in every browser. They are encrypted for
 your browser before they leave the server, so the push service cannot read them.
-The button on a habit's reminder is answered by the server as well, so a habit
-can be noted with every tab closed; the devices get it with their next sync.
+The buttons on a notification are answered by the server as well, so a habit can be noted and an alert snoozed with every tab closed; the devices get it with their next sync.
 Safari also wants a contact address for the server's owner, which
 `QC_PUSH_CONTACT` sets, for example `mailto:you@example.com`.
 
@@ -683,6 +684,7 @@ quiet-calendar/
 │   │   ├── missed.ts           # many missed alerts as one notification
 │   │   ├── DueBanner.tsx       # in-page list of alerts that went off
 │   │   ├── snooze.ts           # how long an alert can be put off
+│   │   ├── snoozeInWorker.ts   # the same length for the worker's button
 │   │   ├── habitNote.ts        # what the button on a habit's reminder does
 │   │   ├── usePressed.ts       # hears what is pressed on a notification
 │   │   ├── useNativeNotifications.ts    # schedules alerts on Android
@@ -715,12 +717,13 @@ quiet-calendar/
 │   └── windowPlace.ts          # where the window was left
 ├── server/                     # the sync server
 │   ├── main.ts                 # HTTP server, token check, routes
-│   ├── note.ts                 # notes a habit from a pushed reminder
+│   ├── note.ts                 # notes a habit or snoozes, from a pushed alert
 │   ├── store.ts                # SQLite storage, newer edit wins
 │   ├── validate.ts             # checks sync requests
 │   ├── static.ts               # serves the built web app
 │   ├── push.ts                 # web push: keys, encryption, sending
 │   ├── alerts.ts               # pushes alerts as they come due
+│   ├── calendar.ts             # the entries the devices sent, read once
 │   └── *.test.ts               # tests (npm test)
 ├── .env.example                # server settings to copy into .env
 ├── ROADMAP.md                  # plan, decisions and conventions

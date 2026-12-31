@@ -2,9 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Icon } from '../Icon'
 import { formatDuration } from '../calendar/day'
 import { usePlaced } from '../usePlaced'
-import { SNOOZE_LENGTHS, laterTimes } from './snooze'
-
-const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000)
+import { SNOOZE_LENGTHS, inMinutes, laterTimes, snoozeLabel } from './snooze'
 
 /** Puts an alert off as long as last time, or as long as picked beside it. */
 export function SnoozeButton({
@@ -35,7 +33,7 @@ export function SnoozeButton({
   return (
     <span className="snooze">
       <button
-        aria-label={`Snooze ${formatDuration(length)}`}
+        aria-label={snoozeLabel(length)}
         onClick={() => onSnooze(inMinutes(length))}
       >
         Snooze

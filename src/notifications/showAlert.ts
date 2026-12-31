@@ -1,6 +1,7 @@
 import { desktop } from '../desktop'
 import { activeWorker } from './activeWorker'
 import type { Alert } from './schedule'
+import { canSnooze, savedSnooze, snoozeLabel } from './snooze'
 
 /**
  * Shows `alert` as a system notification, if those are allowed. A page can't
@@ -15,18 +16,23 @@ export async function showAlert(alert: Alert): Promise<void> {
   if (desktop && (habit || line)) {
     return desktop.notify({ title, body, button: habit?.button, habit, line })
   }
+  const minutes = savedSnooze()
   const options = { body, tag: key }
   const worker = await activeWorker(navigator.serviceWorker)
   if (worker) {
     // What is pressed is heard in public/sw.js, and then in usePressed.ts.
-    return worker.showNotification(title, {
+    const withButtons = {
       ...options,
       icon: '/favicon.svg',
-      ...(habit && {
-        actions: [{ action: 'note', title: habit.button }],
-      }),
-      data: { habit, line },
-    })
+      actions: [
+        ...(habit ? [{ action: 'note', title: habit.button }] : []),
+        ...(canSnooze(key)
+          ? [{ action: 'snooze', title: snoozeLabel(minutes) }]
+          : []),
+      ],
+      data: { habit, line, minutes },
+    }
+    return worker.showNotification(title, withButtons)
   }
   const shown = new Notification(title, options)
   // The desktop app's window may be closed to the tray.
