@@ -83,6 +83,7 @@ export function snoozeAlert(
     id: randomUUID(),
     at: inMinutes(note.minutes, now).toISOString(),
     zone: zone ?? deviceZone(),
+    snoozed: note.key,
     updatedAt: now,
   }
   store.apply([

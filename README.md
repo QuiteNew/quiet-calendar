@@ -189,7 +189,10 @@ later, so it comes back as a notification too. The arrow beside it has other
 lengths, from five minutes to two hours, as well as this evening and tomorrow
 morning. The length you pick stays on the button. The notification itself has
 the button too, in browsers that can show one, such as Chrome and Edge, for
-reminders, time blocks, habits and checklists. Pressing it opens nothing.
+reminders, time blocks, habits and checklists. Pressing it opens nothing. A
+reminder that is sent again every few minutes waits as a whole and goes on with
+that when it comes back, and what was snoozed on one device leaves the banner on
+the others with the next sync.
 
 Checklists is a tab of its own for things to tick off each day, like a habit
 tracker. The Every day checklist is always there and has no end: add what you

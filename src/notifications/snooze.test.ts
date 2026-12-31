@@ -128,18 +128,12 @@ test('what an alert was about is found by its key, as it is by now', () => {
   const { alerts, calendar } = everyKind()
   // Pills come three times; the streak and the line can't be put off.
   assert.equal(alerts.length, 10)
+  const none = { description: undefined, followUp: undefined }
   for (const { key, title, entry, streaks, line } of alerts) {
     assert.equal(canSnooze(key), !streaks && !line, title)
     const found = entryOf(key, calendar)
     if (streaks || line) assert.equal(found, null)
-    else
-      assert.deepEqual(
-        { description: undefined, ...found },
-        {
-          description: undefined,
-          ...entry,
-        },
-      )
+    else assert.deepEqual({ ...found }, { ...none, ...entry })
   }
   const tea = alerts.find((x) => x.title === 'Tea')!
   const renamed = [{ ...calendar.reminders[0], title: 'Green tea' }]
@@ -148,8 +142,8 @@ test('what an alert was about is found by its key, as it is by now', () => {
     'Green tea',
   )
   for (const { key } of alerts) {
-    const none = { reminders: [], blocks: [], checklists: [] }
-    assert.equal(entryOf(key, none), null)
+    const empty = { reminders: [], blocks: [], checklists: [] }
+    assert.equal(entryOf(key, empty), null)
   }
 })
 

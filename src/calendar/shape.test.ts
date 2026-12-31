@@ -111,6 +111,8 @@ test('a field of the wrong type is refused', () => {
 test('follow-ups stay within what the form allows', () => {
   const reminderWith = (followUp: unknown) => isReminder({ ...tea, followUp })
   assert.ok(reminderWith({ everyMinutes: 1440, times: 10 }))
+  assert.ok(isReminder({ ...tea, snoozed: 'tea@1#0' }))
+  assert.equal(isReminder({ ...tea, snoozed: 5 }), false)
   assert.equal(reminderWith({ everyMinutes: 1441, times: 1 }), false)
   assert.equal(reminderWith({ everyMinutes: 0.0001, times: 1 }), false)
   assert.equal(reminderWith({ everyMinutes: 5, times: 1e6 }), false)

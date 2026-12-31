@@ -50,7 +50,7 @@ import { onSettingsFromElsewhere } from './settingsElsewhere'
 import { useNativeNotifications } from './notifications/useNativeNotifications'
 import { usePressed } from './notifications/usePressed'
 import { usePushSubscription } from './notifications/usePushSubscription'
-import { stillDue, type Alert } from './notifications/schedule'
+import { notPutOff, stillDue, type Alert } from './notifications/schedule'
 import { entryOf, inMinutes } from './notifications/snooze'
 import { useReminderNotifications } from './notifications/useReminderNotifications'
 import { blocksHere, remindersHere } from './calendar/timeZones'
@@ -305,7 +305,11 @@ function App() {
    */
   const snooze = (key: string, entry: Alert['entry'], until: Date) => {
     const alert = notifications.due.find((x) => x.key === key)
-    const id = calendar.addReminder({ ...entry, at: until.toISOString() })
+    const id = calendar.addReminder({
+      ...entry,
+      at: until.toISOString(),
+      snoozed: key,
+    })
     notifications.dismiss(key)
     const day = dayKey(until)
     offerRestore(
@@ -662,9 +666,11 @@ function App() {
         )}
 
         <DueBanner
-          due={stillDue(notifications.due, checklistLists, blocks).filter((x) =>
-            stillHolds(x, focusTimer.focus),
-          )}
+          due={stillDue(
+            notPutOff(notifications.due, calendar.reminders),
+            checklistLists,
+            blocks,
+          ).filter((x) => stillHolds(x, focusTimer.focus))}
           onHabit={noteHabit}
           onLine={writeLine}
           onDismiss={notifications.dismiss}

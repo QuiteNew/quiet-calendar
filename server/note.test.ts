@@ -184,6 +184,8 @@ test('an alert put off on the server is a reminder on every device', () => {
     description: 'Green',
     at: '2026-12-30T10:30:00.000Z',
     zone: 'Asia/Tokyo',
+    followUp: tea.followUp,
+    snoozed: note.key,
     updatedAt: now,
   })
   // It is due then, and once more puts it off again.

@@ -49,6 +49,8 @@ export interface Reminder {
    * noted have none.
    */
   zone?: string
+  /** The key of the alert this puts off, which isn't sent again itself. */
+  snoozed?: string
   /** When this was last changed, in ms. The newer change wins when syncing. */
   updatedAt?: number
 }

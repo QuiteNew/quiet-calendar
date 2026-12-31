@@ -9,7 +9,7 @@ import {
 } from '../checklists/checklist.ts'
 import { setLine } from '../daily/dayLine.ts'
 import { planNativeSchedule } from './nativePlan.ts'
-import { alertsBetween, inTime, stillDue } from './schedule.ts'
+import { alertsBetween, inTime, notPutOff, stillDue } from './schedule.ts'
 
 test('a repeating block alerts before each of its days', () => {
   // Mondays and Wednesdays 7:00 to 8:00 local time, from Monday 14 December.
@@ -495,4 +495,68 @@ test('warnings are quick to work out with years of ticks', () => {
   const took = performance.now() - started
   assert.match(alert.body, /^Habit 0 \(4008 in a row\).* and 16 more$/)
   assert.ok(took < 200, `took ${Math.round(took)} ms`)
+})
+
+test('a snoozed reminder waits with the times it is sent again', () => {
+  const at = (h: number, m = 0) => new Date(2026, 11, 22, h, m).getTime()
+  const tea = {
+    id: 'tea',
+    title: 'Tea',
+    at: new Date(at(9)).toISOString(),
+    every: 'day' as const,
+    followUp: { everyMinutes: 5, times: 3 },
+  }
+  const [from, to] = [at(8), at(8) + 2 * 86_400_000]
+  const all = alertsBetween([tea], [], from, to)
+  assert.equal(all.length, 8)
+  // Put off for half an hour when it came the second time.
+  const { key, entry } = all[1]
+  assert.match(key, /#1$/)
+  const later = {
+    ...entry,
+    id: 'later',
+    at: new Date(at(9, 36)).toISOString(),
+    snoozed: key,
+  }
+  const left = alertsBetween([tea, later], [], from, to)
+  assert.deepEqual(
+    left.slice(0, 4).map((a) => [a.title, (a.at - at(9)) / 60_000]),
+    [
+      ['Tea', 36],
+      ['Tea (again)', 41],
+      ['Tea (again)', 46],
+      ['Tea (again)', 51],
+    ],
+  )
+  // The day after is as it was.
+  assert.deepEqual(left.slice(4), all.slice(4))
+  // In a banner from before, both of the first two go.
+  assert.deepEqual(notPutOff(all, [tea, later]), all.slice(4))
+  assert.deepEqual(notPutOff(all, [tea]), all)
+})
+
+test('only the reminder of a habit that was snoozed is put off', () => {
+  const at = (h: number) => new Date(2026, 11, 22, h).getTime()
+  const water = {
+    id: 'water',
+    title: 'Water',
+    since: '2026-12-01',
+    reminders: ['09:00', '10:12', '12:00'],
+  }
+  const lists = {
+    checklists: [{ ...emptyHabits(), items: [water] }],
+    checks: [],
+  }
+  const all = alertsBetween([], [], at(8), at(13), lists)
+  assert.equal(all.length, 3)
+  const later = {
+    id: 'later',
+    title: 'Water',
+    at: new Date(at(15)).toISOString(),
+    snoozed: all[1].key,
+  }
+  assert.deepEqual(alertsBetween([later], [], at(8), at(13), lists), [
+    all[0],
+    all[2],
+  ])
 })

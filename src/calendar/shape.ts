@@ -97,6 +97,7 @@ export function isReminder(v: unknown): v is Reminder {
     optional(v.colour, isText) &&
     optional(v.countdown, isYesNo) &&
     optional(v.zone, isText) &&
+    optional(v.snoozed, isText) &&
     optional(v.updatedAt, isChangeTime)
   )
 }

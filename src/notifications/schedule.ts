@@ -44,8 +44,8 @@ export interface Alert {
   title: string
   body: string
   at: number
-  /** The entry's own title and description, for a snoozed copy. */
-  entry: { title: string; description?: string }
+  /** What a snoozed copy takes over from the entry itself. */
+  entry: Pick<Reminder, 'title' | 'description' | 'followUp'>
   /** For a habit's own reminder, what its button notes down and says. */
   habit?: HabitNote & { button: NoteButton }
   /** For the warning about streaks, the day they would end with. */
@@ -290,6 +290,21 @@ function allDayAlerts(block: TimeBlock, from: number, to: number): Alert[] {
   })
 }
 
+/**
+ * `alerts` without those that were put off, on this device or another: the
+ * reminder made for that comes instead. A reminder that is sent again every few
+ * minutes stops with it, and the new one goes on with that.
+ */
+export function notPutOff(alerts: Alert[], reminders: Reminder[]): Alert[] {
+  // At the end of a reminder's key is how often it was sent before. After a
+  // habit's it is the time of day, in four digits, and each is on its own.
+  const once = (key: string) => key.replace(/#\d\d?$/, '')
+  const putOff = new Set(
+    reminders.flatMap((r) => (r.snoozed ? [once(r.snoozed)] : [])),
+  )
+  return alerts.filter((a) => !putOff.has(once(a.key)))
+}
+
 /** All alerts due in (from, to], oldest first. */
 export function alertsBetween(
   reminders: Reminder[],
@@ -307,7 +322,11 @@ export function alertsBetween(
         title: f.followUp > 0 ? `${r.title} (again)` : r.title,
         body: r.description?.trim() || `Reminder · ${time}`,
         at: f.at,
-        entry: { title: r.title, description: r.description },
+        entry: {
+          title: r.title,
+          description: r.description,
+          followUp: r.followUp,
+        },
       })
     }
   }
@@ -349,5 +368,5 @@ export function alertsBetween(
     ),
     ...onceADay(LINE, lists, from, to, (day) => lineAlert(lists.checks, day)),
   )
-  return alerts.sort((a, b) => a.at - b.at)
+  return notPutOff(alerts, reminders).sort((a, b) => a.at - b.at)
 }

@@ -81,15 +81,17 @@ export function entryOf(
   if (!about) return null
   const { kind, id } = about
   const isIt = (x: { id: string }) => x.id === id
-  if (kind === 'reminder' || kind === 'block') {
-    const entry = (kind === 'block' ? blocks : reminders).find(isIt)
-    return entry ? { title: entry.title, description: entry.description } : null
-  }
-  const it =
-    kind === 'checklist'
-      ? checklists.find(isIt)
-      : checklists.flatMap((x) => x.items).find(isIt)
-  return it ? { title: it.title } : null
+  const entry: Alert['entry'] | undefined =
+    kind === 'reminder'
+      ? reminders.find(isIt)
+      : kind === 'block'
+        ? blocks.find(isIt)
+        : kind === 'checklist'
+          ? checklists.find(isIt)
+          : checklists.flatMap((x) => x.items).find(isIt)
+  if (!entry) return null
+  const { title, description, followUp } = entry
+  return { title, description, followUp }
 }
 
 /**

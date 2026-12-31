@@ -436,6 +436,7 @@ export function EntryForm({
         colour,
         countdown: counted,
         followUp: minutes > 0 ? { everyMinutes: minutes, times } : undefined,
+        snoozed: reminder?.snoozed,
         skipped: keptSkipped,
       }
       if (reminder) onUpdateReminder(reminder.id, fields)
