@@ -481,7 +481,7 @@ export function WeekView({
                       {blockProgress(
                         checklists,
                         checks,
-                        b.id,
+                        b.standsFor ?? b.id,
                         dayKey(from),
                       ).map(({ list, done, total }) => (
                         <span key={list.id} className="block-checks">

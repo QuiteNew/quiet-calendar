@@ -995,6 +995,10 @@ textarea::placeholder {
   min-width: 0;
 }
 
+.field[hidden] {
+  display: none;
+}
+
 .field > span,
 .field > label,
 .field > legend {
@@ -1323,9 +1327,20 @@ textarea::placeholder {
 }
 
 /* Under the repeat days, skips the day the reminder was opened on. */
-.skip-day {
-  align-self: flex-start;
+/* What can be done to only the day a repeating entry was opened on. */
+.only-day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
   margin-top: 0.45rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.only-day button {
+  padding: 0.3rem 0.75rem;
+  font-size: 0.85rem;
 }
 
 /* Upcoming skipped days; pressing one brings that day back on Save. */

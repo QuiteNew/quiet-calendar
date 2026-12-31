@@ -49,6 +49,8 @@ interface Props {
   editing?: Editing | null
   /** A new entry starts as a copy of this one, until it is changed. */
   copyOf?: Editing
+  /** The new entry takes the place of a repeating one, on this day only. */
+  onlyOn?: Date
   /** Where a new entry starts, such as a time clicked in the week. */
   startsAt?: Date
   /** Where a new time block ends, such as the end of a range drawn in the week. */
@@ -66,10 +68,14 @@ interface Props {
   occurrence?: Date
   /** Skips the repeating entry being edited on `occurrence`. */
   onSkip?: () => void
+  /** Changes it on `occurrence` only, in a form of its own. */
+  onOnlyDay?: () => void
   /** The checklists that go with the block being edited, on `occurrence`. */
   blockChecklists?: { title: string; done: number; total: number }[]
   /** The streak of the block being edited. */
   blockRun?: number
+  /** Whether it is in place of another block, which keeps one. */
+  blockStandsIn?: boolean
   /** Whether the block being edited was ticked off on `occurrence`. */
   blockDone?: boolean
   /** Ticks it off on `occurrence`, or takes that back. */
@@ -154,6 +160,7 @@ const minuteWord = (value: string) =>
 export function EntryForm({
   editing,
   copyOf,
+  onlyOn,
   startsAt,
   endsAt,
   onAddReminder,
@@ -165,8 +172,10 @@ export function EntryForm({
   onDuplicate,
   occurrence,
   onSkip,
+  onOnlyDay,
   blockChecklists = [],
   blockRun = 0,
+  blockStandsIn = false,
   blockDone = false,
   onBlockDone,
   onOpenChecklists,
@@ -239,6 +248,7 @@ export function EntryForm({
     ),
   )
   const [wasDone, setWasDone] = useState(blockDone)
+  const onlyDayId = useId()
   const [effort, setEffort] = useState<Effort | undefined>(from?.entry.effort)
   const [countdown, setCountdown] = useState(!!from?.entry.countdown)
   const [error, setError] = useState('')
@@ -385,13 +395,15 @@ export function EntryForm({
         countdown: counted,
         streak: (repeating && streak) || undefined,
         rewards: written.rewards,
+        standsFor: repeating ? undefined : block?.standsFor,
         skipped: keptSkipped,
         alertMinutesBefore:
           blockAlert.trim() === '' ? undefined : toInt(blockAlert),
       }
       if (block) {
         onUpdateBlock(block.id, fields)
-        if (fields.streak && wasDone !== blockDone) onBlockDone?.()
+        const kept = fields.streak || blockStandsIn
+        if (kept && wasDone !== blockDone) onBlockDone?.()
       } else onAddBlock(fields)
     }
     // Adding closes the sheet from outside; editing closes it here.
@@ -399,14 +411,23 @@ export function EntryForm({
   }
 
   const kindLabel = kind === 'block' ? 'time block' : 'reminder'
+  const canTick =
+    (streak || blockStandsIn) &&
+    block &&
+    occurrence &&
+    dayKey(occurrence) <= today
 
   return (
     <form className="entry-form" onSubmit={handleSubmit}>
       <header className="form-head">
         <h2 className="sheet-title">
-          {editing ? `Edit ${kindLabel}` : `New ${kindLabel}`}
+          {onlyOn
+            ? `${shortDay(dayKey(onlyOn))} only`
+            : editing
+              ? `Edit ${kindLabel}`
+              : `New ${kindLabel}`}
         </h2>
-        {!editing && (
+        {!editing && !onlyOn && (
           <fieldset className="segmented">
             <legend className="visually-hidden">Type</legend>
             <label>
@@ -431,7 +452,7 @@ export function EntryForm({
         )}
       </header>
 
-      {!editing && (
+      {!editing && !onlyOn && (
         <div className="field quick">
           <label htmlFor="quick-add">Type it in one line</label>
           <input
@@ -494,7 +515,7 @@ export function EntryForm({
         )}
       </div>
 
-      <fieldset className="field">
+      <fieldset className="field" hidden={!!onlyOn}>
         <legend>Repeat</legend>
         <div className="segmented repeats">
           {REPEATS.map((x) => (
@@ -597,16 +618,16 @@ export function EntryForm({
               ))}
           </div>
         )}
-        {editing && isRepeating(editing.entry) && occurrence && onSkip && (
-          <button type="button" className="skip-day" onClick={onSkip}>
-            Skip{' '}
-            {occurrence.toLocaleDateString(undefined, {
-              weekday: 'short',
-              day: 'numeric',
-              month: 'short',
-            })}{' '}
-            only
-          </button>
+        {editing && isRepeating(editing.entry) && occurrence && (
+          <div className="only-day" role="group" aria-labelledby={onlyDayId}>
+            <span id={onlyDayId}>{shortDay(dayKey(occurrence))} only</span>
+            <button type="button" onClick={onOnlyDay}>
+              Change
+            </button>
+            <button type="button" onClick={onSkip}>
+              Skip
+            </button>
+          </div>
         )}
       </fieldset>
 
@@ -658,27 +679,29 @@ export function EntryForm({
         </fieldset>
       )}
 
-      {kind === 'block' && repeating && (
+      {kind === 'block' && (repeating || (blockStandsIn && canTick)) && (
         <fieldset className="field">
           <legend>Streak</legend>
           <ul className="import-parts">
-            <li>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={streak}
-                  onChange={(e) => setStreak(e.target.checked)}
-                />
-                <span>
-                  Keep a streak
-                  <small>
-                    Tick it off on Today each time. A day you skip doesn’t end
-                    it.
-                  </small>
-                </span>
-              </label>
-            </li>
-            {streak && block && occurrence && dayKey(occurrence) <= today && (
+            {repeating && (
+              <li>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={streak}
+                    onChange={(e) => setStreak(e.target.checked)}
+                  />
+                  <span>
+                    Keep a streak
+                    <small>
+                      Tick it off on Today each time. A day you skip doesn’t end
+                      it.
+                    </small>
+                  </span>
+                </label>
+              </li>
+            )}
+            {canTick && (
               <li>
                 <label>
                   <input
@@ -793,7 +816,7 @@ export function EntryForm({
         >
           Cancel
         </button>
-        <button type="submit">{editing ? 'Save' : 'Add'}</button>
+        <button type="submit">{editing || onlyOn ? 'Save' : 'Add'}</button>
       </footer>
     </form>
   )

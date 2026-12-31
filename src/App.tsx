@@ -13,10 +13,12 @@ import {
   formatTime,
   fromDayKey,
   isSameDay,
+  shortDay,
   startOfDay,
   startOfWeek,
 } from './calendar/dates'
 import { MonthView } from './calendar/MonthView'
+import { onceOn, saysTheSame, type NewEntry } from './calendar/oneDay'
 import type {
   ChecklistItem,
   Checklist,
@@ -57,7 +59,7 @@ import { usePhoneServer } from './sync/usePhoneServer'
 import { syncSummary, useSync } from './sync/useSync'
 import { freeMissOf, isFreeMissOn } from './streaks/freeMiss'
 import type { Earned } from './streaks/rewards'
-import { KEPT_BLOCKS, blockRun, runOn } from './streaks/streaks'
+import { KEPT_BLOCKS, blockRun, keepsStreak, runOn } from './streaks/streaks'
 import { Sheet } from './Sheet'
 import { useClock } from './timeZone'
 import { UndoBar } from './UndoBar'
@@ -151,6 +153,12 @@ function App() {
   const [editing, setEditing] = useState<Editing | null>(null)
   // The day a repeating entry was opened on, so that day can be skipped.
   const [editingOn, setEditingOn] = useState<Date>()
+  /** The block with a streak that the one being edited is in place of. */
+  const standsInFor =
+    editing?.kind === 'block'
+      ? blocks.find((x) => x.id === editing.entry.standsFor && keepsStreak(x))
+          ?.id
+      : undefined
   // Adding and editing happen in a sheet over the calendar.
   // A new entry being added, starting at `at` when a time was picked, or
   // as a copy of another entry.
@@ -158,11 +166,13 @@ function App() {
     at?: Date
     until?: Date
     copy?: Editing
+    /** The repeating entry the copy takes the place of, on this day only. */
+    insteadOf?: { item: Editing; day: Date; was: NewEntry }
   } | null>(null)
   // What the sheet shows, so a new form starts fresh.
   const sheetShows = editing
     ? editing.entry.id
-    : `new-${adding?.at?.getTime()}-${adding?.until?.getTime()}-${adding?.copy?.entry.id}`
+    : `new-${adding?.at?.getTime()}-${adding?.until?.getTime()}-${adding?.copy?.entry.id}-${adding?.insteadOf?.day.getTime()}`
   // Several entries typed at once. The text stays if the sheet is closed.
   const [several, setSeveral] = useState(false)
   const [severalText, setSeveralText] = useState('')
@@ -361,20 +371,61 @@ function App() {
     )
   }
 
-  // Leaves out one day of a repeating reminder or block.
-  const skipDay = (item: Editing, day: Date) => {
+  const leaveOut = (item: Editing, day: Date) => {
     const skipped = [...(item.entry.skipped ?? []), dayKey(day)].sort()
     if (item.kind === 'block') {
       calendar.updateBlock(item.entry.id, { ...item.entry, skipped })
     } else {
       calendar.updateReminder(item.entry.id, { ...item.entry, skipped })
     }
-    const date = day.toLocaleDateString(undefined, {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
+  }
+
+  // Leaves out one day of a repeating reminder or block.
+  const skipDay = (item: Editing, day: Date) => {
+    leaveOut(item, day)
+    offerUndo(`Skipped “${item.entry.title}” on ${shortDay(dayKey(day))}`, item)
+  }
+
+  // Puts a one-off in place of one day of a repeating reminder or block.
+  const changeDay = (item: Editing, day: Date, once: NewEntry) => {
+    leaveOut(item, day)
+    const id =
+      once.kind === 'block'
+        ? calendar.addBlock({ ...once.entry, standsFor: item.entry.id })
+        : calendar.addReminder(once.entry)
+    offerRestore(
+      `Changed “${item.entry.title}” on ${shortDay(dayKey(day))}`,
+      id,
+      () => {
+        if (once.kind === 'block') calendar.removeBlock(id)
+        else calendar.removeReminder(id)
+        calendar.restore(item.kind, item.entry)
+      },
+    )
+  }
+
+  // Adds what the sheet was filled in with, or puts it in place of the day
+  // the sheet was for. Saved without a change, that day stays with the rest.
+  const addFromSheet = (added: NewEntry) => {
+    const only = adding?.insteadOf
+    if (only) {
+      if (!saysTheSame(only.was.entry, added.entry)) {
+        changeDay(only.item, only.day, added)
+      }
+    } else if (added.kind === 'block') calendar.addBlock(added.entry)
+    else calendar.addReminder(added.entry)
+    closeSheet()
+  }
+
+  // Opens the sheet for just one day of a repeating entry.
+  const editOnlyDay = (item: Editing, day: Date) => {
+    const was = onceOn(item, day)
+    if (!was) return
+    setEditing(null)
+    setAdding({
+      copy: { ...was, entry: { ...was.entry, id: item.entry.id } } as Editing,
+      insteadOf: { item, day, was },
     })
-    offerUndo(`Skipped “${item.entry.title}” on ${date}`, item)
   }
 
   // The arrows in the header move by a week, a month, or for the
@@ -649,14 +700,9 @@ function App() {
             copyOf={adding?.copy}
             startsAt={adding?.at}
             endsAt={adding?.until}
-            onAddReminder={(r) => {
-              calendar.addReminder(r)
-              closeSheet()
-            }}
-            onAddBlock={(b) => {
-              calendar.addBlock(b)
-              closeSheet()
-            }}
+            onlyOn={adding?.insteadOf?.day}
+            onAddReminder={(entry) => addFromSheet({ kind: 'reminder', entry })}
+            onAddBlock={(entry) => addFromSheet({ kind: 'block', entry })}
             onUpdateReminder={calendar.updateReminder}
             onUpdateBlock={calendar.updateBlock}
             onDoneEditing={closeSheet}
@@ -674,7 +720,7 @@ function App() {
                 ? blockProgress(
                     calendar.checklists,
                     calendar.checks,
-                    editing.entry.id,
+                    editing.entry.standsFor ?? editing.entry.id,
                     dayKey(editingOn),
                   ).map(({ list, done, total }) => ({
                     title: list.title,
@@ -690,20 +736,26 @@ function App() {
                     calendar.checks,
                     dayKey(new Date()),
                     freeMiss,
+                    blocks,
                   )
                 : 0
             }
+            blockStandsIn={standsInFor !== undefined}
             blockDone={
               editing?.kind === 'block' &&
               !!editingOn &&
               doneOn(calendar.checks, KEPT_BLOCKS, dayKey(editingOn)).includes(
-                editing.entry.id,
+                standsInFor ?? editing.entry.id,
               )
             }
             onBlockDone={() => {
               if (!editing || !editingOn) return
               const day = dayKey(editingOn)
-              calendar.toggleCheck(KEPT_BLOCKS, day, editing.entry.id)
+              calendar.toggleCheck(
+                KEPT_BLOCKS,
+                day,
+                standsInFor ?? editing.entry.id,
+              )
             }}
             onOpenChecklists={() => {
               if (editingOn) setCheckDay(startOfDay(editingOn))
@@ -714,6 +766,9 @@ function App() {
             onSkip={() => {
               if (editing && editingOn) skipDay(editing, editingOn)
               closeSheet()
+            }}
+            onOnlyDay={() => {
+              if (editing && editingOn) editOnlyDay(editing, editingOn)
             }}
             onClose={closeSheet}
           />

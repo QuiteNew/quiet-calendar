@@ -20,6 +20,7 @@ import {
   blockRun,
   keepsStreak,
   listOfBlock,
+  withStandIns,
 } from '../streaks/streaks'
 import { WeekLink } from '../review/WeekLink'
 import { useNow } from '../useNow'
@@ -112,27 +113,20 @@ export function TodayView({
   const ahead = today.filter((x) => isAhead(x, now))
   const isBlockDone = (id: string, day: string) =>
     doneOn(checks, KEPT_BLOCKS, day).includes(id)
-  // One that keeps a streak waits for its tick after it is over.
-  const waits = (x: DayItem) =>
-    !isAhead(x, now) &&
-    x.kind === 'block' &&
-    keepsStreak(x.entry) &&
-    !isBlockDone(x.entry.id, dayKey(x.at))
-  const waiting = today.filter(waits)
-  const earlier = today.filter((x) => !isAhead(x, now) && !waits(x))
   const thisDay = dayKey(now)
   const freeMiss = freeMissOf(checklists)
   const runs = useMemo(
     () =>
       new Map(
         blocks.filter(keepsStreak).map((x) => {
-          const list = listOfBlock(x)
-          const run = blockRun(x, checks, thisDay, freeMiss)
+          const own = withStandIns(x, blocks)
+          const list = listOfBlock(x, own)
+          const run = blockRun(x, checks, thisDay, freeMiss, own)
           const rewards = rewardsNow(
             list,
             list.items[0],
             checks,
-            [x],
+            own,
             thisDay,
             freeMiss,
           )
@@ -141,6 +135,17 @@ export function TodayView({
       ),
     [blocks, checks, thisDay, freeMiss],
   )
+  /** The block whose streak a tick on `block` is for, itself or another. */
+  const keptBy = ({ id, standsFor }: TimeBlock) =>
+    [id, standsFor].find((x) => x !== undefined && runs.has(x))
+  // One that keeps a streak waits for its tick after it is over.
+  const waits = (x: DayItem) => {
+    if (isAhead(x, now) || x.kind !== 'block') return false
+    const id = keptBy(x.entry)
+    return !!id && !isBlockDone(id, dayKey(x.at))
+  }
+  const waiting = today.filter(waits)
+  const earlier = today.filter((x) => !isAhead(x, now) && !waits(x))
 
   const current = ahead.find(
     (x): x is Extract<DayItem, { kind: 'block' }> =>
@@ -157,8 +162,8 @@ export function TodayView({
       : onEditReminder(item.entry, item.at)
 
   const tickFor = (item: DayItem) => {
-    if (item.kind !== 'block' || !keepsStreak(item.entry)) return undefined
-    const { id } = item.entry
+    const id = item.kind === 'block' && keptBy(item.entry)
+    if (!id) return undefined
     const day = dayKey(item.at)
     // Tomorrow's can't be done yet.
     const now = runs.get(id)

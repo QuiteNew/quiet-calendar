@@ -152,6 +152,42 @@ test('a list for a time block shows on the days the block starts', () => {
   assert.equal(isActiveOn(kit, '2026-12-18', []), true)
 })
 
+test('a list goes along when one day of its time block is changed', () => {
+  const gym = {
+    id: 'gym',
+    title: 'Gym',
+    start: new Date(2026, 11, 15, 19).toISOString(),
+    end: new Date(2026, 11, 15, 20).toISOString(),
+    days: [1, 3] as (1 | 3)[],
+    skipped: ['2026-12-17'],
+  }
+  const moved = {
+    id: 'new',
+    title: 'Gym with Ana',
+    start: new Date(2026, 11, 18, 8).toISOString(),
+    end: new Date(2026, 11, 18, 9).toISOString(),
+    standsFor: 'gym',
+  }
+  const kit = {
+    id: 'kit',
+    title: 'Gym kit',
+    kind: 'block' as const,
+    block: 'gym',
+    items: [],
+  }
+  const on = (day: string, blocks: TimeBlock[]) => [
+    isActiveOn(kit, day, blocks),
+    blockOn(kit, day, blocks)?.start.getHours(),
+  ]
+  assert.deepEqual(on('2026-12-17', [gym, moved]), [false, undefined])
+  assert.deepEqual(on('2026-12-18', [gym, moved]), [true, 8])
+  assert.deepEqual(on('2026-12-22', [gym, moved]), [true, 19])
+  assert.deepEqual(on('2026-12-18', [gym]), [false, undefined])
+  // One in place of another block has nothing to do with it.
+  const other = { ...moved, standsFor: 'tea' }
+  assert.deepEqual(on('2026-12-18', [gym, other]), [false, undefined])
+})
+
 test("a time block's lists say how far they have got that day", () => {
   const kit = {
     id: 'kit',

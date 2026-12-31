@@ -52,10 +52,14 @@ last day, for a course or a treatment. Time blocks reserve a stretch of time,
 can repeat in the same ways, can have a note of their own, and can alert you a
 chosen number of minutes before they start. The note shows under the block in
 Today and the list, and in its alert. Either can say how much energy it takes, a
-little, some or a lot, which shows with it. A repeating reminder or block opened
-from a day in Today, the week or the month can skip just that day, which can be
-undone, and the rest of its days stay as they are. Upcoming skipped days are
-listed in its sheet, where one can be brought back.
+little, some or a lot, which shows with it.
+
+A repeating reminder or block opened from a day in Today, the week or the month
+can skip just that day, or change it, such as the gym an hour later this
+Thursday. Both can be undone, and the rest of its days stay as they are.
+Upcoming skipped days are listed in its sheet, where one can be brought back. A
+changed day of a time block keeps the checklists and the streak that go with the
+block.
 
 The app opens on Today. At the top it shows what is on now and how long is
 left, or what comes next and how soon, then today's checklists with how many
@@ -538,6 +542,7 @@ quiet-calendar/
 │   │   ├── dates.ts            # date helpers (week start, formatting)
 │   │   ├── timeZones.ts        # entries at the time this device's clock has
 │   │   ├── recurrence.ts       # when repeating reminders go off
+│   │   ├── oneDay.ts           # one day of a repeating entry by itself
 │   │   ├── repeatLabel.ts      # says how an entry repeats in words
 │   │   ├── quickAdd.ts         # reads "dentist tue 4pm" into an entry
 │   │   ├── quickLines.ts       # reads several such lines at once

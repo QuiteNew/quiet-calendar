@@ -190,6 +190,23 @@ export function startsOn(block: TimeBlock, day: Date): boolean {
     : isSameDay(first, day)
 }
 
+/** By the list of blocks, those in place of another one, by its id. */
+const inPlace = new WeakMap<TimeBlock[], Map<string, TimeBlock[]>>()
+
+/** The blocks in place of `block` on days that were changed by themselves. */
+export function standIns(block: TimeBlock, blocks: TimeBlock[]): TimeBlock[] {
+  let known = inPlace.get(blocks)
+  if (!known) {
+    known = new Map()
+    for (const x of blocks) {
+      if (!x.standsFor) continue
+      known.set(x.standsFor, [...(known.get(x.standsFor) ?? []), x])
+    }
+    inPlace.set(blocks, known)
+  }
+  return known.get(block.id) ?? []
+}
+
 /*
  * Repeating entries can happen on any day, but a one-off only near its own
  * time. Checking every entry for each day shown took most of a second for a

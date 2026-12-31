@@ -56,6 +56,41 @@ test('a day it is skipped does not end the streak', () => {
   assert.equal(blockRun(skipped, checks, '2026-12-17'), 3)
 })
 
+test('a day moved by itself keeps the streak going where it is now', () => {
+  const skipped = { ...gym, skipped: ['2026-12-10'], until: '2026-12-17' }
+  const on = (id: string, date: number): TimeBlock => ({
+    id,
+    title: 'Gym',
+    start: new Date(2026, 11, date, 8).toISOString(),
+    end: new Date(2026, 11, date, 9).toISOString(),
+    standsFor: 'gym',
+  })
+  const blocks = [skipped, on('a', 11)]
+  const run = (day: string, checks: DayChecks[], all = blocks) =>
+    blockRun(all[0], checks, day, [], all)
+  const checks = did('2026-12-08', '2026-12-11', '2026-12-15')
+  assert.equal(run('2026-12-15', checks), 3)
+  // Not done on the day it was moved to, that day is missed.
+  assert.equal(run('2026-12-15', did('2026-12-08', '2026-12-15')), 1)
+  assert.equal(run('2026-12-11', did('2026-12-08')), 1)
+  // Done before its first day, or after its last, it counts as well.
+  const early = [{ ...skipped, skipped: ['2026-12-01'] }, on('b', -1)]
+  assert.equal(run('2026-12-03', did('2026-11-29', '2026-12-03'), early), 2)
+  const late = [{ ...skipped, skipped: ['2026-12-17'] }, on('c', 19)]
+  const ended = did('2026-12-15', '2026-12-19')
+  assert.equal(run('2026-12-19', ended, late), 2)
+  assert.equal(run('2027-01-05', ended, late), 2)
+  assert.equal(keptLists(late, '2026-12-19')[0].items[0].until, '2026-12-20')
+  // Its streak is warned about on the day it is on now.
+  const risk = (day: string, all: TimeBlock[]) =>
+    streaksAtRisk([], did('2026-12-03', '2026-12-08'), all, day)
+  assert.deepEqual(
+    risk('2026-12-11', blocks).map((x) => x.run),
+    [2],
+  )
+  assert.deepEqual(risk('2026-12-10', blocks), [])
+})
+
 test('only a repeating block keeps a streak', () => {
   assert.ok(keepsStreak(gym))
   assert.ok(!keepsStreak({ ...gym, streak: undefined }))

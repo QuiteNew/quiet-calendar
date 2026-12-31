@@ -1,5 +1,5 @@
 import { addDays, dayKey, fromDayKey } from '../calendar/dates.ts'
-import { isRepeating } from '../calendar/recurrence.ts'
+import { isRepeating, standIns } from '../calendar/recurrence.ts'
 import type {
   Checklist,
   ChecklistItem,
@@ -30,30 +30,43 @@ export const KEPT_BLOCKS = 'kept-blocks'
 export const keepsStreak = (block: TimeBlock): boolean =>
   !!block.streak && isRepeating(block)
 
+/** `block` with those of `blocks` in place of it on days changed since. */
+export const withStandIns = (block: TimeBlock, blocks: TimeBlock[]) => [
+  block,
+  ...standIns(block, blocks),
+]
+
 /** The checklist a time block would be, with itself as the only item. */
-export const listOfBlock = (block: TimeBlock): Checklist => ({
-  id: KEPT_BLOCKS,
-  title: block.title,
-  kind: 'block',
-  block: block.id,
-  items: [
-    {
-      id: block.id,
-      title: block.title,
-      since: dayKey(new Date(block.start)),
-      ...(block.until && {
-        until: dayKey(addDays(fromDayKey(block.until), 1)),
-      }),
-      rewards: block.rewards,
-    },
-  ],
-})
+export function listOfBlock(
+  block: TimeBlock,
+  blocks: TimeBlock[] = [block],
+): Checklist {
+  // The first or last time may have been moved to a day outside its own.
+  const moved = standIns(block, blocks).map((x) => dayKey(new Date(x.start)))
+  const [since] = [dayKey(new Date(block.start)), ...moved].sort()
+  const last = block.until && [block.until, ...moved].sort().at(-1)
+  return {
+    id: KEPT_BLOCKS,
+    title: block.title,
+    kind: 'block',
+    block: block.id,
+    items: [
+      {
+        id: block.id,
+        title: block.title,
+        since,
+        ...(last && { until: dayKey(addDays(fromDayKey(last), 1)) }),
+        rewards: block.rewards,
+      },
+    ],
+  }
+}
 
 /** One for every time block that keeps a streak and began by `day`, by name. */
 export const keptLists = (blocks: TimeBlock[], day: string): Checklist[] =>
   blocks
     .filter(keepsStreak)
-    .map(listOfBlock)
+    .map((x) => listOfBlock(x, blocks))
     .filter((x) => x.items[0].since <= day)
     .sort((a, b) => a.title.localeCompare(b.title))
 
@@ -138,15 +151,17 @@ export function bestSince(
   return best
 }
 
-/** The same for a time block. */
+/** The same for a time block, one of `blocks`. */
 export function blockRun(
   block: TimeBlock,
   checks: DayChecks[],
   day: string,
   freeMiss: FreeMiss = [],
+  blocks: TimeBlock[] = [block],
 ): number {
-  const list = listOfBlock(block)
-  return runOn(list, list.items[0], checks, [block], day, day, freeMiss)
+  const own = withStandIns(block, blocks)
+  const list = listOfBlock(block, own)
+  return runOn(list, list.items[0], checks, own, day, day, freeMiss)
 }
 
 /** Of `items`, those a miss on `day` would end the streak of. */

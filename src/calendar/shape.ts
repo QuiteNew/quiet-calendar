@@ -106,6 +106,7 @@ export function isBlock(v: unknown): v is TimeBlock {
     ) ||
     !optional(v.streak, isYesNo) ||
     !optional(v.rewards, isRewards) ||
+    !optional(v.standsFor, isText) ||
     !optional(v.effort, isText) ||
     !optional(v.countdown, isYesNo) ||
     !optional(v.zone, isText) ||

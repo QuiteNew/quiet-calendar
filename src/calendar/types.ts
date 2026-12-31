@@ -89,6 +89,11 @@ export interface TimeBlock {
   streak?: boolean
   /** What that streak earns. */
   rewards?: Reward[]
+  /**
+   * The repeating block this one is in place of on a day changed by itself.
+   * That one's checklists and streak go on with it.
+   */
+  standsFor?: string
   /** Notify this many minutes before the block starts (0 = at the start). */
   alertMinutesBefore?: number
   /** How much energy it takes, if that was said. */

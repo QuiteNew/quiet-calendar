@@ -109,6 +109,8 @@ export function ChecklistForm({
     ...blocks.filter(isRepeating),
     ...blocks
       .filter((b) => !isRepeating(b) && Date.parse(b.end) > now)
+      // One in place of a day of another goes with that one's list.
+      .filter((b) => !blocks.some((x) => x.id === b.standsFor))
       .sort((a, b) => a.start.localeCompare(b.start)),
     ...blocks.filter(
       (b) =>

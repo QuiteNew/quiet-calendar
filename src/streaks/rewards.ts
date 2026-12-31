@@ -8,7 +8,7 @@ import type {
 import { daysSince } from '../checklists/avoid.ts'
 import { AVOID, isListed, listsToTick } from '../checklists/checklist.ts'
 import { freeMissOf, type FreeMiss } from './freeMiss.ts'
-import { bestSince, keepsStreak, listOfBlock } from './streaks.ts'
+import { bestSince, keepsStreak, listOfBlock, withStandIns } from './streaks.ts'
 
 /*
  * Rewards to write down for a streak, or for the days since something to avoid
@@ -112,12 +112,13 @@ export function rewardsEarned(
       })),
     )
   const kept = blocks.filter(keepsStreak).flatMap((block) => {
-    const list = listOfBlock(block)
+    const own = withStandIns(block, blocks)
+    const list = listOfBlock(block, own)
     const { earned } = rewardsNow(
       list,
       list.items[0],
       checks,
-      [block],
+      own,
       today,
       freeMiss,
     )

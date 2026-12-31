@@ -1,5 +1,5 @@
 import { addDays, dayKey, fromDayKey, weekdayOf } from '../calendar/dates.ts'
-import { blockTimes, startsOn } from '../calendar/recurrence.ts'
+import { blockTimes, standIns, startsOn } from '../calendar/recurrence.ts'
 import { stampAfter } from '../calendar/stamp.ts'
 import type {
   Checklist,
@@ -91,9 +91,9 @@ export function blockOn(
   const block = blocks.find((b) => b.id === list.block)
   if (!block) return undefined
   const from = fromDayKey(day)
-  return blockTimes(block, from, addDays(from, 1)).find(
-    (t) => dayKey(t.start) === day,
-  )
+  return [block, ...standIns(block, blocks)]
+    .flatMap((b) => blockTimes(b, from, addDays(from, 1)))
+    .find((t) => dayKey(t.start) === day)
 }
 
 /**
@@ -109,7 +109,12 @@ export function isActiveOn(
   if (list.kind === 'forever') return true
   if (list.kind === 'block') {
     const block = blocks.find((b) => b.id === list.block)
-    return !block || startsOn(block, fromDayKey(day))
+    if (!block) return true
+    const date = fromDayKey(day)
+    return (
+      startsOn(block, date) ||
+      standIns(block, blocks).some((x) => startsOn(x, date))
+    )
   }
   return !!list.from && !!list.to && list.from <= day && day <= list.to
 }
