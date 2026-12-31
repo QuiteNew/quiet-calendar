@@ -2785,14 +2785,20 @@ textarea::placeholder {
 
 .habit-text {
   display: flex;
-  flex: 1;
+  /* As wide as its longest word, before the buttons beside it get a line. */
+  flex: 1 1 min-content;
   flex-direction: column;
   min-width: 0;
 }
 
+/* One longer than the tile is broken there, next to the picture. */
+.habit-picture + .habit-text {
+  max-width: calc(100% - 3.95rem);
+}
+
 .habit-title {
   font-weight: 600;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .habit-amount {
@@ -2805,17 +2811,19 @@ textarea::placeholder {
   color: var(--accent);
 }
 
-.habit-steps {
+.habit-buttons {
   display: flex;
+  align-items: center;
   gap: 0.3rem;
+  margin-left: auto;
 }
 
-.habit-steps .icon-button {
+.habit-buttons .icon-button:not(.check-remove) {
   width: 2.1rem;
   height: 2.1rem;
 }
 
-.habit-steps .icon-button:disabled {
+.habit-buttons .icon-button:disabled {
   opacity: 0.4;
   cursor: default;
 }
@@ -2823,6 +2831,10 @@ textarea::placeholder {
 .habit .check-remove {
   flex-shrink: 0;
   margin-left: -0.4rem;
+}
+
+.habit-buttons .check-remove {
+  margin-left: -0.2rem;
 }
 
 .habit-check {
@@ -4258,5 +4270,13 @@ textarea::placeholder {
 
   .page-actions > :only-child {
     margin-left: auto;
+  }
+}
+
+/* The smallest phones, where three buttons and New checklist are a tight fit. */
+@media (max-width: 335px) {
+  .page-actions .primary {
+    gap: 0.25rem;
+    padding-inline: 0.7rem;
   }
 }

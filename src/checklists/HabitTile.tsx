@@ -106,8 +106,8 @@ export function HabitTile({
       </span>
     </span>
   )
-  const steps = (
-    <span className="habit-steps">
+  const buttons = (
+    <span className="habit-buttons">
       <button
         className="icon-button"
         aria-label={`One less: ${title}`}
@@ -124,6 +124,7 @@ export function HabitTile({
       >
         <Icon name="plus" />
       </button>
+      {edit}
     </span>
   )
 
@@ -144,8 +145,7 @@ export function HabitTile({
           )}
         </span>
         {text}
-        {steps}
-        {edit}
+        {buttons}
         {days}
       </li>
     )
@@ -154,8 +154,7 @@ export function HabitTile({
     return (
       <li className="habit" data-done={done || undefined} data-hue={hue}>
         {text}
-        {steps}
-        {edit}
+        {buttons}
         {/* Pressing the last filled star takes it back. */}
         <HabitStars
           goal={track.goal}
@@ -174,8 +173,7 @@ export function HabitTile({
   return (
     <li className="habit" data-done={done || undefined} data-hue={hue}>
       {text}
-      {steps}
-      {edit}
+      {buttons}
       <input
         type="range"
         className="habit-bar"
