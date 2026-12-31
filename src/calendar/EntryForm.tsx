@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
+import { ColourPicker } from '../ColourPicker'
 import { Icon } from '../Icon'
 import { EFFORTS } from '../energy/effort'
 import { newId } from '../newId'
@@ -250,6 +251,7 @@ export function EntryForm({
   const [wasDone, setWasDone] = useState(blockDone)
   const onlyDayId = useId()
   const [effort, setEffort] = useState<Effort | undefined>(from?.entry.effort)
+  const [colour, setColour] = useState(from?.entry.colour)
   const [countdown, setCountdown] = useState(!!from?.entry.countdown)
   const [error, setError] = useState('')
   const [quick, setQuick] = useState('')
@@ -370,6 +372,7 @@ export function EntryForm({
         at: startDate.toISOString(),
         ...repeat,
         effort,
+        colour,
         countdown: counted,
         followUp: minutes > 0 ? { everyMinutes: minutes, times } : undefined,
         skipped: keptSkipped,
@@ -392,6 +395,7 @@ export function EntryForm({
         end: endDate.toISOString(),
         ...repeat,
         effort,
+        colour,
         countdown: counted,
         streak: (repeating && streak) || undefined,
         rewards: written.rewards,
@@ -744,6 +748,8 @@ export function EntryForm({
           ))}
         </div>
       </fieldset>
+
+      <ColourPicker colour={colour} onChange={setColour} />
 
       {repeats !== 'day' && repeats !== 'week' && (
         <fieldset className="field">

@@ -10,12 +10,13 @@ import { TimeField } from '../calendar/TimeField'
 import { showTime } from '../calendar/timeText'
 import { WeekdayPicker } from '../calendar/WeekdayPicker'
 import { dayKey, daysLabel, fromDayKey } from '../calendar/dates'
-import type { ChecklistItem, HabitTrack } from '../calendar/types'
+import type { ChecklistItem, HabitFields, HabitTrack } from '../calendar/types'
 import { HabitGauge, HabitRing, HabitStars } from './HabitGauge'
 import { RewardFields } from '../streaks/RewardFields'
 import { draftsOf, rewardsFrom } from '../streaks/rewards'
 import { pauseAhead, withPause } from './checklist'
-import { HABIT_COLOURS, hueOf, type HabitFields } from './habitColours'
+import { ColourPicker } from '../ColourPicker'
+import { hueOf } from '../colours'
 
 type Way = 'check' | HabitTrack['as']
 
@@ -216,28 +217,7 @@ export function HabitForm({
         </fieldset>
       )}
 
-      <fieldset className="field">
-        <legend>Colour</legend>
-        <div className="hues">
-          {[{ id: undefined, name: 'The app’s colour' }, ...HABIT_COLOURS].map(
-            (x) => (
-              <label key={x.name} data-hue={x.id} title={x.name}>
-                <input
-                  type="radio"
-                  name="habit-colour"
-                  checked={hue === x.id}
-                  onChange={() => setColour(x.id)}
-                />
-                <span className="visually-hidden">{x.name}</span>
-              </label>
-            ),
-          )}
-        </div>
-        <small className="field-hint">
-          {HABIT_COLOURS.find((x) => x.id === hue)?.name ??
-            'The same as the app'}
-        </small>
-      </fieldset>
+      <ColourPicker colour={colour} onChange={setColour} />
 
       <fieldset className="field">
         <legend>On these days</legend>

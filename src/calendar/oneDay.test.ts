@@ -21,6 +21,7 @@ const gym: TimeBlock = {
   rewards: [{ id: 'r', at: 5, text: 'Shoes', since: '2026-12-01' }],
   alertMinutesBefore: 15,
   effort: 'lot',
+  colour: 'blue',
   zone: 'Europe/Berlin',
   updatedAt: 5,
 }
@@ -45,6 +46,7 @@ test('one day of a time block is the same block, once', () => {
       end: new Date(2026, 11, 17, 20, 30).toISOString(),
       alertMinutesBefore: 15,
       effort: 'lot',
+      colour: 'blue',
     },
   })
   assert.ok(isBlock({ ...once!.entry, id: 'new', standsFor: 'gym' }))

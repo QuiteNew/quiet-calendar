@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { hueOf } from '../colours'
 import { useNow } from '../useNow'
 import { useSlideDirection, useSwipe } from '../useSwipe'
 import { AgendaRow } from './AgendaRow'
@@ -136,8 +137,9 @@ export function MonthView({
                   <span className="month-items">
                     {items.slice(0, SHOWN).map((item) => (
                       <span
-                        key={`${item.kind}-${item.entry.id}`}
+                        key={`${item.entry.id}-${item.at.getTime()}`}
                         className="month-item"
+                        data-hue={hueOf(item.entry)}
                         data-kind={item.kind}
                       >
                         <span className="visually-hidden">, </span>
@@ -172,7 +174,7 @@ export function MonthView({
           <ul className="agenda">
             {pickedItems.map((item) => (
               <AgendaRow
-                key={`${item.kind}-${item.entry.id}`}
+                key={`${item.entry.id}-${item.at.getTime()}`}
                 item={item}
                 done={!isAhead(item, now)}
                 onOpen={open}

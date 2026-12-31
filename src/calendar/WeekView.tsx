@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { blockProgress } from '../checklists/checklist'
+import { hueOf } from '../colours'
 import { Icon } from '../Icon'
 import { PHONE_QUERY, useMediaQuery } from '../useMediaQuery'
 import { useNow } from '../useNow'
@@ -502,6 +503,7 @@ export function WeekView({
                       if (!e.defaultPrevented) open.onKeyDown(e)
                     }}
                     data-entry={b.id}
+                    data-hue={hueOf(b)}
                     title={b.description}
                     onPointerDown={(e) => drag.startDrag(e, movable)}
                     style={{
@@ -567,6 +569,7 @@ export function WeekView({
                     if (!e.defaultPrevented) open.onKeyDown(e)
                   }}
                   data-entry={r.id}
+                  data-hue={hueOf(r)}
                   style={{ top, height: REMINDER_PX }}
                   title={r.description}
                   onPointerDown={(e) => drag.startDrag(e, movable)}

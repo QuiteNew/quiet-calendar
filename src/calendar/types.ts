@@ -39,6 +39,8 @@ export interface Reminder {
   followUp?: { everyMinutes: number; times: number }
   /** How much energy it takes, if that was said. */
   effort?: Effort
+  /** Its own colour, one of COLOURS. The app's if missing. */
+  colour?: string
   /** Whether the Today page counts down the days to it. */
   countdown?: boolean
   /**
@@ -98,6 +100,8 @@ export interface TimeBlock {
   alertMinutesBefore?: number
   /** How much energy it takes, if that was said. */
   effort?: Effort
+  /** Its own colour, one of COLOURS. The app's if missing. */
+  colour?: string
   /** Whether the Today page counts down the days to it. */
   countdown?: boolean
   /**
@@ -134,7 +138,7 @@ export interface ChecklistItem {
   track?: HabitTrack
   /** For a habit, times of day, as 09:00, to be reminded until it is done. */
   reminders?: string[]
-  /** For a habit, its own colour, one of HABIT_COLOURS. The app's if missing. */
+  /** For a habit, its own colour, one of COLOURS. The app's if missing. */
   colour?: string
   /** For a habit, the weekdays it is for (Monday = 0). Every day if missing. */
   days?: number[]
@@ -162,6 +166,12 @@ export interface Reward {
   /** The day it was taken, once it was. */
   taken?: string
 }
+
+/** What the habit form sets besides the name. */
+export type HabitFields = Pick<
+  ChecklistItem,
+  'track' | 'days' | 'colour' | 'reminders' | 'pauses' | 'streak' | 'rewards'
+>
 
 /** From one day up to the day before another, or until further notice. */
 export interface Pause {

@@ -57,6 +57,7 @@ export function listOfBlock(
         since,
         ...(last && { until: dayKey(addDays(fromDayKey(last), 1)) }),
         rewards: block.rewards,
+        colour: block.colour,
       },
     ],
   }

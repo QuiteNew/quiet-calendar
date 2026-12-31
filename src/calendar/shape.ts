@@ -80,6 +80,7 @@ export function isReminder(v: unknown): v is Reminder {
     optional(v.followUp, isFollowUp) &&
     // One only a newer version knows counts as not said.
     optional(v.effort, isText) &&
+    optional(v.colour, isText) &&
     optional(v.countdown, isYesNo) &&
     optional(v.zone, isText) &&
     optional(v.updatedAt, isChangeTime)
@@ -108,6 +109,7 @@ export function isBlock(v: unknown): v is TimeBlock {
     !optional(v.rewards, isRewards) ||
     !optional(v.standsFor, isText) ||
     !optional(v.effort, isText) ||
+    !optional(v.colour, isText) ||
     !optional(v.countdown, isYesNo) ||
     !optional(v.zone, isText) ||
     !optional(v.updatedAt, isChangeTime)

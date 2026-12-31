@@ -228,6 +228,8 @@ test('the time blocks that keep a streak come by name, up to their last day', ()
   const once = { ...gym, id: 'once', days: undefined }
   const quiet = { ...gym, id: 'quiet', streak: undefined }
   const later = { ...gym, id: 'later', start: '2026-12-15T12:00:00.000Z' }
+  const blue = { ...gym, colour: 'blue' }
+  assert.equal(keptLists([blue], '2026-12-10')[0].items[0].colour, 'blue')
   const lists = keptLists([gym, once, tea, quiet, later], '2026-12-10')
   assert.deepEqual(
     lists.map((x) => x.title),

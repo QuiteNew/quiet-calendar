@@ -4,7 +4,7 @@ import type { ChecklistItem, DayChecks } from '../calendar/types'
 import { amountOn, emptyHabits, isDone } from './checklist'
 import { DaySquare } from './DaySquare'
 import { HabitGauge, HabitRing, HabitStars } from './HabitGauge'
-import { hueOf } from './habitColours'
+import { hueOf } from '../colours'
 import { RewardLine } from '../streaks/RewardLine'
 import type { HabitRun } from './useHabitRuns'
 

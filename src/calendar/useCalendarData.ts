@@ -18,7 +18,6 @@ import {
   withDays,
 } from '../checklists/checklist'
 import { changedList, stampedList } from '../checklists/mergeLists'
-import type { HabitFields } from '../checklists/habitColours'
 import { setLine } from '../daily/dayLine'
 import { TOP, setTop } from '../daily/top'
 import { newId } from '../newId'
@@ -40,6 +39,7 @@ import type {
   Checklist,
   ChecklistItem,
   EntryKind,
+  HabitFields,
   Reminder,
   Reward,
   TimeBlock,

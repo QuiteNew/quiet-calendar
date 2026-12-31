@@ -10,7 +10,7 @@ import { AVOID, inOrder, isListed, listsToTick } from './checklist'
 import { DaySquare } from './DaySquare'
 import { longDate, weekdayName } from './dayNames'
 import { HabitChart } from './HabitChart'
-import { hueOf } from './habitColours'
+import { hueOf } from '../colours'
 import { freeMissOf, type FreeMiss } from '../streaks/freeMiss'
 import { KEPT_BLOCKS, keptLists } from '../streaks/streaks'
 import {

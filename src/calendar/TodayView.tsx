@@ -177,7 +177,7 @@ export function TodayView({
 
   const row = (item: DayItem) => (
     <AgendaRow
-      key={`${item.kind}-${item.entry.id}`}
+      key={`${item.entry.id}-${item.at.getTime()}`}
       item={item}
       done={!isAhead(item, now) && !waits(item)}
       tick={tickFor(item)}

@@ -1,3 +1,4 @@
+import { hueOf } from '../colours'
 import { Icon } from '../Icon'
 import { RewardLine } from '../streaks/RewardLine'
 import type { RewardsNow } from '../streaks/rewards'
@@ -35,7 +36,7 @@ export function AgendaRow({ item, done, when, meta, tick, onOpen }: Props) {
     .filter(Boolean)
     .join(' · ')
   return (
-    <li className={tick && 'agenda-ticked'}>
+    <li className={tick && 'agenda-ticked'} data-hue={hueOf(item.entry)}>
       <button
         className={done ? 'agenda-row done' : 'agenda-row'}
         onClick={() => onOpen(item)}

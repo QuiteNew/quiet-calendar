@@ -52,7 +52,9 @@ last day, for a course or a treatment. Time blocks reserve a stretch of time,
 can repeat in the same ways, can have a note of their own, and can alert you a
 chosen number of minutes before they start. The note shows under the block in
 Today and the list, and in its alert. Either can say how much energy it takes, a
-little, some or a lot, which shows with it.
+little, some or a lot, which shows with it, and can have a colour of its own,
+which it has wherever it shows: on Today, in the week, the month and the list,
+and a time block in the statistics of its streak.
 
 A repeating reminder or block opened from a day in Today, the week or the month
 can skip just that day, or change it, such as the gym an hour later this
@@ -520,6 +522,8 @@ quiet-calendar/
 │   ├── timeZone.ts             # whether times follow the time zone, and which
 │   ├── TimeZoneSettings.tsx    # the switch for it in Settings
 │   ├── weekStart.ts            # whether weeks start on Monday or Sunday
+│   ├── colours.ts              # the colours an entry or a habit can have
+│   ├── ColourPicker.tsx        # picks one of them, in the sheets
 │   ├── Icon.tsx                # line icons
 │   ├── newId.ts                # a random id for something new
 │   ├── Sheet.tsx               # the glass sheet for adding and editing
@@ -585,7 +589,6 @@ quiet-calendar/
 │   │   ├── AvoidForm.tsx       # the sheet to add or change one
 │   │   ├── DayChart.tsx        # an amount for each day as bars
 │   │   ├── HabitChart.tsx      # how much of a habit was done each day
-│   │   ├── habitColours.ts     # the colours a habit can have
 │   │   ├── mergeChecks.ts      # a day ticked on two devices put together
 │   │   ├── mergeLists.ts       # a list changed on two devices put together
 │   │   ├── stats.ts            # streaks, the last 30 days, missed days
