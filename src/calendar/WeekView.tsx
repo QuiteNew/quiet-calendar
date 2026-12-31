@@ -201,11 +201,13 @@ function clickable(onOpen: () => void) {
 function BlockTitle({
   block,
   day,
+  blocks,
   checklists,
   checks,
 }: {
   block: TimeBlock
   day: string
+  blocks: TimeBlock[]
   checklists: Checklist[]
   checks: DayChecks[]
 }) {
@@ -215,18 +217,22 @@ function BlockTitle({
       {block.title}
       {isRepeating(block) && <Icon name="repeat" />}
       {alerts && <Icon name="bell" />}
-      {blockProgress(checklists, checks, block.standsFor ?? block.id, day).map(
-        ({ list, done, total }) => (
-          <span key={list.id} className="block-checks">
-            <span aria-hidden>
-              {done}/{total}
-            </span>
-            <span className="visually-hidden">
-              , {list.title}: {done} of {total} done
-            </span>
+      {blockProgress(
+        checklists,
+        checks,
+        block.standsFor ?? block.id,
+        day,
+        blocks,
+      ).map(({ list, done, total }) => (
+        <span key={list.id} className="block-checks">
+          <span aria-hidden>
+            {done}/{total}
           </span>
-        ),
-      )}
+          <span className="visually-hidden">
+            , {list.title}: {done} of {total} done
+          </span>
+        </span>
+      ))}
     </span>
   )
 }
@@ -547,6 +553,7 @@ export function WeekView({
                 <BlockTitle
                   block={b}
                   day={dayKey(start)}
+                  blocks={blocks}
                   checklists={checklists}
                   checks={checks}
                 />
@@ -639,6 +646,7 @@ export function WeekView({
                     <BlockTitle
                       block={b}
                       day={dayKey(from)}
+                      blocks={blocks}
                       checklists={checklists}
                       checks={checks}
                     />

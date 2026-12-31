@@ -279,21 +279,23 @@ such as "Pass the driving test" due Dec 31, is a list of steps that are each
 ticked once: a step stays ticked from the day it was done, and the list counts
 down the days to its deadline. A list can also go with a time block, such as a
 "Gym" list for a block on Tuesdays and Thursdays: it shows only on the days the
-block happens, with its times, and is ticked afresh each time. The block in the
-week shows how far its list has got that day, such as 1/3, and the block's sheet
-opened from a day says the same with a button to open the list. A list ticked
-each day can also remind you at a time of day, such as 21:00: the reminder only
-comes on days the list runs and while something on it is still unticked, says
-how much is left, and arrives the same ways as other alerts, in the app, on the
-phone and through web push. A goal with a reminder time reminds the day before
-its deadline and on the day itself, while steps are left. Lists that don't run
-on the day shown, such as one that starts next month, one that has ended or one
-for a time block on other days, are folded under the others in Not on this day,
-with when they run. The pencil on each list renames it, renames its items or
-puts them in another order, changes its days, changes its reminder or deletes
-it, which can be undone, and Duplicate there starts a new list with the same
-name, items and reminder, running from the day shown for as long as the old one
-did; Every day can be renamed and given a reminder, but not ended or deleted.
+block happens, with its times, and is ticked afresh each time. For a trip or
+other whole days it shows on every one of them, is ticked once for all of them,
+and nothing on it is missed before they are over. The block in the week shows
+how far its list has got that day, such as 1/3, and the block's sheet opened
+from a day says the same with a button to open the list. A list ticked each day
+can also remind you at a time of day, such as 21:00: the reminder only comes on
+days the list runs and while something on it is still unticked, says how much is
+left, and arrives the same ways as other alerts, in the app, on the phone and
+through web push. A goal with a reminder time reminds the day before its
+deadline and on the day itself, while steps are left. Lists that don't run on
+the day shown, such as one that starts next month, one that has ended or one for
+a time block on other days, are folded under the others in Not on this day, with
+when they run. The pencil on each list renames it, renames its items or puts
+them in another order, changes its days, changes its reminder or deletes it,
+which can be undone, and Duplicate there starts a new list with the same name,
+items and reminder, running from the day shown for as long as the old one did;
+Every day can be renamed and given a reminder, but not ended or deleted.
 
 Week, next to Day at the top of the tab, looks back on a week, and the arrows,
 keys and a swipe move to the ones before. It says how much of everything was
@@ -410,9 +412,10 @@ be opened through https or as `localhost`. The messages travel through the push
 service of the browser's maker, such as Google's for Chrome or Mozilla's for
 Firefox, which is how web push works in every browser. They are encrypted for
 your browser before they leave the server, so the push service cannot read them.
-The buttons on a notification are answered by the server as well, so a habit can be noted and an alert snoozed with every tab closed; the devices get it with their next sync.
-Safari also wants a contact address for the server's owner, which
-`QC_PUSH_CONTACT` sets, for example `mailto:you@example.com`.
+The buttons on a notification are answered by the server as well, so a habit can
+be noted and an alert snoozed with every tab closed; the devices get it with
+their next sync. Safari also wants a contact address for the server's owner,
+which `QC_PUSH_CONTACT` sets, for example `mailto:you@example.com`.
 
 ## Android app
 

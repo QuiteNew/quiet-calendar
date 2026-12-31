@@ -10,9 +10,10 @@ import {
   doneOn,
   isActiveOn,
   isRestDay,
-  itemsOn,
+  itemsFrom,
   notedOn,
   ruleOn,
+  spanOn,
 } from './checklist.ts'
 import { countsAsMiss, isWanted } from './perWeek.ts'
 import { freeOn, monthOf, type FreeMiss } from '../streaks/freeMiss.ts'
@@ -53,6 +54,8 @@ interface ListDay {
   /** Ids of the items ticked, or null for a goal, whose steps keep their own. */
   done: string[] | null
   rest: boolean
+  /** Whether it isn't over yet, as today or a trip that still goes on. */
+  open: boolean
 }
 
 /** What `list` holds on `day`, or null when it doesn't count that day. */
@@ -67,9 +70,12 @@ export function listDay(
   return {
     day,
     checks,
-    on: itemsOn(list, day, checks),
+    on: itemsFrom(list, day, checks, blocks),
     done: list.kind === 'goal' ? null : doneOn(checks, list.id, day),
     rest: isRestDay(checks, list.id, day),
+    open:
+      day === today ||
+      (list.kind === 'block' && spanOn(list, today, blocks)?.first === day),
   }
 }
 
@@ -77,7 +83,6 @@ export function listDay(
 export function resultIn(
   listOnDay: ListDay | null,
   item: ChecklistItem,
-  today: string,
 ): DayResult {
   if (!listOnDay || !listOnDay.on.includes(item)) return null
   const { day, done, checks } = listOnDay
@@ -87,7 +92,7 @@ export function resultIn(
   // On a day off, what wasn't done doesn't count either way.
   if (listOnDay.rest) return null
   // One for a number of times a week isn't for every day of it.
-  if (day === today) return isWanted(checks, item, day) ? 'open' : null
+  if (listOnDay.open) return isWanted(checks, item, day) ? 'open' : null
   return countsAsMiss(checks, item, day) ? 'missed' : null
 }
 
@@ -100,7 +105,7 @@ export function resultOn(
   day: string,
   today: string,
 ): DayResult {
-  return resultIn(listDay(list, checks, blocks, day, today), item, today)
+  return resultIn(listDay(list, checks, blocks, day, today), item)
 }
 
 /** A streak while it is counted, from the first day on. */
@@ -160,7 +165,7 @@ export function listStats(
     const listOnDay = listDay(list, checks, blocks, day, today)
     if (!listOnDay) continue
     items.forEach((item, i) => {
-      runs[i] = nextRun(runs[i], resultIn(listOnDay, item, today), day, isFree)
+      runs[i] = nextRun(runs[i], resultIn(listOnDay, item), day, isFree)
       best[i] = Math.max(best[i], runs[i].run)
       if (runs[i].free === day) free[i].add(day)
     })
@@ -170,7 +175,7 @@ export function listStats(
   return items.map((item, i) => {
     const goal = item.track?.goal
     const days = recent.map((day, j) => {
-      const result = resultIn(lately[j], item, today)
+      const result = resultIn(lately[j], item)
       const share =
         goal && result && result !== 'done'
           ? amountOn(checks, item, day) / goal
@@ -365,7 +370,7 @@ export function shareBefore(
     for (const list of lists) {
       const listOnDay = listDay(list, checks, blocks, day, today)
       for (const item of list.items) {
-        const result = resultIn(listOnDay, item, today)
+        const result = resultIn(listOnDay, item)
         if (result === 'done') done++
         if (result === 'done' || result === 'missed') counted++
       }

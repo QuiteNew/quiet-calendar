@@ -14,7 +14,7 @@ import {
   blockOn,
   inOrder,
   isDone,
-  itemsOn,
+  itemsFrom,
   listsToTick,
   notedOn,
 } from './checklist.ts'
@@ -67,7 +67,7 @@ function dailySheet(
     : []
   // Only items that were on the list on one of these days get a column.
   const items = list.items.filter((item) =>
-    days.some((day) => itemsOn(list, day, checks).includes(item)),
+    days.some((day) => itemsFrom(list, day, checks, blocks).includes(item)),
   )
   return {
     name: list.title,
@@ -81,7 +81,7 @@ function dailySheet(
         ...items.map((x) => ({ text: columnTitle(x), bold: true })),
       ],
       ...days.map((day) => {
-        const on = itemsOn(list, day, checks)
+        const on = itemsFrom(list, day, checks, blocks)
         return [
           { day },
           ...items.map((item): Cell => {

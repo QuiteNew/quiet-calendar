@@ -201,14 +201,14 @@ test("a time block's lists say how far they have got that day", () => {
   }
   const checks = toggleCheck([], 'kit', '2026-12-17', 'towel', 1)
   assert.deepEqual(
-    blockProgress([kit, list], checks, 'gym', '2026-12-17').map((x) => [
+    blockProgress([kit, list], checks, 'gym', '2026-12-17', []).map((x) => [
       x.list.id,
       x.done,
       x.total,
     ]),
     [['kit', 1, 2]],
   )
-  assert.deepEqual(blockProgress([kit], checks, 'other', '2026-12-17'), [])
+  assert.deepEqual(blockProgress([kit], checks, 'other', '2026-12-17', []), [])
 })
 
 test('setDone replaces what was ticked on that day only', () => {

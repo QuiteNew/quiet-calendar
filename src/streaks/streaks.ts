@@ -98,7 +98,7 @@ function runsOn(
     const listOnDay = listDay(list, checks, blocks, key, today)
     going = going.filter((item) => {
       if (key < item.since) return false
-      const result = resultIn(listOnDay, item, today)
+      const result = resultIn(listOnDay, item)
       const run = runs.get(item.id)!
       if (result === 'done') runs.set(item.id, run + 1)
       if (result !== 'missed') return true
@@ -181,7 +181,7 @@ function withoutFreeMiss(
   for (let d = first; dayKey(d) < day; d = addDays(d, 1)) {
     const listOnDay = listDay(list, checks, blocks, dayKey(d), day)
     for (const x of items) {
-      if (resultIn(listOnDay, x, day) === 'missed') missed.add(x)
+      if (resultIn(listOnDay, x) === 'missed') missed.add(x)
     }
   }
   return items.filter((x) => missed.has(x))
@@ -217,7 +217,7 @@ export function streaksAtRisk(
         list.items.filter(
           (item) =>
             item.streak !== false &&
-            resultIn(listOnDay, item, day) === 'open' &&
+            resultIn(listOnDay, item) === 'open' &&
             countsAsMiss(checks, item, day),
         ),
         checks,

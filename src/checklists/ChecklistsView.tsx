@@ -20,6 +20,7 @@ import {
   itemsOn,
   listsOn,
   listsToTick,
+  spanOn,
 } from './checklist'
 import { AvoidCard } from './AvoidCard'
 import { ChecklistMissed } from './ChecklistMissed'
@@ -99,11 +100,15 @@ function timeLine(
 ): string | null {
   if (list.kind === 'block') {
     const block = blocks.find((b) => b.id === list.block)
-    const time = blockOn(list, day, blocks)
+    const span = spanOn(list, day, blocks)
+    const time = span && blockOn(list, span.first, blocks)
     if (!block) return 'Its time block was deleted'
-    if (!time) return null
+    if (!span || !time) return null
+    const { first, last } = span
     const times = time.allDay
-      ? 'all day'
+      ? first === last
+        ? 'all day'
+        : `day ${daysFrom(first, day)} of ${daysFrom(first, last)}`
       : `${formatTime(time.start)} – ${formatTime(time.end)}`
     return block.title === list.title
       ? times.charAt(0).toUpperCase() + times.slice(1)
@@ -234,10 +239,13 @@ function ChecklistCard({
     [list, checks, blocks, day, today, freeMiss],
   )
   const items = itemsOn(list, day, checks)
-  const done = (item: (typeof items)[number]) => isDone(list, checks, item, day)
-  const ahead = day > today
+  // All days of a trip share what is ticked on one of them.
+  const { first, last } = spanOn(list, day, blocks) ?? { first: day, last: day }
+  const done = (item: (typeof items)[number]) =>
+    isDone(list, checks, item, first)
+  const ahead = first > today
   const count = items.filter(done).length
-  const rest = list.kind !== 'goal' && isRestDay(checks, list.id, day)
+  const rest = list.kind !== 'goal' && isRestDay(checks, list.id, first)
   const meta = [
     timeLine(list, day, blocks),
     rest && 'Day off',
@@ -293,7 +301,11 @@ function ChecklistCard({
                   : list.kind === 'block'
                     ? 'Add what you want to do each time this block happens.'
                     : 'Add what you want to do every day.'
-              } Each day starts with everything unticked, and what you tick is kept for that day.`}
+              } ${
+                first === last
+                  ? 'Each day starts with everything unticked, and what you tick is kept for that day.'
+                  : 'What you tick on one of its days is ticked on all of them.'
+              }`}
         </p>
       ) : (
         <ul className="checklist-items">

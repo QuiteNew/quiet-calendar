@@ -35,6 +35,7 @@ import {
   blockProgress,
   doneOn,
   itemsOn,
+  spanOn,
 } from './checklists/checklist'
 import { AvoidForm } from './checklists/AvoidForm'
 import { ChecklistForm } from './checklists/ChecklistForm'
@@ -337,6 +338,13 @@ function App() {
   const editBlock = (entry: TimeBlock, on?: Date) => {
     setEditing({ kind: 'block', entry })
     setEditingOn(on)
+  }
+
+  /** The day that what is ticked on the day shown is kept under. */
+  const tickDay = (listId: string) => {
+    const day = dayKey(checkDay)
+    const list = calendar.checklists.find((x) => x.id === listId)
+    return (list && spanOn(list, day, blocks)?.first) ?? day
   }
 
   // Takes an item off a checklist, or a habit, from the day shown on.
@@ -754,6 +762,7 @@ function App() {
                     calendar.checks,
                     editing.entry.standsFor ?? editing.entry.id,
                     dayKey(editingOn),
+                    blocks,
                   ).map(({ list, done, total }) => ({
                     title: list.title,
                     done,
@@ -1042,19 +1051,20 @@ function App() {
             }
             onTakeReward={takeReward}
             onToggle={(list, item) =>
-              calendar.toggleCheck(list, dayKey(checkDay), item)
+              calendar.toggleCheck(list, tickDay(list), item)
             }
             onTickAll={(list) => {
-              const day = dayKey(checkDay)
+              const day = tickDay(list.id)
               const before = doneOn(calendar.checks, list.id, day)
-              const all = itemsOn(list, day, calendar.checks).map((x) => x.id)
+              const on = itemsOn(list, dayKey(checkDay), calendar.checks)
+              const all = on.map((x) => x.id)
               calendar.setChecks(list.id, day, all)
               offerRestore(`Ticked all of “${list.title}”`, list.id, () =>
                 calendar.setChecks(list.id, day, before),
               )
             }}
             onRestDay={(list, rest) =>
-              calendar.setRestDay(list, dayKey(checkDay), rest)
+              calendar.setRestDay(list, tickDay(list), rest)
             }
             onEdit={(list) => setChecklistSheet({ editing: list })}
             onTick={calendar.toggleCheck}

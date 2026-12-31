@@ -1,6 +1,6 @@
 import { Icon } from '../Icon'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
-import { HABITS, isDone, itemsOn, listsOn } from './checklist'
+import { HABITS, isDone, itemsOn, listsOn, spanOn } from './checklist'
 
 interface Props {
   checklists: Checklist[]
@@ -28,7 +28,8 @@ export function ChecklistSummary({
     .filter((list) => list.id !== HABITS)
     .map((list) => {
       const items = itemsOn(list, day, checks)
-      const left = items.filter((x) => !isDone(list, checks, x, day))
+      const first = spanOn(list, day, blocks)?.first ?? day
+      const left = items.filter((x) => !isDone(list, checks, x, first))
       return {
         list,
         left: left.map((x) => x.title),

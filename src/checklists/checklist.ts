@@ -1,4 +1,5 @@
 import { addDays, dayKey, fromDayKey, weekdayOf } from '../calendar/dates.ts'
+import { lastDayOf } from '../calendar/allDay.ts'
 import { blockTimes, standIns, startsOn } from '../calendar/recurrence.ts'
 import { stampAfter } from '../calendar/stamp.ts'
 import type {
@@ -102,8 +103,8 @@ export function blockOn(
 }
 
 /**
- * Whether `list` shows on `day`: always, from its first to last day, or on
- * the days its time block starts. A list whose block was deleted shows every
+ * Whether `list` counts on `day`: always, from its first to last day, or on
+ * the days its time block starts. A list whose block was deleted is on every
  * day, so it can still be looked at or deleted.
  */
 export function isActiveOn(
@@ -125,6 +126,31 @@ export function isActiveOn(
 }
 
 /**
+ * The first and last day of what `list` is for on `day`, or undefined on a day
+ * it isn't on. That is the day itself, but for a time block of whole days, such
+ * as a trip, all of them: its list shows on each and is ticked once for all,
+ * which is kept under the first.
+ */
+export function spanOn(
+  list: Checklist,
+  day: string,
+  blocks: TimeBlock[] = [],
+): { first: string; last: string } | undefined {
+  const block = list.kind === 'block' && blocks.find((b) => b.id === list.block)
+  const from = fromDayKey(day)
+  // Of two at once, it is for the one that started last.
+  const [span] = (block ? [block, ...standIns(block, blocks)] : [])
+    .filter((b) => b.allDay)
+    .flatMap((b) => blockTimes(b, from, addDays(from, 1)))
+    .sort((a, b) => +b.start - +a.start)
+    .map((t) => ({ first: dayKey(t.start), last: dayKey(lastDayOf(t.end)) }))
+  if (span?.first !== day && isActiveOn(list, day, blocks)) {
+    return { first: day, last: day }
+  }
+  return span
+}
+
+/**
  * The checklists to show on `day`: the habits, if there are any, then Every
  * day, even before anything is added to it, then other lists kept forever, then
  * those for time blocks that day, then the periods and goals running, the one
@@ -139,7 +165,7 @@ export function listsOn(
   const rank = (x: Checklist) =>
     x.kind === 'forever' ? '' : x.kind === 'block' ? '0' : (x.to ?? '')
   const others = lists
-    .filter((x) => x.id !== EVERY_DAY && isActiveOn(x, day, blocks))
+    .filter((x) => x.id !== EVERY_DAY && spanOn(x, day, blocks))
     .sort((a, b) => rank(a).localeCompare(rank(b)))
   return inOrder([everyDay, ...others])
 }
@@ -256,6 +282,22 @@ export function itemsOn(
       (isDue(item, day) || doneOn(checks, list.id, day).includes(item.id)),
   )
 }
+
+/**
+ * The items `list` has on a day it starts to be on. Those added in the middle
+ * of a trip count for it too.
+ */
+export const itemsFrom = (
+  list: Checklist,
+  day: string,
+  checks: DayChecks[],
+  blocks: TimeBlock[],
+): ChecklistItem[] =>
+  itemsOn(
+    list,
+    list.kind === 'block' ? (spanOn(list, day, blocks)?.last ?? day) : day,
+    checks,
+  )
 
 /** The habits on the list that are for other weekdays than `day`, or on hold. */
 export function habitsResting(
@@ -536,17 +578,18 @@ export function removeItem(
   }
 }
 
-/** How far each list that goes with time block `block` has got on `day`. */
+/** How far each list of time block `block` has got for the one on `day`. */
 export function blockProgress(
   lists: Checklist[],
   checks: DayChecks[],
   block: string,
   day: string,
+  blocks: TimeBlock[],
 ): { list: Checklist; done: number; total: number }[] {
   return lists
     .filter((list) => list.kind === 'block' && list.block === block)
     .map((list) => {
-      const items = itemsOn(list, day, checks)
+      const items = itemsFrom(list, day, checks, blocks)
       const done = items.filter((x) => isDone(list, checks, x, day)).length
       return { list, done, total: items.length }
     })

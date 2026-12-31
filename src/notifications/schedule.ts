@@ -19,10 +19,10 @@ import {
   LINE,
   STREAKS,
   amountOn,
-  isActiveOn,
   isDone,
   isRestDay,
   itemsOn,
+  spanOn,
 } from '../checklists/checklist.ts'
 import { isWanted, weekLabel } from '../checklists/perWeek.ts'
 import { lineOn } from '../daily/dayLine.ts'
@@ -118,9 +118,9 @@ function checklistAlerts(
         if (due) alerts.push({ ...due, at: listAt! })
         continue
       }
-      if (!isActiveOn(list, key, blocks)) continue
-      if (isRestDay(checks, list.id, key)) continue
-      const done = (x: ChecklistItem) => isDone(list, checks, x, key)
+      const first = spanOn(list, key, blocks)?.first
+      if (!first || isRestDay(checks, list.id, first)) continue
+      const done = (x: ChecklistItem) => isDone(list, checks, x, first)
       const items = itemsOn(list, key, checks).filter(
         (x) => done(x) || isWanted(checks, x, key),
       )

@@ -928,13 +928,14 @@ export function EntryForm({
             <p>
               {blockChecklists
                 .map((x) => `${x.title}: ${x.done} of ${x.total} done`)
-                .join(', ')}{' '}
-              on{' '}
-              {occurrence.toLocaleDateString(undefined, {
-                weekday: 'short',
-                day: 'numeric',
-                month: 'short',
-              })}
+                .join(', ')}
+              {/* The list of a trip is for all of its days. */}
+              {!(block?.allDay && daysLong(block) > 1) &&
+                ` on ${occurrence.toLocaleDateString(undefined, {
+                  weekday: 'short',
+                  day: 'numeric',
+                  month: 'short',
+                })}`}
             </p>
             {onOpenChecklists && (
               <button type="button" onClick={onOpenChecklists}>
