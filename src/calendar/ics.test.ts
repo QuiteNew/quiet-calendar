@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { wholeDays } from './allDay.ts'
 import { escapeText, foldLine, makeIcs } from './ics.ts'
-import type { CalendarData } from './types.ts'
+import type { CalendarData, TimeBlock } from './types.ts'
 
 const empty: CalendarData = {
   reminders: [],
@@ -62,6 +63,44 @@ test('a time block becomes an event with its note and alert', () => {
   ]) {
     assert.ok(lines.includes(line), line)
   }
+})
+
+test('an all-day block becomes an event of days without times', () => {
+  const { start, end } = wholeDays(new Date(2026, 11, 24), 3)
+  const trip = {
+    id: 'trip',
+    title: 'Trip',
+    start: start.toISOString(),
+    end: end.toISOString(),
+    allDay: true,
+  }
+  const lines = (over: Partial<TimeBlock> = {}) =>
+    makeIcs(
+      { ...empty, blocks: [{ ...trip, ...over }] },
+      new Date('2026-12-18T10:00:00Z'),
+    ).split('\r\n')
+  const once = lines()
+  assert.ok(once.includes('DTSTART;VALUE=DATE:20261224'))
+  // The day after the last one.
+  assert.ok(once.includes('DTEND;VALUE=DATE:20261227'))
+  assert.ok(!once.includes('BEGIN:VALARM'))
+  const yearly = lines({
+    every: 'year',
+    until: '2030-12-31',
+    skipped: ['2027-12-24', '2028-12-24'],
+    alertOn: { daysBefore: 1, time: '18:00' },
+  })
+  assert.ok(yearly.includes('DTSTART;VALUE=DATE:20261224'))
+  assert.ok(yearly.includes('DTEND;VALUE=DATE:20261227'))
+  assert.ok(
+    yearly.includes(
+      'RRULE:FREQ=YEARLY;BYMONTH=12;BYMONTHDAY=24;UNTIL=20301231',
+    ),
+  )
+  assert.ok(yearly.includes('EXDATE;VALUE=DATE:20271224,20281224'))
+  assert.ok(yearly.includes('TRIGGER:-PT360M'))
+  const morning = lines({ alertOn: { daysBefore: 0, time: '09:30' } })
+  assert.ok(morning.includes('TRIGGER:PT570M'))
 })
 
 test('a repeating reminder becomes a weekly event without its skipped days', () => {

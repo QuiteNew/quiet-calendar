@@ -1,8 +1,9 @@
 import ICAL from 'ical.js'
 import type { Backup } from './backup.ts'
-import { ALL_DAY_HOUR, OWN_UID, looksLikeIcs } from './ics.ts'
+import { daysFrom, wholeDays } from './allDay.ts'
+import { OWN_UID, looksLikeIcs } from './ics.ts'
 import { repeatDays, type Repeat } from './recurrence.ts'
-import { MAX_INTERVAL, isBlock, isReminder } from './shape.ts'
+import { MAX_DAYS_BEFORE, MAX_INTERVAL, isBlock, isReminder } from './shape.ts'
 import { DAY_MS, addDays, dayKey, startOfDay, weekdayOf } from './dates.ts'
 import { dayNumber, daysOfRule, type RepeatRule } from './repeatRule.ts'
 import { deviceZone, momentIn, zoneFormat } from './timeZones.ts'
@@ -14,8 +15,8 @@ const LONGEST_NOTE = 5000
 /** What an .ics file holds, as a backup, with what isn't in it as it was. */
 export interface IcsFile {
   backup: Backup
-  /** Events for whole days, which became reminders at ALL_DAY_HOUR. */
-  allDay: number
+  /** Events for whole days without an alert, which won't notify. */
+  silent: number
   /**
    * Events that repeat in a way this calendar can't, such as on two
    * dates a month or its last working day, which came in as single ones.
@@ -166,19 +167,41 @@ function noteOf(event: ICAL.Component, uid: string): string | undefined {
   return all.slice(0, LONGEST_NOTE) || undefined
 }
 
-/** Minutes before the start of the event's latest alarm ahead of it. */
-function alertOf(event: ICAL.Component): number | undefined {
-  const before = event.getAllSubcomponents('valarm').flatMap((alarm) => {
+/** Minutes before the start of each of the event's alarms; less than 0 after. */
+function alarmsOf(event: ICAL.Component): number[] {
+  return event.getAllSubcomponents('valarm').flatMap((alarm) => {
     const trigger = alarm.getFirstProperty('trigger')
     const value = trigger?.getFirstValue()
     if (!(value instanceof ICAL.Duration)) return []
     if (String(trigger?.getParameter('related')).toUpperCase() === 'END') {
       return []
     }
-    const minutes = Math.round(-value.toSeconds() / 60)
-    return minutes >= 0 ? [minutes] : []
+    return [Math.round(-value.toSeconds() / 60)]
   })
+}
+
+/** Minutes before the start of the event's latest alarm ahead of it. */
+function alertOf(event: ICAL.Component): number | undefined {
+  const before = alarmsOf(event).filter((x) => x >= 0)
   return before.length > 0 ? Math.min(...before) : undefined
+}
+
+/**
+ * The day and time of the latest alarm of an event for whole days, up to the
+ * end of its first day.
+ */
+function alertOnOf(event: ICAL.Component): TimeBlock['alertOn'] {
+  const day = 24 * 60
+  const all = alarmsOf(event).filter(
+    (x) => x > -day && x <= MAX_DAYS_BEFORE * day,
+  )
+  if (all.length === 0) return undefined
+  const before = Math.min(...all)
+  const daysBefore = Math.ceil(before / day)
+  const minutes = daysBefore * day - before
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const time = `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`
+  return { daysBefore, time }
 }
 
 /**
@@ -217,8 +240,8 @@ type Entry =
   { kind: 'reminder'; entry: Reminder } | { kind: 'block'; entry: TimeBlock }
 
 /**
- * One event as an entry: a time block, or a reminder when it takes no time
- * or is for whole days. Null if the calendar couldn't hold it.
+ * One event as an entry: a time block, all day for one of whole days, or a
+ * reminder when it takes no time. Null if the calendar couldn't hold it.
  */
 function entryFrom(
   { component: event, uid, allDay }: Event,
@@ -238,13 +261,24 @@ function entryFrom(
     updatedAt: changedAt(event),
     ...repeat,
   }
-  if (allDay || end <= start) {
-    const at = new Date(start)
-    if (allDay) at.setHours(ALL_DAY_HOUR)
-    if (Number.isNaN(at.getTime())) return null
+  if (allDay) {
+    // One without an end is for a single day.
+    const days = wholeDays(start, Math.max(1, daysFrom(start, end)))
+    if (Number.isNaN(+days.start) || Number.isNaN(+days.end)) return null
     const entry = {
       ...base,
-      at: at.toISOString(),
+      start: days.start.toISOString(),
+      end: days.end.toISOString(),
+      allDay: true,
+      alertOn: alertOnOf(event),
+    }
+    return isBlock(entry) ? { kind: 'block', entry } : null
+  }
+  if (end <= start) {
+    if (Number.isNaN(start.getTime())) return null
+    const entry = {
+      ...base,
+      at: start.toISOString(),
       followUp: followUpOf(event, uid),
     }
     return isReminder(entry) ? { kind: 'reminder', entry } : null
@@ -646,9 +680,13 @@ export function readIcs(text: string, now = new Date()): IcsFile | string {
 
   const reminders = new Map<string, Reminder>()
   const blocks = new Map<string, TimeBlock>()
-  let allDay = 0
+  let silent = 0
   let oneByOne = 0
   let unread = 0
+  /** Counts an event for whole days that won't notify. */
+  const countSilent = (event: Event) => {
+    if (event.allDay && !alertOnOf(event.component)) silent++
+  }
   const keep = (made: Entry | null) => {
     if (made?.kind === 'reminder') reminders.set(made.entry.id, made.entry)
     else if (made) blocks.set(made.entry.id, made.entry)
@@ -687,7 +725,7 @@ export function readIcs(text: string, now = new Date()): IcsFile | string {
         series.push(event)
       } else if (!keep(entryFrom(event, idFor(uid), span.start, span.end))) {
         unread++
-      } else if (span.allDay) allDay++
+      } else countSilent(event)
     } catch {
       // A value the library can't take, or a time that doesn't exist.
       unread++
@@ -701,7 +739,7 @@ export function readIcs(text: string, now = new Date()): IcsFile | string {
         weeklyEntry(event, without, zones) ?? dateEntry(event, without, zones)
       if (repeating) {
         if (!keep(repeating)) unread++
-        else if (event.allDay) allDay++
+        else countSilent(event)
         continue
       }
       let any = false
@@ -713,7 +751,7 @@ export function readIcs(text: string, now = new Date()): IcsFile | string {
       }
       if (!any) continue
       oneByOne++
-      if (event.allDay) allDay++
+      countSilent(event)
     } catch {
       unread++
     }
@@ -737,7 +775,7 @@ export function readIcs(text: string, now = new Date()): IcsFile | string {
       reminders: [...reminders.values()],
       blocks: [...blocks.values()],
     },
-    allDay,
+    silent,
     oneByOne,
     unread,
   }

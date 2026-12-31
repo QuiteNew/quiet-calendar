@@ -6,6 +6,7 @@ import type {
   TimeBlock,
   SyncKind,
 } from './types.ts'
+import { toLocalInputValue } from './dates.ts'
 import { isBlock, isChecklist, isChecks, isReminder } from './shape.ts'
 import { stampAfter } from './stamp.ts'
 
@@ -228,6 +229,47 @@ function owners(data: CalendarData, except: List[] = []): Map<string, List> {
 }
 
 /**
+ * Events for whole days came in from other calendars as reminders before there
+ * were blocks for them. Those that are all day in the `backup` become that
+ * here, still going off when they did, instead of being left out for having
+ * the id of a reminder.
+ */
+function withAllDay(
+  data: CalendarData,
+  backup: Backup,
+  now: number,
+): { data: CalendarData; changed: number } {
+  const reminders = new Map(data.reminders.map((x) => [x.id, x]))
+  const blocks = (backup.blocks ?? []).flatMap((block) => {
+    const was = block.allDay && reminders.get(block.id)
+    if (!was) return []
+    const { effort, colour, countdown } = was
+    const skipped = new Set([...(block.skipped ?? []), ...(was.skipped ?? [])])
+    const time = toLocalInputValue(new Date(was.at)).slice(11)
+    return {
+      ...block,
+      effort,
+      colour,
+      countdown,
+      skipped: skipped.size > 0 ? [...skipped].sort() : undefined,
+      alertOn: block.alertOn ?? { daysBefore: 0, time },
+      updatedAt: stampAfter([was.updatedAt, block.updatedAt], now),
+    }
+  })
+  if (blocks.length === 0) return { data, changed: 0 }
+  const ids = new Set(blocks.map((x) => x.id))
+  return {
+    data: {
+      ...data,
+      reminders: data.reminders.filter((x) => !ids.has(x.id)),
+      blocks: [...data.blocks, ...blocks],
+      unsynced: [...new Set([...data.unsynced, ...ids])],
+    },
+    changed: blocks.length,
+  }
+}
+
+/**
  * Brings the entries of a backup into the calendar. An entry missing here is
  * added, even one deleted since the backup was made, and gets a fresh change
  * time so a sync doesn't delete it again. An entry that is here is replaced
@@ -250,9 +292,13 @@ export function importBackup(
   /** Entries skipped because their id is used here by another kind. */
   skipped: number
 } {
+  let changed = 0
+  if (parts.includes('blocks')) {
+    ;({ data, changed } = withAllDay(data, backup, now))
+  }
   let { reminders, blocks, checklists, checks } = data
   const counts = {
-    entry: { added: 0, updated: 0 },
+    entry: { added: 0, updated: changed },
     list: { added: 0, updated: 0 },
     // A day's ticks aren't counted on their own.
     ticks: { added: 0, updated: 0 },
@@ -355,6 +401,7 @@ export function replaceFromBackup(
 } {
   const take = (part: Part) =>
     parts.includes(part) && backup.parts.includes(part)
+  if (take('blocks')) ({ data } = withAllDay(data, backup, now))
   // Lists being replaced give up their ids; the others keep theirs.
   const replaced: List[] = [
     ...(take('reminders') ? (['reminders'] as const) : []),

@@ -1,4 +1,4 @@
-import { addDays, fromDayKey, weekdayOf } from './dates.ts'
+import { DAY_MS, addDays, fromDayKey, weekdayOf } from './dates.ts'
 import {
   everyOf,
   isRepeating,
@@ -39,6 +39,9 @@ function floating(day: Date, at: Date, plus = 0): string {
   )
   return utc(new Date(wall)).slice(0, -1)
 }
+
+/** 20261218, a day alone, as events for whole days have it. */
+const dateOnly = (d: Date) => floating(d, d).slice(0, 8)
 
 /**
  * Escapes text for a property value. Line breaks of any kind become \n, and
@@ -118,7 +121,18 @@ function dateRule({ every, by }: Repeat, start: Date): string {
  * the start's own clock, so a repeating entry is written in floating local
  * time; in UTC, an entry early in the morning could land on the day before.
  */
-function timing(entry: Repeat, start: Date, end?: Date): string[] {
+function timing(
+  entry: Repeat & { allDay?: boolean },
+  start: Date,
+  end?: Date,
+): string[] {
+  const { allDay } = entry
+  if (allDay && !isRepeating(entry)) {
+    return [
+      `DTSTART;VALUE=DATE:${dateOnly(start)}`,
+      `DTEND;VALUE=DATE:${dateOnly(end!)}`,
+    ]
+  }
   if (!isRepeating(entry)) {
     return [`DTSTART:${utc(start)}`, ...(end ? [`DTEND:${utc(end)}`] : [])]
   }
@@ -126,29 +140,46 @@ function timing(entry: Repeat, start: Date, end?: Date): string[] {
   const first = firstDay(entry, start)
   // In floating time like the start, up to the end of the last day.
   const until = entry.until
-    ? `;UNTIL=${entry.until.replaceAll('-', '')}T235959`
+    ? `;UNTIL=${entry.until.replaceAll('-', '')}${allDay ? '' : 'T235959'}`
     : ''
   // Weeks here are counted from Monday.
   const n = entry.interval ?? 1
   const interval = n === 1 ? '' : `;INTERVAL=${n}${every ? '' : ';WKST=MO'}`
-  const on = every
+  const by = every
     ? dateRule(entry, start)
     : `;BYDAY=${entry.days!.map((d) => BYDAY[d]).join(',')}`
   const minutes = end ? (end.getTime() - start.getTime()) / 60_000 : 0
+  const days = end ? Math.round((minutes * 60_000) / DAY_MS) : 0
+  // A day alone, or a time of it.
+  const of = allDay ? ';VALUE=DATE' : ''
+  const on = (day: Date) => (allDay ? dateOnly(day) : floating(day, start))
   return [
-    `DTSTART:${floating(first, start)}`,
-    ...(end ? [`DTEND:${floating(first, start, minutes)}`] : []),
-    `RRULE:FREQ=${FREQ[every ?? 'week']}${interval}${on}${until}`,
+    `DTSTART${of}:${on(first)}`,
+    ...(allDay
+      ? [`DTEND${of}:${on(addDays(first, days))}`]
+      : end
+        ? [`DTEND:${floating(first, start, minutes)}`]
+        : []),
+    `RRULE:FREQ=${FREQ[every ?? 'week']}${interval}${by}${until}`,
     // Skipped days, at the time the entry would have started.
     ...(entry.skipped?.length
       ? [
-          `EXDATE:${entry.skipped.map((day) => floating(fromDayKey(day), start)).join(',')}`,
+          `EXDATE${of}:${entry.skipped.map((day) => on(fromDayKey(day))).join(',')}`,
         ]
       : []),
   ]
 }
 
+/** How many minutes before it starts a block alerts; less than 0 is after. */
+function alertBefore(b: TimeBlock): number | undefined {
+  if (!b.allDay) return b.alertMinutesBefore
+  if (!b.alertOn) return undefined
+  const [h, m] = b.alertOn.time.split(':').map(Number)
+  return b.alertOn.daysBefore * 24 * 60 - h * 60 - m
+}
+
 function blockEvent(b: TimeBlock, stamp: string): string[] {
+  const before = alertBefore(b)
   return [
     'BEGIN:VEVENT',
     `UID:${escapeText(b.id)}${OWN_UID}`,
@@ -156,9 +187,7 @@ function blockEvent(b: TimeBlock, stamp: string): string[] {
     ...timing(b, new Date(b.start), new Date(b.end)),
     `SUMMARY:${escapeText(b.title)}`,
     ...(b.description ? [`DESCRIPTION:${escapeText(b.description)}`] : []),
-    ...(b.alertMinutesBefore != null
-      ? alarm(b.alertMinutesBefore, b.title)
-      : []),
+    ...(before != null ? alarm(before, b.title) : []),
     'END:VEVENT',
   ]
 }
@@ -200,9 +229,6 @@ export function makeIcs(data: CalendarData, now = new Date()): string {
   ]
   return lines.map(foldLine).join('\r\n') + '\r\n'
 }
-
-/** When an event for a whole day reminds, as it has no time of its own. */
-export const ALL_DAY_HOUR = 9
 
 /** The file's text, also when an older program didn't write it as UTF-8. */
 export function decodeIcs(bytes: Uint8Array): string {

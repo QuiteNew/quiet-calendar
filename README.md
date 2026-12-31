@@ -336,28 +336,30 @@ on the computer before they synced are put together item by item, so none get
 lost, and for the same item the later change counts. The lists themselves are
 put together the same way, so a habit added on each device leaves both.
 
-**Backup** in Settings saves every reminder, time block and checklist, with
-what was ticked on each day, to a file and brings them back from one. Importing
-adds what is missing, including entries deleted since the backup was made, and
+**Backup** in Settings saves every reminder, time block and checklist, with what
+was ticked on each day, to a file and brings them back from one. Importing adds
+what is missing, including entries deleted since the backup was made, and
 replaces an entry only when the file has a newer version, so it never throws
-anything away. Export for other calendars saves an .ics file that other
-calendar apps can open: blocks come with their alert, and reminders are events
-with no length that alarm when they go off, with follow-ups kept. Repeating
-blocks and reminders repeat on the same days there, without their skipped days.
-It is a copy that doesn't stay in sync.
+anything away. Export for other calendars saves an .ics file that other calendar
+apps can open: blocks come with their alert, and reminders are events with no
+length that alarm when they go off, with follow-ups kept. What is all day here
+is so there. Repeating blocks and reminders repeat on the same days there,
+without their skipped days. It is a copy that doesn't stay in sync.
 
 A file can also be dropped anywhere on the app, or opened with the desktop app.
 An .ics file from another calendar, such as one exported from Google Calendar,
 Outlook or Apple Calendar, can be brought in with the same Import button. An
 event becomes a time block with its place, description and alert, and one
-without a length a reminder. An event for a whole day becomes a reminder at
-9:00. Events that repeat in a way this calendar knows, such as a birthday, a
-club on the first Monday of the month or a course with a last day, repeat here
-the same way, without the days taken out there. Others, such as the last working
-day of the month, come in one by one, from a year ago to two years ahead.
-Bringing the same calendar in again adds only what is new and updates what has
-changed there since, and a file exported from here gives back the entries it was
-made from.
+without a length a reminder. One for whole days, such as a holiday or a trip, is
+all day here too, with its alert if it has one. Those that an earlier version
+brought in as a reminder at 9:00 become all day once the file is brought in
+again, and still go off then. Events that repeat in a way this calendar knows,
+such as a birthday, a club on the first Monday of the month or a course with a
+last day, repeat here the same way, without the days taken out there. Others,
+such as the last working day of the month, come in one by one, from a year ago
+to two years ahead. Bringing the same calendar in again adds only what is new
+and updates what has changed there since, and a file exported from here gives
+back the entries it was made from.
 
 ## Running the sync server
 

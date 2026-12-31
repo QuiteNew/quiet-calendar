@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { importBackup } from './backup.ts'
+import { applyIncoming } from '../sync/merge.ts'
+import { lastDayOf, wholeDays } from './allDay.ts'
+import { importBackup, replaceFromBackup } from './backup.ts'
 import { dayKey } from './dates.ts'
 import { decodeIcs, makeIcs } from './ics.ts'
 import { deviceZone } from './timeZones.ts'
 import { idFor, readIcs, type IcsFile } from './icsImport.ts'
+import { isBlock } from './shape.ts'
+import type { TimeBlock } from './types.ts'
 
 const NOW = new Date('2026-12-22T14:00:00Z')
 
@@ -133,25 +137,155 @@ test("a zone only the file knows follows the file's rules", () => {
   assert.equal(at('20260701T090000'), '2026-07-01T07:00:00.000Z')
 })
 
-test('events without a length and for whole days become reminders', () => {
-  const { backup, allDay } = read(
-    file(
-      event('UID:a', 'DTSTART:20261224T090000Z'),
-      event(
-        'UID:b',
-        'DTSTART;VALUE=DATE:20261225',
-        'DTEND;VALUE=DATE:20261227',
-      ),
-    ),
-  )
-  assert.equal(allDay, 1)
-  assert.equal(read(file(event('DTSTART:20261225'))).allDay, 1)
+test('events without a length become reminders', () => {
+  const { backup } = read(file(event('UID:a', 'DTSTART:20261224T090000Z')))
   assert.equal(backup.blocks!.length, 0)
   assert.deepEqual(backup.parts, ['reminders'])
   assert.deepEqual(
     backup.reminders!.map((r) => r.at),
-    ['2026-12-24T09:00:00.000Z', new Date(2026, 11, 25, 9).toISOString()],
+    ['2026-12-24T09:00:00.000Z'],
   )
+})
+
+/** The first and last day of an all-day block, and when it alerts. */
+const daysOf = (b: TimeBlock) => [
+  dayKey(new Date(b.start)),
+  dayKey(lastDayOf(new Date(b.end))),
+  b.alertOn && `${b.alertOn.daysBefore} ${b.alertOn.time}`,
+]
+
+test('events for whole days are all day, up to their last day', () => {
+  const one = (...lines: string[]) => {
+    const made = block(file(event(...lines)))
+    assert.equal(made.allDay, true)
+    assert.equal(made.alertMinutesBefore, undefined)
+    return daysOf(made)
+  }
+  // The end is the day after the last one.
+  const trip = ['DTSTART;VALUE=DATE:20261225', 'DTEND;VALUE=DATE:20261228']
+  assert.deepEqual(one(...trip), ['2026-12-25', '2026-12-27', undefined])
+  // Over the clocks changing in most places, and by its length.
+  assert.deepEqual(
+    one('DTSTART;VALUE=DATE:20260301', 'DTEND;VALUE=DATE:20261201'),
+    ['2026-03-01', '2026-11-30', undefined],
+  )
+  assert.deepEqual(one('DTSTART;VALUE=DATE:20260327', 'DURATION:P4D'), [
+    '2026-03-27',
+    '2026-03-30',
+    undefined,
+  ])
+  // No end, one on the same day, and a day that doesn't say it is one.
+  const single = ['2026-12-25', '2026-12-25', undefined]
+  assert.deepEqual(one('DTSTART;VALUE=DATE:20261225'), single)
+  assert.deepEqual(
+    one('DTSTART;VALUE=DATE:20261225', 'DTEND;VALUE=DATE:20261225'),
+    single,
+  )
+  assert.deepEqual(one('DTSTART:20261225'), single)
+})
+
+test('the alarm of a whole day is a day and a time', () => {
+  const alarms = (...triggers: string[]) => {
+    const { backup, silent } = read(
+      file(
+        event(
+          'DTSTART;VALUE=DATE:20261225',
+          ...triggers.flatMap((x) => [
+            'BEGIN:VALARM',
+            'ACTION:DISPLAY',
+            `TRIGGER${x}`,
+            'END:VALARM',
+          ]),
+        ),
+      ),
+    )
+    const alert = daysOf(backup.blocks![0])[2]
+    assert.equal(silent, alert ? 0 : 1, triggers.join())
+    return alert
+  }
+  // As Google and Apple write them.
+  assert.equal(alarms(':-P0DT15H30M0S'), '1 08:30')
+  assert.equal(alarms(':PT9H'), '0 09:00')
+  assert.equal(alarms(':-PT15H'), '1 09:00')
+  assert.equal(alarms(':-P1W'), '7 00:00')
+  assert.equal(alarms(':PT0S'), '0 00:00')
+  assert.equal(alarms(':-PT1M'), '1 23:59')
+  // The latest of several, and none that is a moment or too far off.
+  assert.equal(alarms(':-P2D', ':-PT6H'), '1 18:00')
+  assert.equal(alarms(), undefined)
+  assert.equal(alarms(';VALUE=DATE-TIME:19760401T005545Z'), undefined)
+  assert.equal(alarms(':-P90D'), undefined)
+  assert.equal(alarms(':P1D'), undefined)
+})
+
+test('whole days too long to repeat here come in one by one', () => {
+  const lines = ['DTSTART;VALUE=DATE:20260105', 'RRULE:FREQ=YEARLY']
+  const some = read(file(event(...lines, 'DURATION:P31D')))
+  assert.deepEqual([some.oneByOne, some.backup.blocks!.length], [0, 1])
+  assert.equal(some.backup.blocks![0].every, 'year')
+  const more = read(file(event(...lines, 'DURATION:P32D')))
+  assert.equal(more.oneByOne, 1)
+  assert.deepEqual(more.backup.blocks!.map(daysOf), [
+    ['2026-01-05', '2026-02-05', undefined],
+    ['2027-01-05', '2027-02-05', undefined],
+    ['2028-01-05', '2028-02-05', undefined],
+  ])
+})
+
+test('a whole day brought in as a reminder before becomes a block', () => {
+  const { backup } = read(
+    file(
+      event('DTSTART;VALUE=DATE:20260412', 'RRULE:FREQ=YEARLY', 'UID:b'),
+      event('DTSTART;VALUE=DATE:20261225', 'UID:c'),
+    ),
+  )
+  const was = {
+    id: idFor('b'),
+    title: 'Dentist',
+    at: at(2026, 4, 12, 9).toISOString(),
+    every: 'year' as const,
+    colour: 'blue',
+    skipped: ['2027-04-12'],
+    updatedAt: 1000,
+  }
+  const other = { ...was, id: 'mine' }
+  const here = {
+    reminders: [was, other],
+    blocks: [],
+    unsynced: [],
+    deleted: [],
+    checklists: [],
+    checks: [],
+  }
+  const { data, added, updated, skipped } = importBackup(here, backup, 2000)
+  assert.deepEqual([added, updated, skipped], [1, 1, 0])
+  assert.deepEqual(data.reminders, [other])
+  const [now] = data.blocks
+  assert.deepEqual(daysOf(now), ['2026-04-12', '2026-04-12', '0 09:00'])
+  assert.deepEqual(
+    [now.id, now.allDay, now.every, now.colour, now.skipped, now.updatedAt],
+    [was.id, true, 'year', 'blue', ['2027-04-12'], 2000],
+  )
+  assert.ok(isBlock(now))
+  assert.deepEqual(data.unsynced.sort(), data.blocks.map((x) => x.id).sort())
+
+  // Another device that still has the reminder gets the block instead.
+  const synced = applyIncoming(here, [], [
+    { id: now.id, kind: 'block', updatedAt: 2000, data: now, deleted: false },
+  ] as Parameters<typeof applyIncoming>[2])
+  assert.deepEqual(synced.reminders, [other])
+  assert.deepEqual(synced.blocks.map(daysOf), [daysOf(now)])
+
+  // Once more changes nothing, and so does leaving the blocks out.
+  const again = importBackup(data, backup, 3000)
+  assert.deepEqual([again.added, again.updated, again.skipped], [0, 0, 0])
+  assert.deepEqual(importBackup(here, backup, 2000, ['reminders']).data, here)
+
+  // Replacing the time blocks alone leaves no reminder with the same id.
+  const replaced = replaceFromBackup(here, backup, ['blocks'], 2000)
+  assert.equal(replaced.skipped, 0)
+  assert.deepEqual(replaced.data.reminders, [other])
+  assert.equal(replaced.data.blocks.length, 2)
 })
 
 test('a damaged event is counted and the others still come in', () => {
@@ -319,13 +453,13 @@ test('monthly and yearly events repeat here too, by their date', () => {
     'FREQ=MONTHLY;INTERVAL=1;BYMONTH=4;BYMONTHDAY=12',
   ]) {
     const [every, start] = one('DTSTART;VALUE=DATE:20260412', `RRULE:${rule}`)
-    assert.equal(start, at(2026, 4, 12, 9).toISOString())
+    assert.equal(start, at(2026, 4, 12).toISOString())
     assert.equal(every, 'year')
   }
   // A birthday from before the calendar begins starts where it does.
   assert.deepEqual(one('DTSTART;VALUE=DATE:19500412', 'RRULE:FREQ=YEARLY'), [
     'year',
-    at(1970, 4, 12, 9).toISOString(),
+    at(1970, 4, 12).toISOString(),
     undefined,
   ])
   // On a leap day it starts on the first one, not on the 28th before it.
@@ -334,7 +468,7 @@ test('monthly and yearly events repeat here too, by their date', () => {
       'DTSTART;VALUE=DATE:19520229',
       'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1',
     ),
-    ['year', at(1972, 2, 29, 9).toISOString(), undefined],
+    ['year', at(1972, 2, 29).toISOString(), undefined],
   )
   assert.deepEqual(
     one(
@@ -348,7 +482,7 @@ test('monthly and yearly events repeat here too, by their date', () => {
   // The last day of every month is on the 31st, or the last of a shorter one.
   assert.deepEqual(
     one('DTSTART;VALUE=DATE:20260131', 'RRULE:FREQ=MONTHLY;BYMONTHDAY=-1'),
-    ['month', at(2026, 1, 31, 9).toISOString(), undefined],
+    ['month', at(2026, 1, 31).toISOString(), undefined],
   )
 })
 
@@ -367,7 +501,7 @@ test('events that repeat in other ways come in one by one', () => {
     'RRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1',
   )
   assert.equal(working.length, 36)
-  assert.equal(working[0], at(2025, 12, 31, 9).toISOString())
+  assert.equal(working[0], at(2025, 12, 31).toISOString())
   // Two days a month, a fifth Friday, which not every month has, and weeks
   // from Sunday, so that Sunday and the Wednesday after it go together.
   for (const [start, rule, count] of [
@@ -434,10 +568,10 @@ test('events every few weeks or on the first Monday repeat here too', () => {
       file(event(`DTSTART;VALUE=DATE:${start}`, `RRULE:${rule}`)),
     )
     assert.equal(oneByOne, 0, rule)
-    const [x] = backup.reminders!
+    const [x] = backup.blocks!
     const { days, every, by, interval, until } = x
     const said = { days, every, by, interval, until }
-    return [dayKey(new Date(x.at)), JSON.parse(JSON.stringify(said))]
+    return [dayKey(new Date(x.start)), JSON.parse(JSON.stringify(said))]
   }
   for (const [start, rule, repeat] of [
     // Thursday first, then the Monday of the second week after.
@@ -586,6 +720,27 @@ test('rules by the hour, and a file whose events are long over', () => {
   assert.match(String(readIcs(file(over), NOW)), /more than a year ago/)
 })
 
+/** All-day blocks of every kind, as one starts on each day of a year. */
+const allDayOnes = Array.from({ length: 365 }, (_, i) => {
+  const { start, end } = wholeDays(at(2026, 1, 1 + i), 1 + (i % 9))
+  return {
+    id: `day${i}`,
+    title: 'Away',
+    start: start.toISOString(),
+    end: end.toISOString(),
+    allDay: true,
+    ...(i % 3 === 0 && {
+      every: 'year' as const,
+      skipped: [dayKey(at(2027, 1, 1 + i))],
+      until: '2031-12-31',
+    }),
+    ...(i % 2 === 0 && {
+      alertOn: { daysBefore: i % 29, time: i % 4 === 0 ? '00:00' : '18:05' },
+    }),
+    updatedAt: 9,
+  }
+})
+
 test('a calendar exported from here comes back as it was, not twice', () => {
   const here = {
     reminders: [
@@ -666,6 +821,7 @@ test('a calendar exported from here comes back as it was, not twice', () => {
         alertMinutesBefore: 0,
         updatedAt: 9,
       },
+      ...allDayOnes,
     ],
     unsynced: [],
     deleted: [],
@@ -682,8 +838,11 @@ test('a calendar exported from here comes back as it was, not twice', () => {
   const plain = (x: unknown) => JSON.parse(JSON.stringify(x))
   const stamped = (list: object[]) =>
     list.map((x) => ({ ...x, updatedAt: 50, zone: deviceZone() }))
+  // Those that repeat are read after the others.
+  const byId = (list: { id: string }[]) =>
+    list.toSorted((a, b) => (a.id < b.id ? -1 : 1))
   assert.deepEqual(plain(back.reminders), stamped(here.reminders))
-  assert.deepEqual(plain(back.blocks), stamped(here.blocks))
+  assert.deepEqual(plain(byId(back.blocks)), stamped(byId(here.blocks)))
 })
 
 test('a weekly time missing on its first day keeps its hour after it', (t) => {
