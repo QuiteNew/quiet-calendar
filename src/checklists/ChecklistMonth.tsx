@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react'
 import { Icon } from '../Icon'
 import {
   addDays,
@@ -9,6 +16,7 @@ import {
   weekOrder,
 } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
+import { YearReview } from '../review/YearReview'
 import { keptLists } from '../streaks/streaks'
 import { isActiveOn, isRestDay } from './checklist'
 import { ChecklistYear } from './ChecklistYear'
@@ -23,11 +31,14 @@ interface Props {
   day: string
   /** Opens a day in Day. */
   onPickDay: (day: string) => void
+  /** Whether to go straight to the year, and that it was done. */
+  yearAsked?: boolean
+  onYearShown?: () => void
 }
 
 /**
  * The month as a grid of days, each shaded by how much of that day's lists
- * and time blocks was done, with its year under it. Pressing a day opens it in Day. With a keyboard the grid is a
+ * and time blocks was done, with its year under it and what that came to. Pressing a day opens it in Day. With a keyboard the grid is a
  * single stop on one day, which the arrows, Home, End, Page Up and Page Down
  * move, into the next or last month too.
  */
@@ -38,6 +49,8 @@ export function ChecklistMonth({
   today,
   day,
   onPickDay,
+  yearAsked,
+  onYearShown,
 }: Props) {
   const [month, setMonth] = useState(() => {
     const d = fromDayKey(day)
@@ -84,6 +97,13 @@ export function ChecklistMonth({
   }
   const current = inThisMonth(focused) ? focused : dayKey(month)
   const card = useRef<HTMLElement>(null)
+  const yearCard = useRef<HTMLElement>(null)
+  const yearShown = useEffectEvent(() => onYearShown?.())
+  useEffect(() => {
+    if (!yearAsked) return
+    yearCard.current?.scrollIntoView()
+    yearShown()
+  }, [yearAsked])
   const grid = useRef<HTMLDivElement>(null)
   const moved = useRef(false)
   useEffect(() => {
@@ -187,6 +207,7 @@ export function ChecklistMonth({
         )}
       </section>
       <ChecklistYear
+        ref={yearCard}
         lists={lists}
         checks={checks}
         blocks={blocks}
@@ -198,6 +219,13 @@ export function ChecklistMonth({
             card.current?.scrollIntoView({ block: 'nearest' })
           }
         }}
+      />
+      <YearReview
+        checklists={checklists}
+        checks={checks}
+        blocks={blocks}
+        year={month.getFullYear()}
+        today={today}
       />
     </>
   )

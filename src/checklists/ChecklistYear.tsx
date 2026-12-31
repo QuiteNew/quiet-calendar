@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type Ref } from 'react'
 import { dayOfWeek, fromDayKey } from '../calendar/dates'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
 import { Icon } from '../Icon'
@@ -6,6 +6,7 @@ import { yearShares } from '../review/year'
 import { percentOf } from './stats'
 
 interface Props {
+  ref?: Ref<HTMLElement>
   /** Everything ticked each day. */
   lists: Checklist[]
   checks: DayChecks[]
@@ -22,6 +23,7 @@ interface Props {
  * above, which pressing one of them opens there.
  */
 export function ChecklistYear({
+  ref,
   lists,
   checks,
   blocks,
@@ -36,7 +38,11 @@ export function ChecklistYear({
   )
   const step = (by: number) => onMonth(new Date(year + by, month.getMonth(), 1))
   return (
-    <section className="card checklist" aria-label={`The year ${year}`}>
+    <section
+      className="card checklist"
+      aria-label={`The year ${year}`}
+      ref={ref}
+    >
       <header className="checklist-head heat-head">
         <button
           className="icon-button check-remove"

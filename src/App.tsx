@@ -116,6 +116,8 @@ function App() {
   const [month, setMonth] = useState(() => firstOfMonth(new Date()))
   const [checkDay, setCheckDay] = useState(() => startOfDay(new Date()))
   const [checklistMode, setChecklistMode] = useState<ChecklistMode>('day')
+  /** Whether the year under the month was asked for, until it is shown. */
+  const [yearAsked, setYearAsked] = useState(false)
   // A checklist being made or changed, in its own sheet.
   const [checklistSheet, setChecklistSheet] = useState<{
     editing?: Checklist
@@ -906,6 +908,12 @@ function App() {
               setChecklistMode('week')
               setView('checklists')
             }}
+            onOpenYear={(year) => {
+              setCheckDay(new Date(year, 11, 31))
+              setChecklistMode('month')
+              setYearAsked(true)
+              setView('checklists')
+            }}
             onHabitToggle={(habit, day) =>
               calendar.toggleCheck(HABITS, day, habit)
             }
@@ -1025,6 +1033,8 @@ function App() {
             }}
             mode={checklistMode}
             onMode={setChecklistMode}
+            yearAsked={yearAsked}
+            onYearShown={() => setYearAsked(false)}
           />
         )}
 

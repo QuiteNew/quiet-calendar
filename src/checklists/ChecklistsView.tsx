@@ -73,6 +73,9 @@ interface Props {
   /** One day's lists, a week or month of them, or how they have gone. */
   mode: ChecklistMode
   onMode: (mode: ChecklistMode) => void
+  /** Whether Month goes straight to the year, and that it did. */
+  yearAsked: boolean
+  onYearShown: () => void
 }
 
 export type ChecklistMode = 'day' | 'week' | 'month' | 'missed' | 'stats'
@@ -198,6 +201,8 @@ function ChecklistCard({
   | 'checklists'
   | 'mode'
   | 'onMode'
+  | 'yearAsked'
+  | 'onYearShown'
   | 'onTick'
   | 'onStep'
   | 'onPickDay'
@@ -366,6 +371,8 @@ export function ChecklistsView({
   checklists,
   mode,
   onMode,
+  yearAsked,
+  onYearShown,
   onTick,
   onStep,
   onPickDay,
@@ -493,6 +500,8 @@ export function ChecklistsView({
           today={rest.today}
           day={rest.day}
           onPickDay={onPickDay}
+          yearAsked={yearAsked}
+          onYearShown={onYearShown}
         />
       ) : mode === 'missed' ? (
         <ChecklistMissed checklists={checklists} onTick={onTick} {...rest} />

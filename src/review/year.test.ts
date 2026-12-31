@@ -1,14 +1,19 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { addDays, dayKey } from '../calendar/dates.ts'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types.ts'
 import {
+  emptyAvoid,
   emptyEveryDay,
   setRestDay,
   toggleCheck,
 } from '../checklists/checklist.ts'
 import { fullness } from '../checklists/stats.ts'
+import { setLine } from '../daily/dayLine.ts'
+import { setEnergy } from '../energy/energy.ts'
+import { noteFocused } from '../focus/log.ts'
 import { KEPT_BLOCKS, keptLists } from '../streaks/streaks.ts'
-import { yearShares } from './year.ts'
+import { yearReview, yearShares, yearToReview } from './year.ts'
 
 const list: Checklist = {
   ...emptyEveryDay(),
@@ -112,4 +117,187 @@ test('a day is full only with everything done', () => {
   assert.equal(fullness(2, 3), 3)
   assert.equal(fullness(99, 100), 3)
   assert.equal(fullness(100, 100), 4)
+})
+
+test('a year is looked back on as it ends and for a week after', () => {
+  const on = (day: string) => yearToReview(day)
+  assert.equal(on('2026-12-30'), undefined)
+  assert.equal(on('2026-12-31'), 2026)
+  assert.equal(on('2027-01-01'), 2026)
+  assert.equal(on('2027-01-07'), 2026)
+  assert.equal(on('2027-01-08'), undefined)
+  assert.equal(on('2027-11-07'), undefined)
+  assert.equal(on('2027-10-31'), undefined)
+})
+
+/** The `count` days from `from` on. */
+const daysFrom = (from: Date, count: number) =>
+  Array.from({ length: count }, (_, i) => dayKey(addDays(from, i)))
+
+test('the longest streaks of a year are named, the longest first', () => {
+  const items = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => ({
+    id,
+    title: id,
+    since: '2025-06-01',
+  }))
+  const all: Checklist = { ...emptyEveryDay(), items }
+  let checks: DayChecks[] = []
+  // a had its best run before the year, and one of 3 in it.
+  checks = tick(checks, 'a', ...daysFrom(new Date(2025, 6, 1), 40))
+  checks = tick(checks, 'a', ...daysFrom(new Date(2026, 2, 1), 3))
+  // b's began in the year before and ended in this one.
+  checks = tick(checks, 'b', ...daysFrom(new Date(2025, 11, 25), 10))
+  checks = tick(checks, 'c', ...daysFrom(new Date(2026, 4, 1), 5))
+  checks = tick(checks, 'd', ...daysFrom(new Date(2026, 4, 1), 4))
+  checks = tick(checks, 'e', ...daysFrom(new Date(2026, 4, 1), 2))
+  // Once is no streak.
+  checks = tick(checks, 'f', '2026-07-01')
+  // Going on into the next year, it counts up to the last day of this one.
+  checks = tick(checks, 'g', ...daysFrom(new Date(2026, 11, 25), 20))
+  const named = (list: Checklist, year: number, today = '2027-02-01') =>
+    yearReview([list], checks, [], year, today).streaks.map(
+      (x) => x.item.id + x.run,
+    )
+  assert.deepEqual(named(all, 2026), ['b10', 'g7', 'c5', 'd4', 'a3'])
+  assert.deepEqual(named(all, 2025), ['a40', 'b7'])
+  assert.deepEqual(named(all, 2027), ['g20'])
+  assert.deepEqual(named(all, 2026, '2026-04-01'), ['b10', 'a3'])
+  assert.deepEqual(named({ ...all, streak: false }, 2026), [])
+  assert.deepEqual(named({ ...all, items: [items[5]] }, 2026), [])
+  // Taken off before the year, or its streak not shown.
+  const [a, b, c] = items
+  const some = { ...all, items: [{ ...a, streak: false }, b, c] }
+  assert.deepEqual(named(some, 2026), ['b10', 'c5'])
+  const gone = { ...all, items: [{ ...b, until: '2026-01-01' }, c] }
+  assert.deepEqual(named(gone, 2026), ['c5'])
+})
+
+test('a goal is reached with its last step', () => {
+  const step = (id: string, doneOn?: string, until?: string) => ({
+    id,
+    title: id,
+    since: '2026-01-01',
+    doneOn,
+    until,
+  })
+  const goal = (id: string, ...items: Checklist['items']): Checklist => ({
+    id,
+    title: id,
+    kind: 'goal',
+    from: '2026-01-01',
+    to: '2026-12-31',
+    items,
+  })
+  const goals = [
+    goal('thesis', step('1', '2026-11-20'), step('2', '2026-03-01')),
+    goal('move', step('3', '2026-02-01'), step('4', undefined, '2026-05-01')),
+    goal('open', step('5', '2026-02-01'), step('6')),
+    goal('later', step('7', '2026-12-01'), step('8', '2027-01-02')),
+    goal('empty'),
+  ]
+  const reached = (year: number) =>
+    yearReview(goals, [], [], year, '2027-02-01').goals.map((x) => [
+      x.id,
+      x.day,
+    ])
+  assert.deepEqual(reached(2026), [
+    ['move', '2026-02-01'],
+    ['thesis', '2026-11-20'],
+  ])
+  assert.deepEqual(reached(2027), [['later', '2027-01-02']])
+})
+
+test('only what is from that year is added up', () => {
+  let checks: DayChecks[] = []
+  for (const [day, minutes, level] of [
+    ['2025-12-31', 500, 10],
+    ['2026-01-01', 25, 50],
+    ['2026-12-31', 50, 81],
+    ['2027-01-01', 500, 10],
+  ] as const) {
+    checks = noteFocused(checks, day, 'a', minutes, 1)
+    checks = setEnergy(checks, day, level, 1)
+    checks = setLine(checks, day, 'A quiet day', 1)
+  }
+  // Set and taken away again, or written and cleared.
+  checks = setEnergy(
+    setEnergy(checks, '2026-05-01', 5, 1),
+    '2026-05-01',
+    undefined,
+    1,
+  )
+  checks = setLine(setLine(checks, '2026-05-01', 'x', 1), '2026-05-01', '', 1)
+  const avoid = {
+    ...emptyAvoid(),
+    items: [
+      { id: 'smoke', title: 'Smoking', since: '2025-01-01' },
+      { id: 'old', title: 'Old', since: '2025-01-01', until: '2025-05-01' },
+    ],
+  }
+  for (const day of ['2025-12-31', '2026-01-01', '2026-06-01', '2027-01-01']) {
+    checks = toggleCheck(checks, avoid.id, day, 'smoke', 1)
+  }
+  const taken = (id: string, day?: string) => ({
+    id,
+    at: 5,
+    text: id,
+    since: '2025-01-01',
+    taken: day,
+  })
+  const items = [
+    {
+      ...list.items[0],
+      rewards: [
+        taken('shoes', '2026-12-31'),
+        taken('book', '2026-01-01'),
+        taken('before', '2025-12-31'),
+        taken('after', '2027-01-01'),
+        taken('waiting'),
+      ],
+    },
+  ]
+  const review = (year: number, today = '2027-02-01') =>
+    yearReview([avoid, { ...list, items }], checks, [], year, today)
+  const { streaks, goals, rewards, ...rest } = review(2026)
+  assert.deepEqual([streaks, goals], [[], []])
+  assert.deepEqual(
+    rewards.map((x) => [x.id, x.title]),
+    [
+      ['book', 'Read'],
+      ['shoes', 'Read'],
+    ],
+  )
+  assert.deepEqual(rest, {
+    avoided: [{ id: 'smoke', title: 'Smoking', times: 2 }],
+    focus: { minutes: 75, days: 2 },
+    energy: 66,
+    lines: 2,
+  })
+  // Nothing is said about a year to come.
+  assert.deepEqual(review(2027, '2026-12-31'), {
+    streaks: [],
+    goals: [],
+    rewards: [],
+    avoided: [],
+    lines: 0,
+  })
+})
+
+test('a time block that keeps a streak has one in the year', () => {
+  const gym: TimeBlock = {
+    id: 'gym',
+    title: 'Gym',
+    start: new Date(2026, 11, 1, 19).toISOString(),
+    end: new Date(2026, 11, 1, 20).toISOString(),
+    days: [1, 3],
+    streak: true,
+    colour: 'blue',
+  }
+  const checks = ['2026-12-01', '2026-12-03', '2026-12-08'].reduce(
+    (all, day) => toggleCheck(all, KEPT_BLOCKS, day, 'gym', 1),
+    [] as DayChecks[],
+  )
+  const [first] = yearReview([], checks, [gym], 2026, '2026-12-31').streaks
+  assert.deepEqual([first.item.title, first.run], ['Gym', 3])
+  assert.equal(first.item.colour, 'blue')
 })

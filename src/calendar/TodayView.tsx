@@ -23,6 +23,7 @@ import {
   withStandIns,
 } from '../streaks/streaks'
 import { WeekLink } from '../review/WeekLink'
+import { YearLink } from '../review/YearLink'
 import { useNow } from '../useNow'
 import { AgendaRow } from './AgendaRow'
 import { CountdownsToday } from './CountdownsToday'
@@ -49,6 +50,8 @@ interface Props {
   onOpenChecklists: () => void
   /** Opens the week that `day` is in, to look back on. */
   onOpenWeek: (day: string) => void
+  /** Opens a year to look back on. */
+  onOpenYear: (year: number) => void
   /** Ticks a habit on `day`, or unticks it. */
   onHabitToggle: (habit: string, day: string) => void
   onHabitAmount: (habit: ChecklistItem, day: string, amount: number) => void
@@ -92,6 +95,7 @@ export function TodayView({
   checks,
   onOpenChecklists,
   onOpenWeek,
+  onOpenYear,
   onHabitToggle,
   onHabitAmount,
   onHappened,
@@ -317,6 +321,14 @@ export function TodayView({
         blocks={blocks}
         today={thisDay}
         onOpen={onOpenWeek}
+      />
+
+      <YearLink
+        checklists={checklists}
+        checks={checks}
+        blocks={blocks}
+        today={thisDay}
+        onOpen={onOpenYear}
       />
 
       {tomorrow.length > 0 && (

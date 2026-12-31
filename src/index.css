@@ -3199,6 +3199,11 @@ textarea::placeholder {
   margin-left: 0.3rem;
 }
 
+/* Gone straight to, the month and the year keep off the edge of the screen. */
+.checklists > .card {
+  scroll-margin-top: calc(1rem + env(safe-area-inset-top));
+}
+
 /* The year as twelve small months, in rows that come out even. */
 .card .year-sum {
   margin-bottom: 0.9rem;
@@ -3386,6 +3391,12 @@ textarea::placeholder {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
   gap: 0 1rem;
+}
+
+/* What a year came to, two cards beside each other where they fit. */
+.year-cards {
+  columns: 20rem;
+  column-gap: 1rem;
 }
 
 /* The bars of both are in line, however long the text over them is. */

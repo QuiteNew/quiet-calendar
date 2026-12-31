@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
-import { percentOf } from '../checklists/stats'
-import { Icon } from '../Icon'
+import { LookBack } from './LookBack'
 import { weekReview, weekToReview } from './week'
 
 /**
@@ -31,21 +30,10 @@ export function WeekLink({
   const { total, notes, energy } = week
   if (total.counted === 0 && notes.length === 0 && !energy) return null
   return (
-    <div className="agenda">
-      <button
-        className="agenda-row checklist-summary"
-        onClick={() => onOpen(day)}
-      >
-        <span className="check-title">
-          Look back on {day === today ? 'this week' : 'last week'}
-        </span>
-        {total.counted > 0 && (
-          <span className="checklist-summary-count">
-            {percentOf(total)}% done
-          </span>
-        )}
-        <Icon name="right" />
-      </button>
-    </div>
+    <LookBack
+      on={day === today ? 'this week' : 'last week'}
+      total={total}
+      onOpen={() => onOpen(day)}
+    />
   )
 }

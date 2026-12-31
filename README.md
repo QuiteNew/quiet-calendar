@@ -289,7 +289,11 @@ With a keyboard its grid works like the calendar's month: a single stop moved
 with the arrows, Home, End, Page Up and Page Down. Under it is the whole year as
 twelve small months shaded the same way, with how much was done and on how many
 days all of it was. Pressing a month opens it above, and the arrows go to other
-years.
+years. What the year came to is under that: the longest streaks in it, the goals
+reached, the rewards taken, the time focused, the energy on average, the lines
+written and how often each thing to avoid happened. On the last day of a year
+and in the first week of the next, a row on the Today page opens the year to
+look back on.
 
 Missed lists what was left unticked on each of the last seven days, newest
 first, and any goal past its deadline with steps left; something done but not
@@ -639,9 +643,12 @@ quiet-calendar/
 │   │   └── RewardsEarned.tsx   # those waiting to be taken
 │   ├── review/
 │   │   ├── week.ts             # how a week went
-│   │   ├── year.ts             # how a year went
+│   │   ├── year.ts             # how a year went, and what it came to
 │   │   ├── WeekReview.tsx      # the Week view of the Checklists tab
-│   │   └── WeekLink.tsx        # the way to it on the Today page
+│   │   ├── YearReview.tsx      # what a year came to, under Month
+│   │   ├── LookBack.tsx        # a row on the Today page to look back from
+│   │   ├── WeekLink.tsx        # the one to the week
+│   │   └── YearLink.tsx        # the one to the year
 │   ├── notifications/
 │   │   ├── schedule.ts         # which alerts are due in a time window
 │   │   ├── showAlert.ts        # shows one as a system notification
