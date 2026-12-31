@@ -494,9 +494,14 @@ left, opening the app a second time shows the window already open, and links
 open in the browser.
 
 Closing the window leaves the app running by the clock, so reminders keep
-arriving; its icon there opens the window again or quits the app. Settings has
-a card to turn that off, and to start the app when you sign in to the computer,
-which then shows only the icon.
+arriving; its icon there opens the window again or quits the app. Settings has a
+card to turn that off, and to start the app when you sign in to the computer,
+which then shows only the icon. Each day, the first time the app runs, it also
+keeps a copy of the calendar and the settings by itself, as the same file that
+Backup makes and without the sync token. The last 14 stay in a folder that the
+card opens, and bringing one in with Import, to replace what is there, goes back
+to that day. An empty calendar is not copied, so should everything be gone the
+copies from before stay.
 
 ```sh
 npm run desktop             # builds the web app and opens it in its window
@@ -582,6 +587,7 @@ quiet-calendar/
 │   ├── UndoBar.tsx             # the bar that takes a delete back
 │   ├── index.css               # all styles
 │   ├── useMediaQuery.ts        # phone or larger screen
+│   ├── useDailyCopy.ts         # gives the desktop app its copy for the day
 │   ├── useNow.ts               # the time, updated every minute
 │   ├── usePlaced.ts            # puts an open panel beside its field
 │   ├── useOpenedFile.ts        # files dropped on the app or opened with it
@@ -731,6 +737,7 @@ quiet-calendar/
 ├── desktop/                    # the desktop app (Electron)
 │   ├── main.ts                 # window, tray, links, permissions, sync calls
 │   ├── choices.ts              # whether it keeps running when closed
+│   ├── copies.ts               # a copy of the calendar for each day
 │   ├── givenFile.ts            # a calendar file the app was opened with
 │   ├── icon.ico                # the app's icon, drawn from the favicon
 │   ├── page.ts                 # hands the window the built web app

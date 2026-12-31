@@ -70,6 +70,7 @@ import { useClock } from './timeZone'
 import { UndoBar } from './UndoBar'
 import { useOpenedFile } from './useOpenedFile'
 import { useShortcuts } from './useShortcuts'
+import { useDailyCopy } from './useDailyCopy'
 
 type View = 'today' | 'week' | 'month' | 'list' | 'checklists' | 'settings'
 
@@ -322,6 +323,7 @@ function App() {
       },
     )
   }
+  useDailyCopy(calendar.data)
   usePressed({
     onHabit: noteHabit,
     onLine: writeLine,

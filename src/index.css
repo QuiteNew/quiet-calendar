@@ -3766,7 +3766,8 @@ textarea::placeholder {
   margin: 0;
 }
 
-.recently-deleted .sync-actions {
+.recently-deleted .sync-actions,
+.import-parts + .sync-actions {
   margin-top: 0.6rem;
 }
 

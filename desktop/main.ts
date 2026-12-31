@@ -14,6 +14,7 @@ import {
 } from 'electron'
 import type { Pressed, Shown } from '../src/notifications/habitNote.ts'
 import { readChoices, saveChoices } from './choices.ts'
+import { copiesIn, copyName, isCopyDue, saveCopy } from './copies.ts'
 import { givenFile } from './givenFile.ts'
 import { APP_ORIGIN, pageServer, syncAddress } from './page.ts'
 import { noteId, toast, whatWasPressed } from './pressed.ts'
@@ -71,6 +72,7 @@ function openOutside(url: string) {
 }
 
 const choicesFile = () => join(app.getPath('userData'), 'choices.json')
+const copiesFolder = () => join(app.getPath('userData'), 'copies')
 
 function createWindow({ hidden = false } = {}) {
   const placeFile = join(app.getPath('userData'), 'window.json')
@@ -182,8 +184,11 @@ function createTray() {
 
 /** What Settings shows. Run from the sources, there is no app to start. */
 function currentChoices() {
+  const { keepRunning, dailyCopy } = readChoices(choicesFile())
   return {
-    keepRunning: readChoices(choicesFile()).keepRunning,
+    keepRunning,
+    dailyCopy,
+    lastCopy: copiesIn(copiesFolder())[0] ?? null,
     startAtLogin: app.isPackaged
       ? app.getLoginItemSettings({ args: [HIDDEN] }).openAtLogin
       : null,
@@ -255,17 +260,38 @@ answer('take-file', () => {
 })
 answer('choices', currentChoices)
 answer('choose', (change) => {
-  const { keepRunning, startAtLogin } = Object(change) as Record<
+  const { keepRunning, startAtLogin, dailyCopy } = Object(change) as Record<
     string,
     unknown
   >
   if (typeof keepRunning === 'boolean') {
     saveChoices(choicesFile(), { ...readChoices(choicesFile()), keepRunning })
   }
+  if (typeof dailyCopy === 'boolean') {
+    saveChoices(choicesFile(), { ...readChoices(choicesFile()), dailyCopy })
+  }
   if (typeof startAtLogin === 'boolean' && app.isPackaged) {
     app.setLoginItemSettings({ openAtLogin: startAtLogin, args: [HIDDEN] })
   }
   return currentChoices()
+})
+
+answer(
+  'copy-due',
+  () => readChoices(choicesFile()).dailyCopy && isCopyDue(copiesFolder()),
+)
+answer('keep-copy', (backup) => {
+  if (typeof backup !== 'string') throw new Error('Not a backup.')
+  try {
+    saveCopy(copiesFolder(), backup)
+  } catch (error) {
+    console.warn("Couldn't keep today's copy:", error)
+    throw error
+  }
+})
+answer('show-copies', () => {
+  const [newest] = copiesIn(copiesFolder())
+  if (newest) shell.showItemInFolder(join(copiesFolder(), copyName(newest)))
 })
 
 answer('sync', async (serverUrl, token, body) => {

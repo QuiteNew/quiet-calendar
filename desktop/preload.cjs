@@ -21,4 +21,7 @@ contextBridge.exposeInMainWorld('desktop', {
   },
   choices: () => ipcRenderer.invoke('choices'),
   choose: (change) => ipcRenderer.invoke('choose', change),
+  copyDue: () => ipcRenderer.invoke('copy-due'),
+  keepCopy: (backup) => ipcRenderer.invoke('keep-copy', backup),
+  showCopies: () => ipcRenderer.invoke('show-copies'),
 })

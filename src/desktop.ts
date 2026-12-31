@@ -5,6 +5,10 @@ export interface DesktopChoices {
   keepRunning: boolean
   /** Starts with the computer; null where it can't, as when run from sources. */
   startAtLogin: boolean | null
+  /** Keeps a copy of the calendar for each day. */
+  dailyCopy: boolean
+  /** The day the newest copy is from, such as 2026-12-31. */
+  lastCopy: string | null
 }
 
 /** What the desktop app's preload script gives the page. */
@@ -36,7 +40,15 @@ export interface Desktop {
   onPressed(listener: () => void): () => void
   choices(): Promise<DesktopChoices>
   /** Changes some of the choices and gives them all as they are now. */
-  choose(change: Partial<DesktopChoices>): Promise<DesktopChoices>
+  choose(
+    change: Partial<Omit<DesktopChoices, 'lastCopy'>>,
+  ): Promise<DesktopChoices>
+  /** Whether today still needs its copy. */
+  copyDue(): Promise<boolean>
+  /** Keeps `backup`, a file as Export makes it, as the copy of today. */
+  keepCopy(backup: string): Promise<void>
+  /** Opens the folder the copies are in. */
+  showCopies(): Promise<void>
 }
 
 /** Set in the desktop app only. */

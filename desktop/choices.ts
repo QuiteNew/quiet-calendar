@@ -6,6 +6,8 @@ export interface Choices {
   keepRunning: boolean
   /** Whether it has said so, the first time the window was closed. */
   toldAboutTray: boolean
+  /** Keeps a copy of the calendar for each day. */
+  dailyCopy: boolean
 }
 
 /** The saved choices, with the usual ones for any missing or damaged. */
@@ -19,6 +21,7 @@ export function readChoices(file: string): Choices {
   return {
     keepRunning: saved.keepRunning !== false,
     toldAboutTray: saved.toldAboutTray === true,
+    dailyCopy: saved.dailyCopy !== false,
   }
 }
 
