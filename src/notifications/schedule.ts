@@ -19,6 +19,7 @@ import {
   LINE,
   STREAKS,
   amountOn,
+  canTickAhead,
   isDone,
   isRestDay,
   itemsOn,
@@ -87,7 +88,8 @@ function habitProgress(habit: ChecklistItem, checks: DayChecks[], day: string) {
  * A checklist's reminder on each day in (from, to] that the list runs and
  * still has something left to tick, saying how much, and those of its habits
  * at their own times until they are done. A goal reminds the day before its
- * deadline and on the day itself, while steps are left.
+ * deadline and on the day itself, while steps are left, and the list of a time
+ * block the day before it starts, if that was picked.
  */
 function checklistAlerts(
   { checklists, checks }: Lists,
@@ -118,22 +120,27 @@ function checklistAlerts(
         if (due) alerts.push({ ...due, at: listAt! })
         continue
       }
-      const first = spanOn(list, key, blocks)?.first
+      const ahead = list.remindBefore && canTickAhead(list, blocks)
+      const about = ahead ? dayKey(addDays(day, 1)) : key
+      const first = spanOn(list, about, blocks)?.first
       if (!first || isRestDay(checks, list.id, first)) continue
+      // The day before is only before the first day of a trip.
+      if (ahead && first !== about) continue
       const done = (x: ChecklistItem) => isDone(list, checks, x, first)
-      const items = itemsOn(list, key, checks).filter(
-        (x) => done(x) || isWanted(checks, x, key),
+      const items = itemsOn(list, about, checks).filter(
+        (x) => done(x) || isWanted(checks, x, about),
       )
       const left = items.filter((x) => !done(x))
       if (left.length === 0) continue
       if (listAt !== null) {
+        const when = ahead ? 'for tomorrow' : 'today'
         alerts.push({
           key: `checklist:${list.id}@${key}`,
           title: list.title,
           body:
             left.length === items.length
-              ? `${left.length === 1 ? '1 thing' : `${left.length} things`} to tick today`
-              : `${left.length} of ${items.length} still to tick today`,
+              ? `${left.length === 1 ? '1 thing' : `${left.length} things`} to tick ${when}`
+              : `${left.length} of ${items.length} still to tick ${when}`,
           at: listAt,
           entry: { title: list.title },
         })

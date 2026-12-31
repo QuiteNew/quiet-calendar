@@ -231,6 +231,7 @@ export function isChecklist(v: unknown): v is Checklist {
       : isDayKey(v.from) && isDayKey(v.to)) &&
     optional(v.block, isText) &&
     optional(v.remindAt, isClockTime) &&
+    optional(v.remindBefore, isYesNo) &&
     optional(v.streak, isYesNo) &&
     Array.isArray(v.items) &&
     v.items.every(isItem) &&

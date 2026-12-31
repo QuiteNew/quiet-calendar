@@ -6,6 +6,7 @@ import {
   formatTime,
   inWeekOrder,
 } from '../calendar/dates'
+import { daysBeforeLabel } from '../calendar/allDay'
 import { everyOf, isRepeating } from '../calendar/recurrence'
 import { everyLabel } from '../calendar/repeatLabel'
 import { DateField } from '../calendar/DateField'
@@ -127,6 +128,7 @@ export function ChecklistForm({
     setBlock(id)
   }
   const [remindAt, setRemindAt] = useState(source?.remindAt ?? '')
+  const [remindBefore, setRemindBefore] = useState(!!source?.remindBefore)
   const [streak, setStreak] = useState(source?.streak !== false)
   const [error, setError] = useState('')
   // The items still on the list, to rename or put in another order.
@@ -146,12 +148,17 @@ export function ChecklistForm({
   const [open, setOpen] = useState<string>()
   const earns = !!editing && editing.id !== HABITS && kind !== 'goal' && streak
   const save = (
-    fields: Omit<ChecklistFields, 'remindAt' | 'streak' | 'items'>,
+    fields: Omit<
+      ChecklistFields,
+      'remindAt' | 'remindBefore' | 'streak' | 'items'
+    >,
     rewards: Record<string, Reward[] | undefined>,
   ) =>
     onSave({
       ...fields,
       remindAt: remindAt || undefined,
+      remindBefore:
+        (kind === 'block' && !!remindAt && remindBefore) || undefined,
       streak: streak ? undefined : false,
       items: {
         order: items.map((x) => x.id),
@@ -271,7 +278,8 @@ export function ChecklistForm({
             ))}
           </select>
           <small className="field-hint">
-            It shows on each day the block happens, ticked afresh each time.
+            It shows on each day the block happens, ticked afresh each time, and
+            can be ticked before.
           </small>
         </label>
       )}
@@ -323,16 +331,33 @@ export function ChecklistForm({
 
       <div className="field">
         <span>Remind me at</span>
-        <TimeField
-          label="Remind me at"
-          value={remindAt}
-          onChange={setRemindAt}
-          optional
-        />
+        <div className="sentence">
+          <TimeField
+            label="Remind me at"
+            value={remindAt}
+            onChange={setRemindAt}
+            optional
+          />
+          {kind === 'block' && remindAt && (
+            <select
+              aria-label="Which day"
+              value={remindBefore ? 1 : 0}
+              onChange={(e) => setRemindBefore(e.target.value === '1')}
+            >
+              {[0, 1].map((n) => (
+                <option key={n} value={n}>
+                  {daysBeforeLabel(n)}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
         <small className="field-hint">
           {kind === 'goal'
             ? 'Optional. The day before the deadline and on the day itself, while steps are left.'
-            : 'Optional. Only on days the list runs, and only while something on it is still unticked.'}
+            : kind === 'block'
+              ? 'Optional. Only while something on it is still unticked.'
+              : 'Optional. Only on days the list runs, and only while something on it is still unticked.'}
         </small>
       </div>
 

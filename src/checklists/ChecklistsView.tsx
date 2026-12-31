@@ -255,7 +255,7 @@ function ChecklistCard({
         ? 'Not yet'
         : `${count} of ${items.length} done`),
     list.remindAt &&
-      `reminder at ${formatTime(new Date(`${day}T${list.remindAt}`))}`,
+      `reminder ${list.kind === 'block' && list.remindBefore ? 'the day before ' : ''}at ${formatTime(new Date(`${day}T${list.remindAt}`))}`,
   ]
     .filter(Boolean)
     .join(' · ')

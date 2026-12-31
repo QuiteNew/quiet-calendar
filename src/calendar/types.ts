@@ -218,6 +218,11 @@ export interface Checklist {
    * something on it is still unticked.
    */
   remindAt?: string
+  /**
+   * For a list that goes with a time block: reminds the day before instead, to
+   * pack for what starts tomorrow.
+   */
+  remindBefore?: boolean
   /** False when the streaks of its items aren't shown or warned about. */
   streak?: boolean
   items: ChecklistItem[]

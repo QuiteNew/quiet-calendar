@@ -54,7 +54,14 @@ type BlockFields = Omit<TimeBlock, 'id' | 'updatedAt'>
 /** What the checklist sheet sets: its name, and for a period its days. */
 export type ChecklistFields = Pick<
   Checklist,
-  'title' | 'kind' | 'from' | 'to' | 'block' | 'remindAt' | 'streak'
+  | 'title'
+  | 'kind'
+  | 'from'
+  | 'to'
+  | 'block'
+  | 'remindAt'
+  | 'remindBefore'
+  | 'streak'
 > & {
   /**
    * Items renamed or put in a new order in the sheet: their ids in the new

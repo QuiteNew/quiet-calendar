@@ -290,16 +290,18 @@ day, such as 1/3, and the block's sheet opened from a day says the same with a
 button to open the list. A list ticked each day can also remind you at a time of
 day, such as 21:00: the reminder only comes on days the list runs and while
 something on it is still unticked, says how much is left, and arrives the same
-ways as other alerts, in the app, on the phone and through web push. A goal with
-a reminder time reminds the day before its deadline and on the day itself, while
-steps are left. Lists that don't run on the day shown, such as one that starts
-next month, one that has ended or one for a time block on other days, are folded
-under the others in Not on this day, with when they run. The pencil on each list
-renames it, renames its items or puts them in another order, changes its days,
-changes its reminder or deletes it, which can be undone, and Duplicate there
-starts a new list with the same name, items and reminder, running from the day
-shown for as long as the old one did; Every day can be renamed and given a
-reminder, but not ended or deleted.
+ways as other alerts, in the app, on the phone and through web push. The list of
+a time block can remind the day before instead, once for each time the block
+starts, so there is still an evening to pack. A goal with a reminder time
+reminds the day before its deadline and on the day itself, while steps are left.
+Lists that don't run on the day shown, such as one that starts next month, one
+that has ended or one for a time block on other days, are folded under the
+others in Not on this day, with when they run. The pencil on each list renames
+it, renames its items or puts them in another order, changes its days, changes
+its reminder or deletes it, which can be undone, and Duplicate there starts a
+new list with the same name, items and reminder, running from the day shown for
+as long as the old one did; Every day can be renamed and given a reminder, but
+not ended or deleted.
 
 Week, next to Day at the top of the tab, looks back on a week, and the arrows,
 keys and a swipe move to the ones before. It says how much of everything was
