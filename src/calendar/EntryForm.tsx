@@ -164,7 +164,7 @@ function DayAndTime({
 const DAYS_BEFORE = [0, 1, 2, 3, 7]
 
 /** The times an all-day block gets in the form, for when it no longer is. */
-const allDayTimes = (block: TimeBlock) => ({
+const allDayTimes = (block: { start: Date | string; end: Date | string }) => ({
   start: `${dayKey(new Date(block.start))}T09:00`,
   end: `${dayKey(lastDayOf(new Date(block.end)))}T10:00`,
 })
@@ -309,7 +309,12 @@ export function EntryForm({
     setApart(String(entry.interval ?? 1))
     setGoesBy(entry.by ?? 'date')
     setUntil(entry.until ?? '')
-    if (entry.kind === 'block') {
+    const whole = entry.kind === 'block' && !!entry.allDay
+    setAllDay(whole)
+    if (whole) {
+      setStart(allDayTimes(entry).start)
+      setEnd(allDayTimes(entry).end)
+    } else if (entry.kind === 'block') {
       setStart(toLocalInputValue(entry.start))
       setEnd(toLocalInputValue(entry.end))
     } else {
@@ -366,7 +371,9 @@ export function EntryForm({
     const name = title.trim()
     if (!name) {
       return setError(
-        quick ? 'Add a time to that line, like 4pm.' : 'Give it a title.',
+        quick
+          ? 'Add a time to that line, like 4pm, or all day.'
+          : 'Give it a title.',
       )
     }
     const forDays = kind === 'block' && allDay
@@ -556,7 +563,7 @@ export function EntryForm({
               ? 'Or fill in the fields below.'
               : understood
                 ? describe(understood)
-                : 'Add a time, like 4pm, 18:30 or 9-11.'}
+                : 'Add a time, like 4pm, 18:30 or 9-11, or all day.'}
           </small>
         </div>
       )}

@@ -1,5 +1,6 @@
 import { effortAt } from '../energy/effort.ts'
 import { addDays, dayKey, startOfDay, weekdayOf } from './dates.ts'
+import { readWholeDays } from './quickDays.ts'
 import { MAX_INTERVAL } from './shape.ts'
 import type { Repeat } from './recurrence.ts'
 import type { Effort, Weekday } from './types.ts'
@@ -9,7 +10,10 @@ export type QuickEntry = Omit<Repeat, 'skipped'> & {
   title: string
   effort?: Effort
   countdown?: boolean
-} & ({ kind: 'reminder'; at: Date } | { kind: 'block'; start: Date; end: Date })
+} & (
+    | { kind: 'reminder'; at: Date }
+    | { kind: 'block'; start: Date; end: Date; allDay?: boolean }
+  )
 
 const DAY_NAMES = [
   'monday',
@@ -397,16 +401,29 @@ const LINKS = new Set([
 ])
 
 /**
+ * Reads a short line about something at a time or for whole days, such as "dentist
+ * tue 4pm" or "trip fri to mon", or gives null when it is neither.
+ */
+export const parseQuickEntry = (
+  text: string,
+  now = new Date(),
+  daysFirst = dayFirst,
+): QuickEntry | null => {
+  const read = (line: string, at: Date) => parseTimed(line, at, daysFirst)
+  return readWholeDays(text, now, read) ?? read(text, now)
+}
+
+/**
  * Reads a short line like "dentist tue 4pm", "pilates every mon wed 8am",
  * "deep work tomorrow 9-11", "gym every tue thu 7-8pm" or "rent every month on
  * the 5th 9am" and returns the entry it describes, or null when
  * it has no title or no time. The words it understands are taken out and the
  * rest becomes the title.
  */
-export function parseQuickEntry(
+function parseTimed(
   text: string,
-  now = new Date(),
-  daysFirst = dayFirst,
+  now: Date,
+  daysFirst: () => boolean,
 ): QuickEntry | null {
   const words = text.trim().split(/\s+/).filter(Boolean)
   const lower = words.map((w) => w.toLowerCase().replace(/,$/, ''))
@@ -711,7 +728,11 @@ export function parseQuickEntry(
   const often = repeats && every !== 'month' && every !== 'year'
   if (!often) take(...counted)
 
-  const rest = words.filter((_, i) => !used.has(i)).join(' ')
+  // "Dentist, tue 4pm" goes on with when it is after the comma.
+  const rest = words
+    .filter((_, i) => !used.has(i))
+    .join(' ')
+    .replace(/,$/, '')
   const title = rest.charAt(0).toUpperCase() + rest.slice(1)
   if (!title) return null
 

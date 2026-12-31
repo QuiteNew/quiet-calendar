@@ -31,7 +31,9 @@ thu 7-8pm", makes a repeating time block. "Rent every month on the 5th 9am",
 too. "From jan 4" and "until june" or "until mar 1" say when something that
 repeats begins and ends, and "takes a lot", "takes some" or "takes a little" how
 much energy it takes. "Countdown" beside the date, as in "exam jan 14 9am
-countdown", counts down the days to it.
+countdown", counts down the days to it. "Holiday dec 24 all day" is for the
+whole day, and "trip fri to mon", "conference jan 9-11" or "camping fri for 3
+days" for all of them, unless there is a time as well.
 
 Several at once, next to New on Today, takes everything on your mind with one
 thing on each line, also pasted from a list. It shows what each line was read as
@@ -570,6 +572,7 @@ quiet-calendar/
 │   │   ├── allDay.ts           # time blocks for whole days
 │   │   ├── repeatLabel.ts      # says how an entry repeats in words
 │   │   ├── quickAdd.ts         # reads "dentist tue 4pm" into an entry
+│   │   ├── quickDays.ts        # reads "trip fri to mon" as whole days
 │   │   ├── quickLines.ts       # reads several such lines at once
 │   │   ├── describe.ts         # says in words what a line was read as
 │   │   ├── SeveralForm.tsx     # the sheet to type them in

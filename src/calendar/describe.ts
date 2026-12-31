@@ -1,4 +1,5 @@
 import { effortLabel } from '../energy/effort.ts'
+import { daysFrom, lastDayOf } from './allDay.ts'
 import { formatTime, startOfDay, yearIfOther } from './dates.ts'
 import type { QuickEntry } from './quickAdd.ts'
 import { firstOf } from './quickLines.ts'
@@ -26,6 +27,16 @@ function describeTime(entry: QuickEntry): string {
   const later = (entry.days || entry.interval) && startOfDay(first) > new Date()
   const end = (later ? `, from ${date(first)}` : '') + untilLabel(entry.until)
   const again = isRepeating(entry) && everyLabel(entry, first)
+  if (entry.kind === 'block' && entry.allDay) {
+    const days = daysFrom(entry.start, entry.end)
+    if (again) {
+      const long = days > 1 ? ` for ${days} days` : ''
+      return `All day ${again}${long}${end}`
+    }
+    return days > 1
+      ? `All day from ${date(entry.start)} to ${date(lastDayOf(entry.end))}`
+      : `All day on ${date(entry.start)}`
+  }
   if (entry.kind === 'block') {
     const times = `${formatTime(entry.start)} – ${formatTime(entry.end)}`
     return again
