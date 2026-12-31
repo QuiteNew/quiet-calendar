@@ -4,12 +4,9 @@ import { useEffect } from 'react'
 import type { Reminder, TimeBlock } from '../calendar/types'
 import type { Focus } from '../focus/focus'
 import { readLocally, saveLocally } from '../localSave'
-import {
-  HABIT_ACTIONS,
-  nativeScheduler,
-  type Calendar,
-} from './nativeScheduler'
+import { ACTION_TYPES, nativeScheduler, type Calendar } from './nativeScheduler'
 import type { Lists } from './schedule'
+import { savedSnooze } from './snooze'
 
 export const isNativeApp = Capacitor.isNativePlatform()
 
@@ -18,7 +15,7 @@ const PLAN_KEY = 'quiet-calendar:native-plan'
 
 // Android calls go through one after another, so this one is before any plan.
 if (isNativeApp) {
-  LocalNotifications.registerActionTypes({ types: HABIT_ACTIONS }).catch(
+  LocalNotifications.registerActionTypes({ types: ACTION_TYPES }).catch(
     (error) => console.warn("Couldn't set up the buttons:", error),
   )
 }
@@ -27,14 +24,15 @@ if (isNativeApp) {
 const AFTER_CHANGE_MS = 1_000
 
 /** The calendar as last rendered, for the scheduler to read when it runs. */
-let latest: Calendar = {
+let latest: Omit<Calendar, 'snooze'> = {
   reminders: [],
   blocks: [],
   lists: { checklists: [], checks: [] },
   focus: null,
 }
 /** One scheduler for the whole app, so its runs never overlap. */
-const reschedule = nativeScheduler(LocalNotifications, () => latest, {
+const latestToo = () => ({ ...latest, snooze: savedSnooze() })
+const reschedule = nativeScheduler(LocalNotifications, latestToo, {
   read: () => readLocally(PLAN_KEY),
   write: (text) => void saveLocally(PLAN_KEY, text),
 })
@@ -70,13 +68,14 @@ export function useNativeNotifications(
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [])
+}
 
-  /** Schedules right away, for example just after permission was given. */
-  const rescheduleNow = () => {
-    if (isNativeApp) reschedule()
-  }
-
-  return { rescheduleNow }
+/**
+ * Schedules right away: just after permission was given, or after a press on a
+ * notification, when the app is about to be out of sight again.
+ */
+export function rescheduleNow() {
+  if (isNativeApp) reschedule()
 }
 
 /** Asks Android for permission to show notifications. Returns true if allowed. */

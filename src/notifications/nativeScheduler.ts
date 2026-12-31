@@ -1,9 +1,15 @@
 import type { Reminder, TimeBlock } from '../calendar/types.ts'
 import type { Focus } from '../focus/focus.ts'
 import { focusAlerts } from '../focus/focusAlerts.ts'
-import { NOTE_BUTTONS, type HabitNote, type NoteButton } from './habitNote.ts'
+import {
+  NOTE_BUTTONS,
+  type HabitNote,
+  type NoteButton,
+  type Pressed,
+} from './habitNote.ts'
 import { planNativeSchedule } from './nativePlan.ts'
 import type { Lists } from './schedule.ts'
+import { SNOOZE_LENGTHS, canSnooze, snoozeLabel } from './snooze.ts'
 import { clockKey } from './zoneChange.ts'
 
 /** The parts of Capacitor's LocalNotifications the scheduler uses. */
@@ -19,25 +25,50 @@ export interface Scheduled {
   title: string
   body: string
   schedule: { at: Date; allowWhileIdle: boolean }
-  /** Which button it has; see HABIT_ACTIONS. */
-  actionTypeId?: NoteButton
-  /** What the button notes down, or the day whose line it reminds of. */
-  extra?: HabitNote | { line: string }
+  /** Which buttons it has; see ACTION_TYPES. */
+  actionTypeId?: string
+  /** What they do, or the day whose line it reminds of. */
+  extra?: Partial<HabitNote> & Omit<Pressed, 'habit'>
 }
 
-/** What Android calls the press of a habit's button; MainActivity knows it. */
-export const NOTE_ACTION = 'note'
-/** The buttons, told to Android once before anything is scheduled. */
-export const HABIT_ACTIONS = NOTE_BUTTONS.map((title) => ({
-  id: title,
-  actions: [{ id: NOTE_ACTION, title }],
-}))
+/** What Android calls the presses of the buttons; MainActivity knows them. */
+const NOTE_ACTION = 'note'
+const SNOOZE_ACTION = 'snooze'
+
+const typeOf = (button: NoteButton | undefined, minutes: number) =>
+  `${button ?? 'Alert'} ${minutes}`
+
+/**
+ * All the buttons a notification can have, told to Android once before anything
+ * is scheduled: a habit's own or none, and Snooze for each length it can take.
+ */
+export const ACTION_TYPES = [undefined, ...NOTE_BUTTONS].flatMap((button) =>
+  SNOOZE_LENGTHS.map((minutes) => ({
+    id: typeOf(button, minutes),
+    actions: [
+      ...(button ? [{ id: NOTE_ACTION, title: button }] : []),
+      { id: SNOOZE_ACTION, title: snoozeLabel(minutes) },
+    ],
+  })),
+)
+
+/** What a press means, from what Android says about it. */
+export function pressedOnAndroid(
+  action: string,
+  extra: Scheduled['extra'],
+): Pressed {
+  const { id, day, line, snooze } = extra ?? {}
+  if (action === NOTE_ACTION) return id && day ? { habit: { id, day } } : {}
+  return action === SNOOZE_ACTION ? { snooze } : { line }
+}
 
 export interface Calendar {
   reminders: Reminder[]
   blocks: TimeBlock[]
   lists: Lists
   focus: Focus | null
+  /** How long Snooze takes, in minutes. */
+  snooze: number
 }
 
 /** Where the plan last handed to Android is kept, also over a restart. */
@@ -91,7 +122,7 @@ async function reschedule(
     })
   }
 
-  const { reminders, blocks, lists, focus } = calendar
+  const { reminders, blocks, lists, focus, snooze: minutes } = calendar
   const plan = planNativeSchedule(reminders, blocks, now, lists)
   const { nudgeAt } = plan
   // After a trip west the clock shows the same hours again. What rang in them
@@ -108,9 +139,12 @@ async function reschedule(
     title: a.title,
     body: a.body,
     schedule: { at: new Date(a.at), allowWhileIdle: true },
-    ...(a.habit && {
-      actionTypeId: a.habit.button,
-      extra: { id: a.habit.id, day: a.habit.day },
+    ...(canSnooze(a.key) && {
+      actionTypeId: typeOf(a.habit?.button, minutes),
+      extra: {
+        ...(a.habit && { id: a.habit.id, day: a.habit.day }),
+        snooze: { key: a.key, minutes },
+      },
     }),
     ...(a.line && { extra: { line: a.line } }),
   }))

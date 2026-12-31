@@ -18,6 +18,13 @@ export interface Pressed {
   snooze?: SnoozeNote
 }
 
+/** A reminder for the desktop app to show, with what each press on it means. */
+export interface Shown extends Pick<Pressed, 'line'> {
+  title: string
+  body: string
+  buttons: (Omit<Pressed, 'line'> & { text: string })[]
+}
+
 /** What the button on a habit's reminder can say. */
 export const NOTE_BUTTONS = ['Done', 'One more'] as const
 export type NoteButton = (typeof NOTE_BUTTONS)[number]

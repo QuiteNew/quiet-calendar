@@ -10,14 +10,16 @@ import androidx.activity.EdgeToEdge;
 import androidx.core.splashscreen.SplashScreen;
 import app.quietcalendar.server.PhoneServerPlugin;
 import com.getcapacitor.BridgeActivity;
+import java.util.Arrays;
+import java.util.List;
 
 public class MainActivity extends BridgeActivity {
 
     private static final int LOCAL_NETWORK_REQUEST = 1;
     /** Where LocalNotifications says which button was pressed. */
     private static final String PRESSED = "LocalNotificationUserAction";
-    /** The one that notes a habit; see src/notifications/nativeScheduler.ts. */
-    private static final String NOTE = "note";
+    /** The ones that need no page to be seen; see src/notifications/nativeScheduler.ts. */
+    private static final List<String> BUTTONS = Arrays.asList("note", "snooze");
 
     /** Whether the app is out of sight, so a press doesn't put away one in use. */
     private boolean away = true;
@@ -27,8 +29,8 @@ public class MainActivity extends BridgeActivity {
         // Shows the launch screen from the theme, then switches to the app's.
         SplashScreen.installSplashScreen(this);
         // Opened from the recent apps or built anew, Android gives the intent
-        // the app was first started with once more. A habit noted by that one
-        // must not be noted again.
+        // the app was first started with once more. What was pressed for that one
+        // must not be done again.
         boolean again =
                 savedInstanceState != null
                         || (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
@@ -52,14 +54,15 @@ public class MainActivity extends BridgeActivity {
     }
 
     /**
-     * Also called for the intent the app is started with. The button on a
-     * habit's reminder can only start the app. The page notes the habit, and
-     * the app goes back to where it was, behind whatever was being done.
+     * Also called for the intent the app is started with. The buttons on a
+     * notification can only start the app. The page does what they say, and the
+     * app goes back to where it was, behind whatever was being done.
      */
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (away && NOTE.equals(intent.getStringExtra(PRESSED))) moveTaskToBack(true);
+        String pressed = intent.getStringExtra(PRESSED);
+        if (away && pressed != null && BUTTONS.contains(pressed)) moveTaskToBack(true);
     }
 
     @Override

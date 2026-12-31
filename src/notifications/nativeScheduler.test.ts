@@ -6,9 +6,10 @@ import type { Reminder } from '../calendar/types.ts'
 import { emptyHabits, emptyLine } from '../checklists/checklist.ts'
 import { paused, resumed, started, type Focus } from '../focus/focus.ts'
 import {
-  HABIT_ACTIONS,
+  ACTION_TYPES,
   nativeScheduler,
   notificationId,
+  pressedOnAndroid,
   type Calendar,
   type NotificationApi,
   type Scheduled,
@@ -25,6 +26,7 @@ const calendar = (reminders: Reminder[]): Calendar => ({
   blocks: [],
   lists: { checklists: [], checks: [] },
   focus: null,
+  snooze: 15,
 })
 
 /** Keeps the last plan, as localStorage does. */
@@ -126,15 +128,45 @@ test('only the reminders of habits get a button, which Android was told of', asy
     const first = all.sort((a, b) => +a.schedule.at - +b.schedule.at)[0]
     return [first.actionTypeId, first.extra]
   }
-  assert.deepEqual(said('Read'), ['Done', { id: 'read', day }])
-  assert.deepEqual(said('Water'), ['One more', { id: 'water', day }])
-  assert.deepEqual(said('tea'), [undefined, undefined])
+  const later = (key: string) => ({ snooze: { key, minutes: 15 } })
+  assert.deepEqual(said('Read'), [
+    'Done 15',
+    { id: 'read', day, ...later(`habit:read@${day}#2300`) },
+  ])
+  assert.deepEqual(said('Water'), [
+    'One more 15',
+    { id: 'water', day, ...later(`habit:water@${day}#2300`) },
+  ])
+  const key = `tea@${now + 60 * 60_000}#0`
+  assert.deepEqual(said('tea'), ['Alert 15', later(key)])
+  // What a press on each of them means.
+  const [, extra] = said('Read') as [string, Scheduled['extra']]
+  assert.deepEqual(pressedOnAndroid('note', extra), {
+    habit: { id: 'read', day },
+  })
+  assert.deepEqual(
+    pressedOnAndroid('snooze', extra),
+    later(`habit:read@${day}#2300`),
+  )
+  assert.deepEqual(pressedOnAndroid('tap', extra), { line: undefined })
+  assert.deepEqual(pressedOnAndroid('tap', { line: day }), { line: day })
+  // One without anything is only a tap, whatever Android calls it.
+  assert.deepEqual(pressedOnAndroid('note', undefined), {})
+  assert.deepEqual(pressedOnAndroid('snooze', undefined), { snooze: undefined })
   // The day whose line it opens, without a button.
   assert.deepEqual(said('One line about today'), [undefined, { line: day }])
-  for (const { actionTypeId } of android.held()) {
-    if (!actionTypeId) continue
-    const known = HABIT_ACTIONS.find((x) => x.id === actionTypeId)
-    assert.deepEqual(known?.actions, [{ id: 'note', title: actionTypeId }])
+  for (const [type, ...titles] of [
+    ['Alert 15', 'Snooze 15 minutes'],
+    ['Done 15', 'Done', 'Snooze 15 minutes'],
+    ['One more 15', 'One more', 'Snooze 15 minutes'],
+  ]) {
+    const known = ACTION_TYPES.filter((x) => x.id === type)
+    assert.equal(known.length, 1)
+    assert.deepEqual(
+      known[0].actions.map((x) => x.title),
+      titles,
+    )
+    assert.ok(android.held().some((x) => x.actionTypeId === type))
   }
 })
 

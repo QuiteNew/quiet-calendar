@@ -12,11 +12,11 @@ import {
   session,
   shell,
 } from 'electron'
-import type { Pressed } from '../src/notifications/habitNote.ts'
+import type { Pressed, Shown } from '../src/notifications/habitNote.ts'
 import { readChoices, saveChoices } from './choices.ts'
 import { givenFile } from './givenFile.ts'
 import { APP_ORIGIN, pageServer, syncAddress } from './page.ts'
-import { lineToast, noteId, whatWasPressed } from './pressed.ts'
+import { noteId, toast, whatWasPressed } from './pressed.ts'
 import { waitAfterCrash } from './restarts.ts'
 import { SMALLEST, readPlace, savePlace } from './windowPlace.ts'
 
@@ -200,34 +200,27 @@ function showWindow() {
 }
 
 /**
- * Shows a reminder that does something when it is pressed: a habit's, with a
- * button that notes it down, or the one of the line about a day.
+ * Shows a reminder that does something when it is pressed, with its buttons:
+ * the one that notes a habit, and the one that puts the alert off.
  */
 function showReminder(given: unknown) {
-  const { title, body, button, habit, line } = Object(given) as Record<
-    string,
-    unknown
-  >
-  const onWindows = process.platform === 'win32'
-  const toastXml = lineToast(String(title), String(body), line)
-  if (onWindows && toastXml) {
-    new Notification({ toastXml }).show()
+  const reminder = given as Shown
+  const { title, body, buttons } = reminder
+  if (process.platform === 'win32') {
+    const id = noteId(buttons.find((x) => x.habit)?.habit)
+    const toastXml = toast(reminder)
+    new Notification({ toastXml, ...(id && { id }) }).show()
     return
   }
-  const id = onWindows ? noteId(habit) : null
-  new Notification({
-    title: String(title),
-    body: String(body),
-    ...(id
-      ? { id, actions: [{ type: 'button' as const, text: String(button) }] }
-      : {}),
-  }).show()
+  const plain = new Notification({ title, body })
+  plain.on('click', showWindow)
+  plain.show()
 }
 
 /**
  * Listens for what is pressed on the app's notifications, also on those from
  * before it was last quit. What it was goes to the page, as soon as there is
- * one. The button on a habit's opens nothing.
+ * one. The buttons open nothing.
  */
 function hearNotifications() {
   if (process.platform !== 'win32') return
@@ -334,7 +327,7 @@ if (!app.requestSingleInstanceLock()) {
       ALLOWED.includes(what),
     )
     createTray()
-    // Started by a notification, it opens if that was more than a habit noted.
+    // Started by a notification, it opens unless one of its buttons did it.
     createWindow({
       hidden: [HIDDEN, FOR_NOTIFICATION].some((x) => process.argv.includes(x)),
     })

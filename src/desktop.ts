@@ -1,4 +1,4 @@
-import type { Pressed } from './notifications/habitNote'
+import type { Pressed, Shown } from './notifications/habitNote'
 
 export interface DesktopChoices {
   /** Closing the window leaves the app running in the tray. */
@@ -27,12 +27,9 @@ export interface Desktop {
   show(): Promise<void>
   /**
    * Shows a reminder that does something when pressed, also after the app was
-   * quit, which the notifications a page can show by itself don't. A habit's
-   * has a button.
+   * quit, which the notifications a page can show by itself don't.
    */
-  notify(
-    reminder: { title: string; body: string; button?: string } & Pressed,
-  ): Promise<void>
+  notify(reminder: Shown): Promise<void>
   /** What was pressed since the last time. */
   takePressed(): Promise<Pressed[]>
   /** Calls `listener` when there is some to take; gives a way to stop. */

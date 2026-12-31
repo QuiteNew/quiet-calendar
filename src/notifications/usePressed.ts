@@ -4,10 +4,10 @@ import { flushSync } from 'react-dom'
 import { isDayKey } from '../calendar/shape'
 import { desktop } from '../desktop'
 import type { HabitNote, Pressed } from './habitNote'
-import { NOTE_ACTION } from './nativeScheduler'
+import { pressedOnAndroid } from './nativeScheduler'
 import { readSnooze, savedSnooze, type SnoozeNote } from './snooze'
 import { tellWorkerSnooze } from './snoozeInWorker'
-import { isNativeApp } from './useNativeNotifications'
+import { isNativeApp, rescheduleNow } from './useNativeNotifications'
 
 /**
  * Hears what is pressed on the app's notifications, also while the page is in
@@ -61,16 +61,15 @@ export function usePressed({
   }, [])
 
   // On Android the press starts the app, which steps back again by itself after
-  // a habit's button; see MainActivity. One from before the page was there is
+  // one of the buttons; see MainActivity. One from before the page was there is
   // kept for it, but only for the first that listens, so there is just this.
   useEffect(() => {
     if (!isNativeApp) return
     const listening = LocalNotifications.addListener(
       'localNotificationActionPerformed',
       ({ actionId, notification: { extra } }) => {
-        hear(
-          actionId === NOTE_ACTION ? { habit: extra } : { line: extra?.line },
-        )
+        hear(pressedOnAndroid(actionId, extra))
+        rescheduleNow()
       },
     )
     return () => void listening.then((x) => x.remove())

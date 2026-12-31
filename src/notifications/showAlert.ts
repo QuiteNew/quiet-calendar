@@ -13,10 +13,17 @@ export async function showAlert(alert: Alert): Promise<void> {
   if (typeof Notification === 'undefined') return
   if (Notification.permission !== 'granted') return
   const { title, body, key, habit, line } = alert
-  if (desktop && (habit || line)) {
-    return desktop.notify({ title, body, button: habit?.button, habit, line })
-  }
   const minutes = savedSnooze()
+  const later = canSnooze(key) ? snoozeLabel(minutes) : null
+  if (desktop && (habit || line || later)) {
+    const buttons = [
+      ...(habit
+        ? [{ text: habit.button, habit: { id: habit.id, day: habit.day } }]
+        : []),
+      ...(later ? [{ text: later, snooze: { key, minutes } }] : []),
+    ]
+    return desktop.notify({ title, body, line, buttons })
+  }
   const options = { body, tag: key }
   const worker = await activeWorker(navigator.serviceWorker)
   if (worker) {
@@ -26,9 +33,7 @@ export async function showAlert(alert: Alert): Promise<void> {
       icon: '/favicon.svg',
       actions: [
         ...(habit ? [{ action: 'note', title: habit.button }] : []),
-        ...(canSnooze(key)
-          ? [{ action: 'snooze', title: snoozeLabel(minutes) }]
-          : []),
+        ...(later ? [{ action: 'snooze', title: later }] : []),
       ],
       data: { habit, line, minutes },
     }

@@ -47,7 +47,10 @@ import { DueBanner } from './notifications/DueBanner'
 import { amountNoted, type HabitNote } from './notifications/habitNote'
 import { SaveWarning } from './SaveWarning'
 import { onSettingsFromElsewhere } from './settingsElsewhere'
-import { useNativeNotifications } from './notifications/useNativeNotifications'
+import {
+  rescheduleNow,
+  useNativeNotifications,
+} from './notifications/useNativeNotifications'
 import { usePressed } from './notifications/usePressed'
 import { usePushSubscription } from './notifications/usePushSubscription'
 import { notPutOff, stillDue, type Alert } from './notifications/schedule'
@@ -227,12 +230,7 @@ function App() {
     checks: calendar.checks,
   }
   const focusTimer = useFocus(calendar.noteFocused)
-  const nativeNotifications = useNativeNotifications(
-    reminders,
-    blocks,
-    checklistLists,
-    focusTimer.focus,
-  )
+  useNativeNotifications(reminders, blocks, checklistLists, focusTimer.focus)
   const sync = useSync(calendar.data, calendar.updateAll)
   const push = usePushSubscription(sync.serverUrl, sync.token, clock)
   const phoneServer = usePhoneServer(sync.serverUrl, sync.token)
@@ -683,7 +681,7 @@ function App() {
             key={settingsFromElsewhere}
             notifications={{
               onGranted: () => {
-                nativeNotifications.rescheduleNow()
+                rescheduleNow()
                 push.refresh()
               },
             }}
