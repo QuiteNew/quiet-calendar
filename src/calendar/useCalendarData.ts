@@ -18,9 +18,11 @@ import {
   withRule,
 } from '../checklists/checklist'
 import { changedList, stampedList } from '../checklists/mergeLists'
+import { ticksMoved } from '../checklists/moveTicks'
 import { setLine } from '../daily/dayLine'
 import { TOP, setTop } from '../daily/top'
 import { newId } from '../newId'
+import { currentClock } from '../timeZone'
 import { withFreeMiss } from '../streaks/freeMiss'
 import type { Earned } from '../streaks/rewards'
 import { ENERGY, setEnergy } from '../energy/energy'
@@ -32,8 +34,10 @@ import {
   onSavedChange,
   saveData,
 } from './storage'
+import { dayKey } from './dates'
+import { isRepeating } from './recurrence'
 import { stampAfter } from './stamp'
-import { deviceZone, zoneAfter } from './timeZones'
+import { blocksHere, deviceZone, zoneAfter } from './timeZones'
 import type {
   CalendarData,
   Checklist,
@@ -148,6 +152,22 @@ function restoreEntry(d: CalendarData, kind: EntryKind, entry: Entry) {
   }
 }
 
+/** What is ticked for a time block goes with it when it moves to another day. */
+function withTicks(before: CalendarData, after: CalendarData, id: string) {
+  const [was, now] = [before, after].map((d) =>
+    blocksHere(
+      d.blocks.filter((b) => b.id === id),
+      currentClock(),
+    ).at(0),
+  )
+  if (!was || !now || isRepeating(was) || isRepeating(now)) return after
+  const [from, to] = [was, now].map((b) => dayKey(new Date(b.start)))
+  return moveTicks(after, now.standsFor ?? id, from, to)
+}
+
+const moveTicks = (d: CalendarData, block: string, from: string, to: string) =>
+  ticksMoved(d, blocksHere(d.blocks, currentClock()), block, from, to)
+
 /**
  * Calendar data kept in React state and saved on this device on every change.
  * Every change stamps the entry with the time it happened and marks it as
@@ -218,9 +238,8 @@ export function useCalendarData() {
         unsynced: markUnsynced(d, id),
       })),
     updateBlock: (id: string, b: BlockFields) =>
-      setData((d) => ({
-        ...d,
-        blocks: d.blocks.map((x) =>
+      setData((d) => {
+        const blocks = d.blocks.map((x) =>
           x.id === id
             ? {
                 ...b,
@@ -229,14 +248,18 @@ export function useCalendarData() {
                 updatedAt: stampFor(d, id),
               }
             : x,
-        ),
-        unsynced: markUnsynced(d, id),
-      })),
+        )
+        const unsynced = markUnsynced(d, id)
+        return withTicks(d, { ...d, blocks, unsynced }, id)
+      }),
+    /** Takes what is ticked for `block` along to another day. */
+    moveTicks: (block: string, from: string, to: string) =>
+      setData((d) => moveTicks(d, block, from, to)),
     removeReminder: (id: string) =>
       setData((d) => deleteEntry(d, 'reminder', id)),
     removeBlock: (id: string) => setData((d) => deleteEntry(d, 'block', id)),
     restore: (kind: EntryKind, entry: Entry) =>
-      setData((d) => restoreEntry(d, kind, entry)),
+      setData((d) => withTicks(d, restoreEntry(d, kind, entry), entry.id)),
 
     checklists: data.checklists,
     checks: data.checks,

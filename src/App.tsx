@@ -442,7 +442,13 @@ function App() {
       once.kind === 'block'
         ? calendar.addBlock({ ...once.entry, standsFor: item.entry.id })
         : calendar.addReminder(once.entry)
+    const days: [string, string] = [
+      dayKey(day),
+      dayKey(new Date(once.kind === 'block' ? once.entry.start : day)),
+    ]
+    calendar.moveTicks(item.entry.id, ...days)
     offerRestore(message, id, () => {
+      calendar.moveTicks(item.entry.id, days[1], days[0])
       if (once.kind === 'block') calendar.removeBlock(id)
       else calendar.removeReminder(id)
       calendar.restore(item.kind, item.entry)
@@ -935,8 +941,8 @@ function App() {
             onEditBlock={editBlock}
             checklists={calendar.checklists}
             checks={calendar.checks}
-            onOpenChecklists={() => {
-              setCheckDay(startOfDay(new Date()))
+            onOpenChecklists={(day) => {
+              setCheckDay(fromDayKey(day))
               setChecklistMode('day')
               setView('checklists')
             }}

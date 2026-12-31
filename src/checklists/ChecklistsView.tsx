@@ -15,6 +15,7 @@ import {
   AVOID,
   HABITS,
   blockOn,
+  canTickAhead,
   isDone,
   isRestDay,
   itemsOn,
@@ -243,7 +244,7 @@ function ChecklistCard({
   const { first, last } = spanOn(list, day, blocks) ?? { first: day, last: day }
   const done = (item: (typeof items)[number]) =>
     isDone(list, checks, item, first)
-  const ahead = first > today
+  const ahead = first > today && !canTickAhead(list, blocks)
   const count = items.filter(done).length
   const rest = list.kind !== 'goal' && isRestDay(checks, list.id, first)
   const meta = [

@@ -151,6 +151,29 @@ export function spanOn(
 }
 
 /**
+ * Whether `list` can be ticked before its day comes. That of a time block can,
+ * as a bag is packed the evening before.
+ */
+export const canTickAhead = (list: Checklist, blocks: TimeBlock[]): boolean =>
+  list.kind === 'block' && blocks.some((b) => b.id === list.block)
+
+/**
+ * The lists of the time blocks that start on `day`, with something on them.
+ */
+export const blockListsOn = (
+  lists: Checklist[],
+  day: string,
+  checks: DayChecks[],
+  blocks: TimeBlock[],
+): Checklist[] =>
+  lists.filter(
+    (x) =>
+      canTickAhead(x, blocks) &&
+      spanOn(x, day, blocks)?.first === day &&
+      itemsOn(x, day, checks).length > 0,
+  )
+
+/**
  * The checklists to show on `day`: the habits, if there are any, then Every
  * day, even before anything is added to it, then other lists kept forever, then
  * those for time blocks that day, then the periods and goals running, the one

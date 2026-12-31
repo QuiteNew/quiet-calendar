@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { AvoidToday } from '../checklists/AvoidToday'
-import { doneOn } from '../checklists/checklist'
+import { blockListsOn, doneOn } from '../checklists/checklist'
+import { ChecklistRow } from '../checklists/ChecklistRow'
 import { ChecklistSummary } from '../checklists/ChecklistSummary'
 import { HabitsToday } from '../checklists/HabitsToday'
 import { LineToday } from '../daily/LineToday'
@@ -47,7 +48,7 @@ interface Props {
   checklists: Checklist[]
   checks: DayChecks[]
   /** Opens the Checklists tab on today. */
-  onOpenChecklists: () => void
+  onOpenChecklists: (day: string) => void
   /** Opens the week that `day` is in, to look back on. */
   onOpenWeek: (day: string) => void
   /** Opens a year to look back on. */
@@ -118,6 +119,7 @@ export function TodayView({
   const isBlockDone = (id: string, day: string) =>
     doneOn(checks, KEPT_BLOCKS, day).includes(id)
   const thisDay = dayKey(now)
+  const nextDay = dayKey(addDays(now, 1))
   const freeMiss = freeMissOf(checklists)
   const runs = useMemo(
     () =>
@@ -271,8 +273,8 @@ export function TodayView({
         checklists={checklists}
         checks={checks}
         blocks={blocks}
-        day={dayKey(now)}
-        onOpen={onOpenChecklists}
+        day={thisDay}
+        onOpen={() => onOpenChecklists(thisDay)}
       />
 
       {waiting.length > 0 && (
@@ -345,7 +347,20 @@ export function TodayView({
               month: 'long',
             })}
           </h2>
-          <ul className="agenda">{tomorrow.map(row)}</ul>
+          <ul className="agenda">
+            {tomorrow.map(row)}
+            {/* To pack the evening before. */}
+            {blockListsOn(checklists, nextDay, checks, blocks).map((list) => (
+              <ChecklistRow
+                key={list.id}
+                list={list}
+                checks={checks}
+                blocks={blocks}
+                day={nextDay}
+                onOpen={() => onOpenChecklists(nextDay)}
+              />
+            ))}
+          </ul>
         </section>
       )}
 

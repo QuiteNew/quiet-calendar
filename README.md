@@ -196,12 +196,13 @@ device leaves the banner on the others with the next sync.
 
 Checklists is a tab of its own for things to tick off each day, like a habit
 tracker. The Every day checklist is always there and has no end: add what you
-want to do each day, and every day starts with all of it unticked. What you
-tick is kept for that day, the arrows in the header, the left and right keys or
-a swipe to the side move to other days, past days can still be ticked, and days
-to come can be looked at but not ticked yet. Removing an item takes it off from
-the day shown on, while earlier days keep it and whether it was done. A removed
-item can be put back from the undo bar for a few seconds.
+want to do each day, and every day starts with all of it unticked. What you tick
+is kept for that day, the arrows in the header, the left and right keys or a
+swipe to the side move to other days, past days can still be ticked, and days to
+come can be looked at but not ticked yet, except the lists of time blocks.
+Removing an item takes it off from the day shown on, while earlier days keep it
+and whether it was done. A removed item can be put back from the undo bar for a
+few seconds.
 
 Habits sit in a group of their own at the top of the tab, for things to keep up
 every day such as water, reading or sleep. Each is tracked the way that suits
@@ -281,21 +282,24 @@ down the days to its deadline. A list can also go with a time block, such as a
 "Gym" list for a block on Tuesdays and Thursdays: it shows only on the days the
 block happens, with its times, and is ticked afresh each time. For a trip or
 other whole days it shows on every one of them, is ticked once for all of them,
-and nothing on it is missed before they are over. The block in the week shows
-how far its list has got that day, such as 1/3, and the block's sheet opened
-from a day says the same with a button to open the list. A list ticked each day
-can also remind you at a time of day, such as 21:00: the reminder only comes on
-days the list runs and while something on it is still unticked, says how much is
-left, and arrives the same ways as other alerts, in the app, on the phone and
-through web push. A goal with a reminder time reminds the day before its
-deadline and on the day itself, while steps are left. Lists that don't run on
-the day shown, such as one that starts next month, one that has ended or one for
-a time block on other days, are folded under the others in Not on this day, with
-when they run. The pencil on each list renames it, renames its items or puts
-them in another order, changes its days, changes its reminder or deletes it,
-which can be undone, and Duplicate there starts a new list with the same name,
-items and reminder, running from the day shown for as long as the old one did;
-Every day can be renamed and given a reminder, but not ended or deleted.
+and nothing on it is missed before they are over. It can be ticked before its
+day comes, so a bag can be packed the evening before: Today has the lists of
+tomorrow's time blocks under Tomorrow. When the block moves to another day, what
+was ticked goes along. The block in the week shows how far its list has got that
+day, such as 1/3, and the block's sheet opened from a day says the same with a
+button to open the list. A list ticked each day can also remind you at a time of
+day, such as 21:00: the reminder only comes on days the list runs and while
+something on it is still unticked, says how much is left, and arrives the same
+ways as other alerts, in the app, on the phone and through web push. A goal with
+a reminder time reminds the day before its deadline and on the day itself, while
+steps are left. Lists that don't run on the day shown, such as one that starts
+next month, one that has ended or one for a time block on other days, are folded
+under the others in Not on this day, with when they run. The pencil on each list
+renames it, renames its items or puts them in another order, changes its days,
+changes its reminder or deletes it, which can be undone, and Duplicate there
+starts a new list with the same name, items and reminder, running from the day
+shown for as long as the old one did; Every day can be renamed and given a
+reminder, but not ended or deleted.
 
 Week, next to Day at the top of the tab, looks back on a week, and the arrows,
 keys and a swipe move to the ones before. It says how much of everything was
@@ -631,6 +635,7 @@ quiet-calendar/
 │   │   ├── HabitChart.tsx      # how much of a habit was done each day
 │   │   ├── mergeChecks.ts      # a day ticked on two devices put together
 │   │   ├── mergeLists.ts       # a list changed on two devices put together
+│   │   ├── moveTicks.ts        # takes the ticks along when a time block moves
 │   │   ├── perWeek.ts          # habits for a number of times a week
 │   │   ├── stats.ts            # streaks, the last 30 days, missed days
 │   │   ├── ChecklistStats.tsx  # the Statistics view

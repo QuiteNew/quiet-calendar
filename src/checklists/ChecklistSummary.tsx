@@ -1,6 +1,6 @@
-import { Icon } from '../Icon'
 import type { Checklist, DayChecks, TimeBlock } from '../calendar/types'
-import { HABITS, isDone, itemsOn, listsOn, spanOn } from './checklist'
+import { ChecklistRow } from './ChecklistRow'
+import { HABITS, itemsOn, listsOn } from './checklist'
 
 interface Props {
   checklists: Checklist[]
@@ -24,20 +24,9 @@ export function ChecklistSummary({
   day,
   onOpen,
 }: Props) {
-  const lists = listsOn(checklists, day, blocks)
-    .filter((list) => list.id !== HABITS)
-    .map((list) => {
-      const items = itemsOn(list, day, checks)
-      const first = spanOn(list, day, blocks)?.first ?? day
-      const left = items.filter((x) => !isDone(list, checks, x, first))
-      return {
-        list,
-        left: left.map((x) => x.title),
-        done: items.length - left.length,
-        total: items.length,
-      }
-    })
-    .filter((x) => x.total > 0)
+  const lists = listsOn(checklists, day, blocks).filter(
+    (list) => list.id !== HABITS && itemsOn(list, day, checks).length > 0,
+  )
   if (lists.length === 0) return null
 
   return (
@@ -46,23 +35,15 @@ export function ChecklistSummary({
         Checklists
       </h2>
       <ul className="agenda">
-        {lists.map(({ list, left, done, total }) => (
-          <li key={list.id}>
-            <button className="agenda-row checklist-summary" onClick={onOpen}>
-              <span className="checklist-summary-title">
-                <span className="check-title">{list.title}</span>
-                {left.length > 0 && (
-                  <span className="checklist-summary-left">
-                    Left: {left.join(', ')}
-                  </span>
-                )}
-              </span>
-              <span className="checklist-summary-count">
-                {done === total ? 'All done' : `${done} of ${total} done`}
-              </span>
-              <Icon name="right" />
-            </button>
-          </li>
+        {lists.map((list) => (
+          <ChecklistRow
+            key={list.id}
+            list={list}
+            checks={checks}
+            blocks={blocks}
+            day={day}
+            onOpen={onOpen}
+          />
         ))}
       </ul>
     </section>
