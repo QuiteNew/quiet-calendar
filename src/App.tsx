@@ -641,12 +641,12 @@ function App() {
           onLine={writeLine}
           onDismiss={notifications.dismiss}
           onDismissAll={notifications.dismissAll}
-          onSnooze={(alert, minutes) => {
+          onSnooze={(alert, until) => {
             // A one-off reminder, so it also comes back as a notification on
             // the phone and through the server, not only in this page.
             calendar.addReminder({
               ...alert.entry,
-              at: new Date(Date.now() + minutes * 60_000).toISOString(),
+              at: until.toISOString(),
             })
             notifications.dismiss(alert.key)
           }}

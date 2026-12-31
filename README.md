@@ -182,9 +182,12 @@ Notifications appear as system notifications once you allow them, and as a
 banner at the top of the page either way. With sync turned on, the sync server
 also sends them as web push messages, so they arrive even when every tab is
 closed. Without sync they only work while the app is open, and alerts missed
-while it was closed show when you open it again, unless they are more than a
-day old, each once, and more than three of them share a single notification. **Snooze 10 minutes** in the banner adds a one-off reminder with the same
-title ten minutes later, so it comes back as a notification too.
+while it was closed show when you open it again, unless they are more than a day
+old, each once, and more than three of them share a single notification.
+**Snooze** in the banner adds a one-off reminder with the same title ten minutes
+later, so it comes back as a notification too. The arrow beside it has other
+lengths, from five minutes to two hours, as well as this evening and tomorrow
+morning. The length you pick stays on the button.
 
 Checklists is a tab of its own for things to tick off each day, like a habit
 tracker. The Every day checklist is always there and has no end: add what you
@@ -673,6 +676,7 @@ quiet-calendar/
 │   │   ├── NotificationToggle.tsx       # asks for notification permission
 │   │   ├── missed.ts           # many missed alerts as one notification
 │   │   ├── DueBanner.tsx       # in-page list of alerts that went off
+│   │   ├── snooze.ts           # how long an alert can be put off
 │   │   ├── habitNote.ts        # what the button on a habit's reminder does
 │   │   ├── usePressed.ts       # hears what is pressed on a notification
 │   │   ├── useNativeNotifications.ts    # schedules alerts on Android

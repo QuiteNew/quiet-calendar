@@ -1152,6 +1152,7 @@ textarea::placeholder {
 .picker .picker-title,
 .picker .picker-step,
 .picker .picker-today,
+.snooze-list button,
 .picker-days button,
 .picker-months button {
   border: none;
@@ -1730,6 +1731,48 @@ textarea::placeholder {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.4rem;
+}
+
+/* Snooze and what opens the other lengths, as one button in two parts. */
+.snooze {
+  display: inline-flex;
+}
+
+.snooze > button:first-child {
+  padding-right: 0.7rem;
+  border-right: none;
+  border-radius: 999px 0 0 999px;
+}
+
+.snooze > .snooze-more {
+  display: inline-grid;
+  place-items: center;
+  padding: 0 0.6rem 0 0.5rem;
+  border-radius: 0 999px 999px 0;
+}
+
+.due-banner .snooze-more .icon {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  color: var(--muted);
+}
+
+@media (max-width: 350px) {
+  .snooze-time {
+    display: none;
+  }
+}
+
+.snooze-list {
+  min-width: 12rem;
+  padding: 0.35rem;
+}
+
+.snooze-list button {
+  display: block;
+  width: 100%;
+  text-align: left;
 }
 
 .due-body {
@@ -4129,8 +4172,24 @@ textarea::placeholder {
     font-size: clamp(0.78rem, 1.3vw + 0.52rem, 0.85rem);
   }
 
-  .due-actions .primary ~ button .snooze-time {
+  .due-actions .primary ~ .snooze .snooze-time {
     display: none;
+  }
+
+  .due-actions:has(.primary) {
+    gap: 0.3rem;
+  }
+
+  .due-actions:has(.primary) button {
+    padding-inline: 0.75rem;
+  }
+
+  .due-actions:has(.primary) .snooze > button:first-child {
+    padding-right: 0.5rem;
+  }
+
+  .due-actions:has(.primary) .snooze > .snooze-more {
+    padding-inline: 0.35rem 0.45rem;
   }
 
   /* Above the tab bar. */

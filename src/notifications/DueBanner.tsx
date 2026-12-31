@@ -1,22 +1,22 @@
+import { useState } from 'react'
 import { Icon } from '../Icon'
 import { formatTime } from '../calendar/dates'
 import type { HabitNote } from './habitNote'
 import type { Alert } from './schedule'
+import { keepSnooze, savedSnooze } from './snooze'
+import { SnoozeButton } from './SnoozeButton'
 
 interface Props {
   due: Alert[]
   onDismiss: (key: string) => void
   onDismissAll: () => void
-  /** Brings the alert back in `minutes`. */
-  onSnooze: (alert: Alert, minutes: number) => void
+  /** Brings the alert back at `until`. */
+  onSnooze: (alert: Alert, until: Date) => void
   /** Notes a habit down from its reminder. */
   onHabit: (note: HabitNote) => void
   /** Goes to where the line about `day` is written. */
   onLine: (day: string) => void
 }
-
-/** How long Snooze puts an alert off. */
-const SNOOZE_MINUTES = 10
 
 /** From this many on, one button clears them all. */
 const MANY = 4
@@ -30,6 +30,7 @@ export function DueBanner({
   onHabit,
   onLine,
 }: Props) {
+  const [length, setLength] = useState(savedSnooze)
   if (due.length === 0) return null
   return (
     <div role="status">
@@ -60,14 +61,16 @@ export function DueBanner({
                   Write it
                 </button>
               )}
-              <button
-                aria-label={`Snooze ${SNOOZE_MINUTES} minutes`}
-                onClick={() => onSnooze(a, SNOOZE_MINUTES)}
-              >
-                Snooze
-                {/* Left out on a phone, for all buttons to fit in a row. */}
-                <span className="snooze-time"> {SNOOZE_MINUTES} minutes</span>
-              </button>
+              <SnoozeButton
+                title={a.title}
+                length={length}
+                todayOnly={!!(a.habit || a.line || a.streaks || a.focus)}
+                onLength={(minutes) => {
+                  setLength(minutes)
+                  keepSnooze(minutes)
+                }}
+                onSnooze={(until) => onSnooze(a, until)}
+              />
               <button onClick={() => onDismiss(a.key)}>Dismiss</button>
             </span>
           </li>
