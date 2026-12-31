@@ -52,6 +52,11 @@ interface Props {
   onDelete: (gone: Editing) => void
   /** Saves a one-off reminder dragged to a new time. */
   onMoveReminder: (reminder: Reminder, at: Date) => void
+  /**
+   * Moves a repeating entry on `day` only, and gives back the id of the one-off
+   * that is there now.
+   */
+  onMoveDay: (item: Editing, day: Date, start: Date, end: Date) => string
   /** Checklists and their ticks, for the lists that go with a block. */
   checklists: Checklist[]
   checks: DayChecks[]
@@ -168,6 +173,7 @@ export function WeekView({
   onAddAt,
   onMoveBlock,
   onMoveReminder,
+  onMoveDay,
   onDelete,
   checklists,
   checks,
@@ -194,18 +200,29 @@ export function WeekView({
   const shownDays = phone ? [days[pickedDay]] : days
   const body = useRef<HTMLDivElement>(null)
 
-  // One-off blocks and reminders can be moved, by dragging or with keys.
-  // Repeating ones can't, since a move would shift every time.
-  const moveEntry = (item: Movable, start: Date, end: Date) => {
+  // Blocks and reminders can be moved, by dragging or with keys. Of a repeating
+  // one only the time picked up moves, which leaves a one-off with another id.
+  const moveEntry = (item: Movable, start: Date, end: Date): string => {
     const r = reminders.find((x) => x.id === item.id)
     const b = blocks.find((x) => x.id === item.id)
+    const entry = r ?? b
+    if (entry && isRepeating(entry)) {
+      return onMoveDay(
+        r ? { kind: 'reminder', entry: r } : { kind: 'block', entry: b! },
+        new Date(item.start),
+        start,
+        end,
+      )
+    }
     if (r) onMoveReminder(r, start)
     else if (b) onMoveBlock(b, start, end)
+    return item.id
   }
-  const asMovable = (r: Reminder): Movable => ({
-    id: r.id,
-    start: r.at,
-    end: r.at,
+  const movableAt = (id: string, start: Date, end = start): Movable => ({
+    id,
+    start: start.toISOString(),
+    end: end.toISOString(),
+    day: dayKey(start),
   })
 
   // Something being dragged is drawn where it would land.
@@ -213,7 +230,7 @@ export function WeekView({
   const draw = useDrawBlock(HOUR_PX, onAddAt)
   const pressedEmpty = useRef(false)
 
-  // With a block or one-off reminder focused, Alt and the arrows move it by a
+  // With a block or reminder focused, Alt and the arrows move it by a
   // quarter hour or a day, and Alt+Shift with up and down moves a block's
   // end. Focus stays on it, following it into another day or week.
   const focusEntry = useRef<string | null>(null)
@@ -251,31 +268,57 @@ export function WeekView({
     e.preventDefault()
     e.stopPropagation()
     if (to[1].getTime() === end.getTime() && to[0] === start) return
-    focusEntry.current = b.id
-    moveEntry(b, to[0], to[1])
+    focusEntry.current = moveEntry(b, to[0], to[1])
   }
   // Delete or Backspace removes the focused entry, which can be undone, and
-  // Alt and the arrows move it when it can be moved.
-  const onEntryKey = (e: KeyboardEvent, item: Editing) => {
+  // Alt and the arrows move it from where it is on that day.
+  const onEntryKey = (e: KeyboardEvent, item: Editing, at: Movable) => {
     const plain = !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey
     if (plain && (e.key === 'Delete' || e.key === 'Backspace')) {
       e.preventDefault()
       onDelete(item)
-    } else if (isRepeating(item.entry)) return
-    else if (item.kind === 'block') onMoveKey(e, item.entry)
-    else onMoveKey(e, asMovable(item.entry))
+    } else onMoveKey(e, at)
   }
 
-  const shownReminders = drag.preview
-    ? reminders.map((r) =>
-        r.id === drag.preview?.id ? { ...r, at: drag.preview.start } : r,
-      )
-    : reminders
-  const shownBlocks = drag.preview
-    ? blocks.map((b) =>
-        b.id === drag.preview?.id ? { ...b, ...drag.preview } : b,
-      )
-    : blocks
+  // What is held is shown where it would land. A repeating one is left out on
+  // the day it was picked up on, and stays as it is on its other days.
+  const held = drag.preview
+  const once = { days: undefined, every: undefined }
+  const without = <T extends Reminder | TimeBlock>(entry: T, day: string) =>
+    isRepeating(entry)
+      ? [{ ...entry, skipped: [...(entry.skipped ?? []), day] }]
+      : []
+  const heldReminder = reminders
+    .filter((r) => r.id === held?.id)
+    .map((r) => ({ ...r, ...once, at: held!.start }))
+    .at(0)
+  const shownReminders =
+    held && heldReminder
+      ? [
+          ...reminders.flatMap((r) =>
+            r.id === held.id ? without(r, held.day) : r,
+          ),
+          heldReminder,
+        ]
+      : reminders
+  const heldBlock = blocks
+    .filter((b) => b.id === held?.id)
+    .map((b) => ({ ...b, ...once, start: held!.start, end: held!.end }))
+    .at(0)
+  const shownBlocks =
+    held && heldBlock
+      ? [
+          ...blocks.flatMap((b) =>
+            b.id === held.id ? without(b, held.day) : b,
+          ),
+          heldBlock,
+        ]
+      : blocks
+  // The day it was picked up on is part of the key: what is held stays the same
+  // element there, which a finger holding it needs, and isn't taken for the
+  // one of another day it is moved over.
+  const keyOf = (entry: Reminder | TimeBlock, at: Date) =>
+    `${entry.id}@${entry === heldBlock || entry === heldReminder ? held!.day : dayKey(at)}`
 
   // Picks the day `by` days away on a phone, crossing into the next or last
   // week past either end.
@@ -448,24 +491,19 @@ export function WeekView({
               ({ b, from, to, end, top, height, column, columns }) => {
                 const times = `${formatTime(from)} – ${formatTime(to)}`
                 const open = clickable(() => onEditBlock(b, from))
-                const movable = !isRepeating(b)
+                const movable = movableAt(b.id, from, to)
                 return (
                   <div
-                    key={b.id}
-                    className={
-                      b.id === drag.preview?.id ? 'block dragging' : 'block'
-                    }
+                    key={keyOf(b, from)}
+                    className={b === heldBlock ? 'block dragging' : 'block'}
                     {...open}
                     onKeyDown={(e) => {
-                      onEntryKey(e, { kind: 'block', entry: b })
+                      onEntryKey(e, { kind: 'block', entry: b }, movable)
                       if (!e.defaultPrevented) open.onKeyDown(e)
                     }}
                     data-entry={b.id}
                     title={b.description}
-                    {...(movable && {
-                      onPointerDown: (e: React.PointerEvent) =>
-                        drag.startDrag(e, b),
-                    })}
+                    onPointerDown={(e) => drag.startDrag(e, movable)}
                     style={{
                       top,
                       height,
@@ -475,7 +513,7 @@ export function WeekView({
                   >
                     <span className="item-title">
                       {b.title}
-                      {!movable && <Icon name="repeat" />}
+                      {isRepeating(b) && <Icon name="repeat" />}
                       {b.alertMinutesBefore != null && <Icon name="bell" />}
                       {/* How far its checklists have got that day. */}
                       {blockProgress(
@@ -502,11 +540,11 @@ export function WeekView({
                     </span>
                     {/* Dragging the bottom edge changes when it ends, on the
                         day it ends. */}
-                    {movable && end === to.getTime() && (
+                    {end === to.getTime() && (
                       <span
                         className="block-resize"
                         aria-hidden
-                        onPointerDown={(e) => drag.startDrag(e, b, 'end')}
+                        onPointerDown={(e) => drag.startDrag(e, movable, 'end')}
                       />
                     )}
                   </div>
@@ -516,27 +554,24 @@ export function WeekView({
 
             {placeReminders(shownReminders, day).map(({ r, at, top }) => {
               const open = clickable(() => onEditReminder(r, at))
-              const movable = !isRepeating(r)
+              const movable = movableAt(r.id, at)
               return (
                 <div
-                  key={r.id}
+                  key={keyOf(r, at)}
                   className={
-                    r.id === drag.preview?.id ? 'reminder dragging' : 'reminder'
+                    r === heldReminder ? 'reminder dragging' : 'reminder'
                   }
                   {...open}
                   onKeyDown={(e) => {
-                    onEntryKey(e, { kind: 'reminder', entry: r })
+                    onEntryKey(e, { kind: 'reminder', entry: r }, movable)
                     if (!e.defaultPrevented) open.onKeyDown(e)
                   }}
                   data-entry={r.id}
                   style={{ top, height: REMINDER_PX }}
                   title={r.description}
-                  {...(movable && {
-                    onPointerDown: (e: React.PointerEvent) =>
-                      drag.startDrag(e, asMovable(r)),
-                  })}
+                  onPointerDown={(e) => drag.startDrag(e, movable)}
                 >
-                  <Icon name={movable ? 'bell' : 'repeat'} />
+                  <Icon name={isRepeating(r) ? 'repeat' : 'bell'} />
                   <span className="item-title">{r.title}</span>
                   <span className="item-time">{formatTime(at)}</span>
                 </div>

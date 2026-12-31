@@ -46,19 +46,15 @@ export function swallowNextClick() {
 
 /**
  * Something in the week grid that can be dragged: a time block, or a
- * reminder with the same start and end.
+ * reminder with the same start and end. One that repeats has the times it has
+ * on the day it was picked up on.
  */
 export interface Movable {
   id: string
   start: string
   end: string
-}
-
-/** Where a block being dragged would land if it were let go now. */
-export interface DragPreview {
-  id: string
-  start: string
-  end: string
+  /** The day it starts on before it is moved, as a local date. */
+  day: string
 }
 
 /**
@@ -77,7 +73,7 @@ export function useBlockDrag(
   hourPx: number,
   onChange: (item: Movable, start: Date, end: Date) => void,
 ) {
-  const [preview, setPreview] = useState<DragPreview | null>(null)
+  const [preview, setPreview] = useState<Movable | null>(null)
   const pressed = useRef<{ pointer: number; cleanUp: () => void } | null>(null)
   useEffect(() => () => pressed.current?.cleanUp(), [])
 
@@ -150,7 +146,7 @@ export function useBlockDrag(
       const to = pointAt(pointerX, pointerY)
       landing = land(to.day - from.day, to.minutes - from.minutes)
       setPreview({
-        id: block.id,
+        ...block,
         start: landing.start.toISOString(),
         end: landing.end.toISOString(),
       })
@@ -176,7 +172,7 @@ export function useBlockDrag(
     const holding = touch
       ? setTimeout(() => {
           dragging = true
-          setPreview({ id: block.id, start: block.start, end: block.end })
+          setPreview(block)
         }, LONG_PRESS_MS)
       : undefined
 

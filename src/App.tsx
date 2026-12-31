@@ -18,7 +18,7 @@ import {
   startOfWeek,
 } from './calendar/dates'
 import { MonthView } from './calendar/MonthView'
-import { onceOn, saysTheSame, type NewEntry } from './calendar/oneDay'
+import { onceAt, onceOn, saysTheSame, type NewEntry } from './calendar/oneDay'
 import type {
   ChecklistItem,
   Checklist,
@@ -387,21 +387,23 @@ function App() {
   }
 
   // Puts a one-off in place of one day of a repeating reminder or block.
-  const changeDay = (item: Editing, day: Date, once: NewEntry) => {
+  const changeDay = (
+    item: Editing,
+    day: Date,
+    once: NewEntry,
+    message = `Changed “${item.entry.title}” on ${shortDay(dayKey(day))}`,
+  ) => {
     leaveOut(item, day)
     const id =
       once.kind === 'block'
         ? calendar.addBlock({ ...once.entry, standsFor: item.entry.id })
         : calendar.addReminder(once.entry)
-    offerRestore(
-      `Changed “${item.entry.title}” on ${shortDay(dayKey(day))}`,
-      id,
-      () => {
-        if (once.kind === 'block') calendar.removeBlock(id)
-        else calendar.removeReminder(id)
-        calendar.restore(item.kind, item.entry)
-      },
-    )
+    offerRestore(message, id, () => {
+      if (once.kind === 'block') calendar.removeBlock(id)
+      else calendar.removeReminder(id)
+      calendar.restore(item.kind, item.entry)
+    })
+    return id
   }
 
   // Adds what the sheet was filled in with, or puts it in place of the day
@@ -963,6 +965,19 @@ function App() {
             onDelete={deleteEntry}
             checklists={calendar.checklists}
             checks={calendar.checks}
+            onMoveDay={(item, day, start, end) => {
+              const { title } = item.entry
+              const what =
+                start.getTime() === day.getTime()
+                  ? `“${title}” ends at ${formatTime(end)}`
+                  : movedTo(title, start)
+              return changeDay(
+                item,
+                day,
+                onceAt(item, start, end),
+                `${what}, this time only`,
+              )
+            }}
             onMoveReminder={(r, at) => {
               calendar.updateReminder(r.id, { ...r, at: at.toISOString() })
               offerUndo(movedTo(r.title, at), { kind: 'reminder', entry: r })

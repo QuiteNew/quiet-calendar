@@ -124,37 +124,36 @@ checklist on the Checklists tab, **T** goes back to today in the week, month or
 checklists, the left and right arrows move to the previous or next week, month
 or checklist day, and **1** to **6** open Today, Week, Month, List, Checklists
 and Settings. On the Checklists tab, **[** and **]** move to the view before or
-after: Day, Month, Missed and Statistics. With a time block or a one-off
-reminder in the week focused, **Alt** and the arrows move it by a quarter hour
-or a day, and **Alt+Shift** with up and down moves a block's end. **Delete**
-removes the focused entry, which can be undone like any delete. Settings lists
-them all in a Keyboard card.
+after: Day, Month, Missed and Statistics. With a time block or a reminder in the
+week focused, **Alt** and the arrows move it by a quarter hour or a day, and
+**Alt+Shift** with up and down moves a block's end. **Delete** removes the
+focused entry, which can be undone like any delete. Settings lists them all in a
+Keyboard card.
 
 The week view shows the seven days of the week by hour, Monday to Sunday or
 Sunday to Saturday as picked in Settings. Where nothing was picked, it follows
-the device's language. It opens at the current time, marks the current time
-with a line, and places overlapping time blocks side by side. Clicking or
-tapping an empty spot opens a new time block starting at that half hour, with
-the cursor in the title, and dragging down an empty part of a day with the
-mouse or a pen opens one for the range drawn. A one-off block or reminder can
-be dragged with the mouse or a pen to another time, or to another day, and a
-block's bottom edge can be dragged to change when it ends. A finger does the
-same after a long press, so a quick swipe or scroll over an entry still swipes
-or scrolls. Everything lands on the quarter hour within the same day, holding
-an entry near the top or bottom of the grid scrolls it, and Escape while
-dragging puts it back. Repeating reminders and blocks stay where they are,
-since moving one would move every time it comes round. On a phone it shows one
-day, and a swipe to the side moves to the next or previous day, into the next
-week past its last day, and so do the arrow keys in its day picker; on a larger
-touch screen a swipe moves by a week. The new days slide in from the side they
-come from. The list view shows every entry in one place, with repeating
-reminders and blocks first, then upcoming entries by day and past ones folded
-away, and a search box for titles and descriptions. Its rows look like the ones
-in Today, and entries from earlier today are dimmed. Clicking an entry in
-either view opens it for editing, and the edit sheet is also where it can be
-deleted, or duplicated into a new entry with the same details. A bar at the
-bottom offers to undo a delete or a move for a few seconds. Times follow the
-device's own 12 or 24 hour setting.
+the device's language. It opens at the current time, marks the current time with
+a line, and places overlapping time blocks side by side. Clicking or tapping an
+empty spot opens a new time block starting at that half hour, with the cursor in
+the title, and dragging down an empty part of a day with the mouse or a pen
+opens one for the range drawn. A block or reminder can be dragged with the mouse
+or a pen to another time, or to another day, and a block's bottom edge can be
+dragged to change when it ends. A finger does the same after a long press, so a
+quick swipe or scroll over an entry still swipes or scrolls. Everything lands on
+the quarter hour within the same day, holding an entry near the top or bottom of
+the grid scrolls it, and Escape while dragging puts it back. Of one that
+repeats, only the time that was dragged moves, and the other days stay as they
+are. On a phone it shows one day, and a swipe to the side moves to the next or
+previous day, into the next week past its last day, and so do the arrow keys in
+its day picker; on a larger touch screen a swipe moves by a week. The new days
+slide in from the side they come from. The list view shows every entry in one
+place, with repeating reminders and blocks first, then upcoming entries by day
+and past ones folded away, and a search box for titles and descriptions. Its
+rows look like the ones in Today, and entries from earlier today are dimmed.
+Clicking an entry in either view opens it for editing, and the edit sheet is
+also where it can be deleted, or duplicated into a new entry with the same
+details. A bar at the bottom offers to undo a delete or a move for a few
+seconds. Times follow the device's own 12 or 24 hour setting.
 
 When the device's time zone changes, on a trip or because it was set to
 another, reminders and time blocks keep their time on the clock: 8:00 stays
