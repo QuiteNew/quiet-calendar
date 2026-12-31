@@ -298,4 +298,20 @@ export interface CalendarData {
   checklists: Checklist[]
   /** What was ticked on each checklist, one record per checklist and day. */
   checks: DayChecks[]
+  /** What was deleted lately, the latest first. Only kept on this device. */
+  bin?: Binned[]
 }
+
+/** Something deleted that can still be put back. */
+export type Binned = {
+  /** When this device saw it go, in ms. */
+  at: number
+  /** The change time of its deletion, for a version after it. */
+  stamp?: number
+} & (
+  | { kind: 'reminder'; entry: Reminder }
+  | { kind: 'block'; entry: TimeBlock }
+  | { kind: 'checklist'; entry: Checklist }
+  /** An item or a habit, taken off the list with this id. */
+  | { kind: 'item'; entry: ChecklistItem; list: string }
+)

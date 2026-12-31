@@ -1,7 +1,9 @@
 import { withoutOldTimes } from '../checklists/mergeChecks.ts'
 import { dayKey, fromDayKey } from './dates.ts'
 import { isRepeating } from './recurrence.ts'
+import { isRecent } from './bin.ts'
 import type {
+  Binned,
   CalendarData,
   Checklist,
   ChecklistItem,
@@ -262,6 +264,15 @@ export const isEntry: Record<SyncKind, (v: unknown) => boolean> = {
   checks: isChecks,
 }
 
+const isBinned = (v: unknown): v is Binned =>
+  isObject(v) &&
+  isChangeTime(v.at) &&
+  optional(v.stamp, isChangeTime) &&
+  (v.kind === 'item'
+    ? isItem(v.entry) && isText(v.list)
+    : ['reminder', 'block', 'checklist'].includes(v.kind as string) &&
+      isEntry[v.kind as SyncKind](v.entry))
+
 const isDeletion = (v: unknown) =>
   isObject(v) &&
   isText(v.id) &&
@@ -284,10 +295,11 @@ function withoutBadFollowUp(r: unknown) {
  * entry the app couldn't show, kept from before backups and sync were
  * checked, would otherwise stop it from opening every time.
  */
-export function savedData(saved: unknown): CalendarData {
+export function savedData(saved: unknown, now = Date.now()): CalendarData {
   const s = isObject(saved) ? saved : {}
   const keep = <T>(v: unknown, check: (x: unknown) => boolean) =>
     (Array.isArray(v) ? v.filter(check) : []) as T[]
+  const bin = keep<Binned>(s.bin, isBinned).filter((x) => isRecent(x, now))
   return {
     reminders: keep<unknown>(s.reminders, isObject)
       .map(withoutBadFollowUp)
@@ -297,5 +309,6 @@ export function savedData(saved: unknown): CalendarData {
     checks: withoutOldTimes(keep(s.checks, isChecks)),
     unsynced: keep(s.unsynced, isText),
     deleted: keep(s.deleted, isDeletion),
+    ...(bin.length > 0 && { bin }),
   }
 }

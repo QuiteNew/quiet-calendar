@@ -34,11 +34,13 @@ import {
   onSavedChange,
   saveData,
 } from './storage'
+import { listBack, withBin, withItemBack } from './bin'
 import { dayKey } from './dates'
 import { isRepeating } from './recurrence'
 import { stampAfter } from './stamp'
 import { blocksHere, deviceZone, zoneAfter } from './timeZones'
 import type {
+  Binned,
   CalendarData,
   Checklist,
   ChecklistItem,
@@ -86,6 +88,7 @@ const stampFor = (d: CalendarData, id: string) =>
     d.blocks.find((x) => x.id === id)?.updatedAt,
     d.checklists.find((x) => x.id === id)?.updatedAt,
     d.deleted.find((x) => x.id === id)?.updatedAt,
+    d.bin?.find((x) => x.entry.id === id)?.stamp,
   ])
 
 /** `next` as a change made here just now to the checklist with its id. */
@@ -159,6 +162,21 @@ function restoreEntry(d: CalendarData, kind: EntryKind, entry: Entry) {
   }
 }
 
+/** Puts a deleted checklist back as it was. */
+const restoreList = (d: CalendarData, list: Checklist): CalendarData => ({
+  ...d,
+  checklists: [
+    ...d.checklists.filter((x) => x.id !== list.id),
+    // Deleted, it comes back with its items as old as they were, so that
+    // changes to them on another device still count.
+    d.checklists.some((x) => x.id === list.id)
+      ? listChanged(d, list)
+      : stampedList(list, stampFor(d, list.id)),
+  ],
+  unsynced: markUnsynced(d, list.id),
+  deleted: d.deleted.filter((x) => x.id !== list.id),
+})
+
 /** What is ticked for a time block goes with it when it moves to another day. */
 function withTicks(before: CalendarData, after: CalendarData, id: string) {
   const [was, now] = [before, after].map((d) =>
@@ -181,7 +199,15 @@ const moveTicks = (d: CalendarData, block: string, from: string, to: string) =>
  * unsynced, so a sync can tell what to send and which edit is newer.
  */
 export function useCalendarData() {
-  const [data, setData] = useState(loadData)
+  const [data, setKept] = useState(loadData)
+  /** Changes the calendar, with what goes from it kept in the bin. */
+  const setData = useCallback(
+    (
+      change: (d: CalendarData) => CalendarData,
+      deletions?: { id: string; updatedAt: number }[],
+    ) => setKept((d) => withBin(d, change(d), deletions)),
+    [],
+  )
   /** True while the latest change couldn't be saved on this device. */
   const unsaved = !useSyncExternalStore(onSavedChange, isSaved)
 
@@ -190,18 +216,13 @@ export function useCalendarData() {
   }, [data])
 
   // Another tab or window of the app saved a newer calendar: show that one.
-  useEffect(() => onCalendarFromElsewhere(setData), [])
-
-  /** Lets the sync code read and replace the whole data set. */
-  const updateAll = useCallback(
-    (change: (d: CalendarData) => CalendarData) => setData(change),
-    [],
-  )
+  useEffect(() => onCalendarFromElsewhere(setKept), [])
 
   return {
     data,
     unsaved,
-    updateAll,
+    /** Lets the sync code read and replace the whole data set. */
+    updateAll: setData,
     reminders: data.reminders,
     blocks: data.blocks,
     /** Adds a reminder, and gives back its id. */
@@ -265,6 +286,9 @@ export function useCalendarData() {
     removeReminder: (id: string) =>
       setData((d) => deleteEntry(d, 'reminder', id)),
     removeBlock: (id: string) => setData((d) => deleteEntry(d, 'block', id)),
+    /** Takes back an entry that was only just added, without a trace. */
+    takeBack: (kind: EntryKind, id: string) =>
+      setKept((d) => deleteEntry(d, kind, id)),
     restore: (kind: EntryKind, entry: Entry) =>
       setData((d) => withTicks(d, restoreEntry(d, kind, entry), entry.id)),
 
@@ -360,20 +384,29 @@ export function useCalendarData() {
         ],
       })),
     /** Puts a deleted checklist back as it was. */
-    restoreChecklist: (list: Checklist) =>
-      setData((d) => ({
-        ...d,
-        checklists: [
-          ...d.checklists.filter((x) => x.id !== list.id),
-          // Deleted, it comes back with its items as old as they were, so
-          // that changes to them on another device still count.
-          d.checklists.some((x) => x.id === list.id)
-            ? listChanged(d, list)
-            : stampedList(list, stampFor(d, list.id)),
-        ],
-        unsynced: markUnsynced(d, list.id),
-        deleted: d.deleted.filter((x) => x.id !== list.id),
-      })),
+    restoreChecklist: (list: Checklist) => setData((d) => restoreList(d, list)),
+    /** Puts back something from the bin. */
+    putBack: (x: Binned) => {
+      const today = dayKey(new Date())
+      setData((d) => {
+        if (x.kind === 'checklist') return restoreList(d, listBack(x, today))
+        if (x.kind !== 'item') return restoreEntry(d, x.kind, x.entry)
+        const lists = d.checklists.some((list) => list.id === x.list)
+          ? d.checklists
+          : [...d.checklists, ...[emptyList(x.list) ?? []].flat()]
+        return {
+          ...d,
+          checklists: lists.map((list) =>
+            list.id === x.list
+              ? listChanged(d, withItemBack(list, x, today))
+              : list,
+          ),
+          unsynced: markUnsynced(d, x.list),
+        }
+      })
+    },
+    /** Empties the bin, or fills it again when that is undone. */
+    setBin: (bin: Binned[]) => setKept((d) => ({ ...d, bin })),
     /** Takes an item off a checklist from `day` on. */
     removeChecklistItem: (list: string, item: string, day: string) =>
       setData((d) => ({

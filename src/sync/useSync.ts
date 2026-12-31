@@ -36,7 +36,10 @@ export type SyncStatus =
  */
 export function useSync(
   data: CalendarData,
-  updateAll: (change: (d: CalendarData) => CalendarData) => void,
+  updateAll: (
+    change: (d: CalendarData) => CalendarData,
+    deletions?: { id: string; updatedAt: number }[],
+  ) => void,
 ) {
   const [settings, setSettings] = useState(loadSyncSettings)
   const [status, setStatus] = useState<SyncStatus>(() =>
@@ -117,7 +120,10 @@ export function useSync(
         again.current = true
         return
       }
-      updateAll((d) => applyIncoming(d, sent, reply.changes))
+      updateAll(
+        (d) => applyIncoming(d, sent, reply.changes),
+        reply.changes.filter((c) => c.deleted),
+      )
       const at = Date.now()
       changeSettings({
         ...latest.current.settings,

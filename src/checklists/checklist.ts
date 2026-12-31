@@ -266,6 +266,12 @@ export function withPause(
   return changed
 }
 
+/** `item` with days gone by on which it was on hold after all. */
+export const withPauseOver = (
+  item: ChecklistItem,
+  pause: Required<Pause>,
+): ChecklistItem => ({ ...item, pauses: [...(item.pauses ?? []), pause] })
+
 /** What a habit is for: certain weekdays, or a number of times a week. */
 type Rule = Pick<ChecklistItem, 'days' | 'perWeek'>
 

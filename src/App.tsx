@@ -317,7 +317,7 @@ function App() {
       }at ${formatTime(until)}`,
       id,
       () => {
-        calendar.removeReminder(id)
+        calendar.takeBack('reminder', id)
         if (alert) notifications.bringBack(alert)
       },
     )
@@ -381,8 +381,7 @@ function App() {
       added[0].id,
       () => {
         for (const { kind, id } of added) {
-          if (kind === 'block') calendar.removeBlock(id)
-          else calendar.removeReminder(id)
+          calendar.takeBack(kind, id)
         }
       },
     )
@@ -449,8 +448,7 @@ function App() {
     calendar.moveTicks(item.entry.id, ...days)
     offerRestore(message, id, () => {
       calendar.moveTicks(item.entry.id, days[1], days[0])
-      if (once.kind === 'block') calendar.removeBlock(id)
-      else calendar.removeReminder(id)
+      calendar.takeBack(once.kind, id)
       calendar.restore(item.kind, item.entry)
     })
     return id
@@ -726,6 +724,16 @@ function App() {
               onServerUrl: sync.offerServerUrl,
               given: openedFile,
               onGivenTaken: () => setOpenedFile(null),
+            }}
+            deleted={{
+              onPutBack: calendar.putBack,
+              onEmpty: () => {
+                const { bin = [] } = calendar.data
+                calendar.setBin([])
+                offerRestore('Deleted for good', 'bin', () =>
+                  calendar.setBin(bin),
+                )
+              },
             }}
             // From the middle of the week shown, so it stays the same week:
             // its first day alone can belong to the week before.

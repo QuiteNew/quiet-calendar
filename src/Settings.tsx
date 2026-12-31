@@ -1,5 +1,6 @@
 import { useState, type ComponentProps } from 'react'
 import { BackupSettings } from './calendar/BackupSettings'
+import { RecentlyDeleted } from './calendar/RecentlyDeleted'
 import { desktop } from './desktop'
 import { LineSettings } from './daily/LineSettings'
 import { DesktopSettings } from './DesktopSettings'
@@ -18,6 +19,7 @@ interface Props {
   line: ComponentProps<typeof LineSettings>
   sync: ComponentProps<typeof SyncSettings>
   backup: Omit<ComponentProps<typeof BackupSettings>, 'onSettingsApplied'>
+  deleted: Pick<ComponentProps<typeof RecentlyDeleted>, 'onPutBack' | 'onEmpty'>
   timeZone: ComponentProps<typeof TimeZoneSettings>
   /** Called after the day weeks start on changed, to redraw the calendar. */
   onWeekStart: () => void
@@ -63,6 +65,7 @@ export function Settings({
   line,
   sync,
   backup,
+  deleted,
   timeZone,
   onWeekStart,
 }: Props) {
@@ -138,6 +141,15 @@ export function Settings({
             onWeekStart()
             timeZone.onChange()
           }}
+        />
+      </section>
+
+      <section className="card" aria-labelledby="settings-deleted">
+        <h2 id="settings-deleted">Recently deleted</h2>
+        <RecentlyDeleted
+          data={backup.data}
+          clock={timeZone.clock}
+          {...deleted}
         />
       </section>
 

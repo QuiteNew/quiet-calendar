@@ -2292,13 +2292,15 @@ textarea::placeholder {
   font-weight: 650;
 }
 
-.rewards ul {
+.rewards ul,
+.recently-deleted ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.rewards li {
+.rewards li,
+.recently-deleted li {
   display: flex;
   align-items: center;
   gap: 0.8rem;
@@ -2309,7 +2311,8 @@ textarea::placeholder {
   padding-bottom: 0;
 }
 
-.rewards li + li {
+.rewards li + li,
+.recently-deleted li + li {
   border-top: 1px solid var(--line);
 }
 
@@ -2320,18 +2323,21 @@ textarea::placeholder {
   color: var(--accent);
 }
 
-.rewards li > span {
+.rewards li > span,
+.recently-deleted li > span {
   flex: 1;
   min-width: 0;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
 
-.rewards li button {
+.rewards li button,
+.recently-deleted li button {
   flex: none;
 }
 
 .rewards small,
+.recently-deleted small,
 .reward-taken small {
   display: block;
   font-size: 0.8rem;
@@ -3753,6 +3759,15 @@ textarea::placeholder {
 
 .backup-settings > p:last-child {
   margin-bottom: 0;
+}
+
+/* What is said there after something was put back, empty until then. */
+.recently-deleted > p[role='status']:empty {
+  margin: 0;
+}
+
+.recently-deleted .sync-actions {
+  margin-top: 0.6rem;
 }
 
 .storage-settings > p:first-child {

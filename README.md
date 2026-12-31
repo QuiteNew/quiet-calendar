@@ -369,6 +369,14 @@ length that alarm when they go off, with follow-ups kept. What is all day here
 is so there. Repeating blocks and reminders repeat on the same days there,
 without their skipped days. It is a copy that doesn't stay in sync.
 
+**Recently deleted** in Settings has what was deleted in the last 30 days, for
+when the undo bar is long gone: reminders, time blocks and checklists, and
+single habits and items taken off a list. Put back brings one back as it was, on
+every synced device, and the days a habit was gone count as on hold rather than
+missed. What another device deleted is there as well, and so is what an import
+took away. The list itself is only kept on this device and goes into no backup,
+holds the last 500 and can be emptied.
+
 A file can also be dropped anywhere on the app, or opened with the desktop app.
 An .ics file from another calendar, such as one exported from Google Calendar,
 Outlook or Apple Calendar, can be brought in with the same Import button. An
@@ -604,6 +612,8 @@ quiet-calendar/
 │   │   ├── icsImport.ts        # reads .ics files from other calendars
 │   │   ├── repeatRule.ts       # the days a repeat rule in one means
 │   │   ├── BackupSettings.tsx  # export and import buttons
+│   │   ├── bin.ts              # what was deleted lately, to put back
+│   │   ├── RecentlyDeleted.tsx # the card in Settings that shows it
 │   │   ├── EntryForm.tsx       # form to add and edit entries
 │   │   ├── DateField.tsx       # a day, picked from a small calendar
 │   │   ├── WeekdayPicker.tsx   # the seven weekdays to switch on and off
