@@ -14,7 +14,6 @@ import {
   blockOn,
   inOrder,
   isDone,
-  isRestDay,
   itemsOn,
   listsToTick,
   notedOn,
@@ -89,9 +88,10 @@ function dailySheet(
             if (!on.includes(item)) return null
             const yes = isDone(list, checks, item, day)
             // Today isn't over, so not yet done isn't missed, and nothing is
-            // missed on a day off.
+            // missed on a day off or with days left in the week for it.
             const pending =
-              !yes && (day === today || isRestDay(checks, list.id, day))
+              !yes &&
+              resultOn(list, checks, blocks, item, day, today) !== 'missed'
             if (!item.track) return pending ? null : done(yes)
             const number = notedOn(checks, item, day)
             if (pending) return number > 0 ? { number } : null

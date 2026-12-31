@@ -3,6 +3,7 @@ import { Icon } from '../Icon'
 import {
   MAX_HABIT_GOAL,
   MAX_HABIT_REMINDERS,
+  MAX_PER_WEEK,
   MAX_STARS,
 } from '../calendar/shape'
 import { DateField } from '../calendar/DateField'
@@ -92,8 +93,14 @@ export function HabitForm({
   const [unit, setUnit] = useState(editing?.track?.unit ?? '')
   const before = editing?.days?.length ? editing.days : ALL_DAYS
   const [days, setDays] = useState(before)
+  const [anyDays, setAnyDays] = useState(!!editing?.perWeek)
+  const [perWeek, setPerWeek] = useState(editing?.perWeek ?? 3)
   const moved =
-    editing && ALL_DAYS.some((d) => days.includes(d) !== before.includes(d))
+    editing &&
+    (anyDays
+      ? perWeek !== editing.perWeek
+      : !!editing.perWeek ||
+        ALL_DAYS.some((d) => days.includes(d) !== before.includes(d)))
   const [times, setTimes] = useState(editing?.reminders ?? [])
   const [colour, setColour] = useState(editing?.colour)
   const today = dayKey(new Date())
@@ -110,9 +117,13 @@ export function HabitForm({
     e.preventDefault()
     const name = title.trim()
     if (!name) return setError('Give it a name.')
-    if (days.length === 0) return setError('Pick at least one day.')
+    if (!anyDays && days.length === 0) {
+      return setError('Pick at least one day.')
+    }
     const on =
-      days.length === 7 ? undefined : ALL_DAYS.filter((d) => days.includes(d))
+      anyDays || days.length === 7
+        ? undefined
+        : ALL_DAYS.filter((d) => days.includes(d))
     const reminders = times.length > 0 ? [...new Set(times)].sort() : undefined
     if (paused && backOn && backOn <= pausedFrom) {
       return setError('It has to be back on after the pause starts.')
@@ -131,6 +142,7 @@ export function HabitForm({
     if (written.error) return setError(written.error)
     const rest = {
       days: on,
+      perWeek: anyDays ? perWeek : undefined,
       reminders,
       colour,
       pauses,
@@ -220,18 +232,55 @@ export function HabitForm({
       <ColourPicker colour={colour} onChange={setColour} />
 
       <fieldset className="field">
-        <legend>On these days</legend>
-        <WeekdayPicker
-          days={days}
-          onToggle={(d) => {
-            setError('')
-            setDays((x) =>
-              x.includes(d) ? x.filter((y) => y !== d) : [...x, d],
-            )
-          }}
-        />
+        <legend>How often</legend>
+        <div className="segmented">
+          {[false, true].map((x) => (
+            <label key={String(x)}>
+              <input
+                type="radio"
+                name="habit-any-days"
+                checked={anyDays === x}
+                onChange={() => {
+                  setError('')
+                  setAnyDays(x)
+                }}
+              />
+              {x ? 'Times a week' : 'On set days'}
+            </label>
+          ))}
+        </div>
+        {anyDays ? (
+          <p className="sentence">
+            <select
+              aria-label="How many times a week"
+              value={perWeek}
+              onChange={(e) => setPerWeek(Number(e.target.value))}
+            >
+              {Array.from({ length: MAX_PER_WEEK }, (_, i) => (
+                <option key={i} value={i + 1}>
+                  {i === 0 ? 'Once' : `${i + 1} times`}
+                </option>
+              ))}
+            </select>
+            a week
+          </p>
+        ) : (
+          <WeekdayPicker
+            days={days}
+            onToggle={(d) => {
+              setError('')
+              setDays((x) =>
+                x.includes(d) ? x.filter((y) => y !== d) : [...x, d],
+              )
+            }}
+          />
+        )}
         <small className="field-hint">
-          {days.length > 0 ? daysLabel(days) : 'No days yet'}
+          {anyDays
+            ? 'On any days from Monday to Sunday'
+            : days.length > 0
+              ? daysLabel(days)
+              : 'No days yet'}
           {moved &&
             `, from ${
               day === dayKey(new Date())
@@ -283,7 +332,9 @@ export function HabitForm({
           </button>
         )}
         <small className="field-hint">
-          Optional. Only on its days, and only until it is done.
+          {anyDays
+            ? 'Optional. Each day until it is done, and until the week has enough.'
+            : 'Optional. Only on its days, and only until it is done.'}
         </small>
       </fieldset>
 

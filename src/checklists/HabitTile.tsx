@@ -45,6 +45,7 @@ export function HabitTile({
     </button>
   )
 
+  const inARow = !!run && run.streak > 1 && habit.streak !== false
   const days = run && !ahead && (
     <>
       <span className="habit-run">
@@ -53,9 +54,15 @@ export function HabitTile({
             <DaySquare key={x.day} {...x} />
           ))}
         </span>
-        {run.streak > 1 && habit.streak !== false && (
+        {(run.week || inARow) && (
           <span>
-            {run.streak} in a row{run.freeUsed && ', free miss used'}
+            {[
+              run.week,
+              inARow && `${run.streak} in a row`,
+              inARow && run.freeUsed && 'free miss used',
+            ]
+              .filter(Boolean)
+              .join(', ')}
           </span>
         )}
       </span>

@@ -24,6 +24,7 @@ import {
   isRestDay,
   itemsOn,
 } from '../checklists/checklist.ts'
+import { isWanted, weekLabel } from '../checklists/perWeek.ts'
 import { lineOn } from '../daily/dayLine.ts'
 import { streakWarning, streaksAtRisk } from '../streaks/streaks.ts'
 import { noteButton, type HabitNote, type NoteButton } from './habitNote.ts'
@@ -73,7 +74,10 @@ function goalReminder(list: Checklist, day: string): Omit<Alert, 'at'> | null {
 
 /** What a habit's reminder says: how far it has got, if it is counted. */
 function habitProgress(habit: ChecklistItem, checks: DayChecks[], day: string) {
-  if (!habit.track) return 'Not done yet today'
+  if (!habit.track) {
+    const week = weekLabel(checks, habit, day, day)
+    return week ? `${week} so far` : 'Not done yet today'
+  }
   const { goal, unit } = habit.track
   const amount = amountOn(checks, habit, day)
   return `${amount} of ${goal}${unit ? ` ${unit}` : ''} so far`
@@ -116,8 +120,11 @@ function checklistAlerts(
       }
       if (!isActiveOn(list, key, blocks)) continue
       if (isRestDay(checks, list.id, key)) continue
-      const items = itemsOn(list, key, checks)
-      const left = items.filter((x) => !isDone(list, checks, x, key))
+      const done = (x: ChecklistItem) => isDone(list, checks, x, key)
+      const items = itemsOn(list, key, checks).filter(
+        (x) => done(x) || isWanted(checks, x, key),
+      )
+      const left = items.filter((x) => !done(x))
       if (left.length === 0) continue
       if (listAt !== null) {
         alerts.push({
@@ -241,6 +248,7 @@ export function stillDue(
     const list = checklists.find((x) => x.items.some((y) => y.id === id))
     const habit = list?.items.find((x) => x.id === id)
     if (!list || !habit || isDone(list, checks, habit, day)) return []
+    if (!isWanted(checks, habit, day)) return []
     return [
       {
         ...alert,

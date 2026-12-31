@@ -217,14 +217,27 @@ export function withPause(
   return changed
 }
 
+/** What a habit is for: certain weekdays, or a number of times a week. */
+type Rule = Pick<ChecklistItem, 'days' | 'perWeek'>
+
+/** What `item` was for on `day`, and since when. */
+export function ruleOn(
+  item: ChecklistItem,
+  day: string,
+): Rule & { from: string } {
+  const earlier = item.earlier ?? []
+  const before = earlier.filter((x) => x.until <= day).at(-1)?.until ?? ''
+  const { days, perWeek } = earlier.find((x) => day < x.until) ?? item
+  return { days, perWeek, from: before > item.since ? before : item.since }
+}
+
 /**
- * Whether `item` is for `day`: one of its weekdays, as they were then, and
- * not while it is on hold.
+ * Whether `item` can be for `day`: one of its weekdays, as they were then, or
+ * any for a number of times a week, and not while it is on hold.
  */
 export function isDue(item: ChecklistItem, day: string): boolean {
   if (pauseOn(item, day)) return false
-  const before = item.earlier?.find((x) => day < x.until)
-  const days = before ? before.days : item.days
+  const { days } = ruleOn(item, day)
   return !days?.length || days.includes(weekdayOf(fromDayKey(day)))
 }
 
@@ -260,26 +273,35 @@ const sameDays = (a: number[] = [], b: number[] = []) =>
     (d) => (!a.length || a.includes(d)) === (!b.length || b.includes(d)),
   )
 
-/** The habit for the weekdays `days` from the day `from` on. */
-export function withDays(
+const sameRule = (a: Rule, b: Rule) =>
+  a.perWeek === b.perWeek && (!!a.perWeek || sameDays(a.days, b.days))
+
+/** The habit for the weekdays or times a week in `rule` from `from` on. */
+export function withRule(
   habit: ChecklistItem,
-  days: number[] | undefined,
+  { days, perWeek }: Rule,
   from: string,
 ): ChecklistItem {
-  if (sameDays(habit.days, days)) return habit
+  const rule = { days, perWeek }
+  if (sameRule(habit, rule)) return habit
   const earlier: NonNullable<ChecklistItem['earlier']> = []
   for (const x of [
     ...(habit.earlier ?? []),
-    { days: habit.days, until: from },
+    {
+      days: habit.days,
+      ...(habit.perWeek ? { perWeek: habit.perWeek } : {}),
+      until: from,
+    },
   ]) {
     if ((earlier.at(-1)?.until ?? habit.since) >= from) break
     earlier.push({ ...x, until: x.until < from ? x.until : from })
   }
   // Back to what it was until then: nothing to tell apart any more.
-  while (earlier.length > 0 && sameDays(earlier.at(-1)!.days, days)) {
+  while (earlier.length > 0 && sameRule(earlier.at(-1)!, rule)) {
     earlier.pop()
   }
-  const changed: ChecklistItem = { ...habit, days, earlier }
+  const changed: ChecklistItem = { ...habit, ...rule, earlier }
+  if (!perWeek) delete changed.perWeek
   if (earlier.length === 0) delete changed.earlier
   return changed
 }

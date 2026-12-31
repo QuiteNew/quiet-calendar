@@ -12,7 +12,9 @@ import {
   isRestDay,
   itemsOn,
   notedOn,
+  ruleOn,
 } from './checklist.ts'
+import { countsAsMiss, isWanted } from './perWeek.ts'
 import { freeOn, monthOf, type FreeMiss } from '../streaks/freeMiss.ts'
 
 /** How a day went for one item: done, missed, still open today, or not on. */
@@ -45,6 +47,7 @@ export interface ItemStats {
 /** What `day` holds for every item of a list alike. */
 interface ListDay {
   day: string
+  checks: DayChecks[]
   /** The items on the list that day. */
   on: ChecklistItem[]
   /** Ids of the items ticked, or null for a goal, whose steps keep their own. */
@@ -63,6 +66,7 @@ export function listDay(
   if (day > today || !isActiveOn(list, day, blocks)) return null
   return {
     day,
+    checks,
     on: itemsOn(list, day, checks),
     done: list.kind === 'goal' ? null : doneOn(checks, list.id, day),
     rest: isRestDay(checks, list.id, day),
@@ -76,13 +80,15 @@ export function resultIn(
   today: string,
 ): DayResult {
   if (!listOnDay || !listOnDay.on.includes(item)) return null
-  const { day, done } = listOnDay
+  const { day, done, checks } = listOnDay
   if (done ? done.includes(item.id) : !!item.doneOn && item.doneOn <= day) {
     return 'done'
   }
   // On a day off, what wasn't done doesn't count either way.
   if (listOnDay.rest) return null
-  return day === today ? 'open' : 'missed'
+  // One for a number of times a week isn't for every day of it.
+  if (day === today) return isWanted(checks, item, day) ? 'open' : null
+  return countsAsMiss(checks, item, day) ? 'missed' : null
 }
 
 /** How `item` went on `day`. */
@@ -273,7 +279,8 @@ export interface WeekdayShare {
 /**
  * For each weekday, how often the items of a list ticked each day were done
  * on it over the days of `stats`, from listStats, counting every item on
- * every day. It takes the statistics the view has already worked out.
+ * every day. It takes the statistics the view has already worked out. A habit
+ * for a number of times a week is left out, as it is only missed at its end.
  */
 export function weekdayShares(stats: ItemStats[]): WeekdayShare[] {
   const shares = Array.from({ length: 7 }, (_, weekday) => ({
@@ -281,9 +288,10 @@ export function weekdayShares(stats: ItemStats[]): WeekdayShare[] {
     done: 0,
     counted: 0,
   }))
-  for (const { days } of stats) {
+  for (const { item, days } of stats) {
     for (const { day, result } of days) {
       if (result !== 'done' && result !== 'missed') continue
+      if (ruleOn(item, day).perWeek) continue
       const share = shares[weekdayOf(fromDayKey(day))]
       share.counted++
       if (result === 'done') share.done++

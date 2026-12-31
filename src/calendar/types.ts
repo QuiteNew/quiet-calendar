@@ -149,11 +149,13 @@ export interface ChecklistItem {
   colour?: string
   /** For a habit, the weekdays it is for (Monday = 0). Every day if missing. */
   days?: number[]
+  /** For a habit, how many times a week it is for, on any days, up to 6. */
+  perWeek?: number
   /**
-   * The weekdays it was for before they were changed, oldest first, each up to
-   * the day before `until`. Days gone by keep counting the way they did.
+   * What it was for before that was changed, oldest first, each up to the day
+   * before `until`. Days gone by keep counting the way they did.
    */
-  earlier?: { days?: number[]; until: string }[]
+  earlier?: { days?: number[]; perWeek?: number; until: string }[]
   /** False for a habit whose streak isn't shown or warned about. */
   streak?: boolean
   /** What its streak earns, or for something to avoid, the days since. */
@@ -177,7 +179,14 @@ export interface Reward {
 /** What the habit form sets besides the name. */
 export type HabitFields = Pick<
   ChecklistItem,
-  'track' | 'days' | 'colour' | 'reminders' | 'pauses' | 'streak' | 'rewards'
+  | 'track'
+  | 'days'
+  | 'perWeek'
+  | 'colour'
+  | 'reminders'
+  | 'pauses'
+  | 'streak'
+  | 'rewards'
 >
 
 /** From one day up to the day before another, or until further notice. */

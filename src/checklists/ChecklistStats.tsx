@@ -125,7 +125,8 @@ function DailyStats({
                   lists.every((x) => x.streak !== false) &&
                     s.item.streak !== false &&
                     `Streak ${s.streak}, best ${s.best}`,
-                  s.counted > 0 && `${s.done} of ${s.counted} days`,
+                  s.counted > 0 &&
+                    `${s.done} of ${s.counted} ${s.item.perWeek ? 'times' : 'days'}`,
                   s.average !== undefined &&
                     `average ${average(s.average)} of ${s.item.track!.goal} ${s.item.track!.unit ?? ''}`,
                 ]

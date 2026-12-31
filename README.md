@@ -204,20 +204,25 @@ it: a checkbox, a bar to drag along, a row of stars, or a ring, a ball or a
 glass that fills up, with a goal for the day such as 8 glasses. It counts as
 done once the goal is reached. A habit can be for certain weekdays only: on the
 others it isn't missed and doesn't break its streak, and changing its days later
-leaves the days gone by as they were. Each can have a colour of its own, which
-its statistics take too. It can also remind at times of its own, such as water
-at 9:00, 12:00 and 15:00, on its days and until it is done, saying how far it
-has got. The reminder has a button to note it right there: one more glass, or
-done. The notification itself has it too, in the desktop app, the Android app
-and in browsers that can show one, such as Chrome and Edge. Pressing it opens
-nothing, except on Android, where the app starts to note it and goes back behind
-what was on the screen. The ones for today are on the Today page as well, to
-track without opening the tab. One can be put on hold, say the gym while ill,
-until a set day or until it is switched back; those days don't count as missed
-and keep the streak. Each shows how its last seven days went and how many in a
-row it was done. Habits have streaks, missed days, days off and a reminder like
-any checklist. In the statistics, a counted one has a chart of how much was done
-each day.
+leaves the days gone by as they were. Or it can be for a number of times a week,
+on any days from Monday to Sunday, such as the gym three times. Its tile says
+how often it was done this week, and it isn't asked for or reminded of any more
+once that is enough. It only counts as missed when too few days are left in the
+week, once for each time that is short, so the streak goes on over the days
+between. A week with days off, or in which it began or was on hold, asks for
+fewer. Each can have a colour of its own, which its statistics take too. It can
+also remind at times of its own, such as water at 9:00, 12:00 and 15:00, on its
+days and until it is done, saying how far it has got. The reminder has a button
+to note it right there: one more glass, or done. The notification itself has it
+too, in the desktop app, the Android app and in browsers that can show one, such
+as Chrome and Edge. Pressing it opens nothing, except on Android, where the app
+starts to note it and goes back behind what was on the screen. The ones for
+today are on the Today page as well, to track without opening the tab. One can
+be put on hold, say the gym while ill, until a set day or until it is switched
+back; those days don't count as missed and keep the streak. Each shows how its
+last seven days went and how many in a row it was done. Habits have streaks,
+missed days, days off and a reminder like any checklist. In the statistics, a
+counted one has a chart of how much was done each day.
 
 Days since, under the lists, is for things to avoid, such as smoking or a late
 coffee. Each counts the days since it last happened, with a bar to the next
@@ -326,12 +331,12 @@ each item's days done in the last 30, its share done and its streaks, then a
 sheet for every checklist. For lists ticked each day the days run down the left
 and the items across the top, with 1 on green for done and 0 on red for not
 done, and an empty cell on a day the item wasn't on the list yet or a habit
-isn't for that weekday, or today for what isn't done yet. A counted habit has
-how much was done each day instead, on green once it reached its goal, and its
-average a day in the summary. A goal's sheet lists its steps and the day each
-was done. The time blocks that keep a streak are in the summary and share a
-sheet, and the day's energy and the minutes focused each have a sheet of their
-own.
+isn't for that weekday or could still be done later in the week, or today for
+what isn't done yet. A counted habit has how much was done each day instead, on
+green once it reached its goal, and its average a day in the summary. A goal's
+sheet lists its steps and the day each was done. The time blocks that keep a
+streak are in the summary and share a sheet, and the day's energy and the
+minutes focused each have a sheet of their own.
 
 Entries are saved in the browser. When sync is turned on, every change is also
 sent to your server and the other devices pick it up within half a minute. If
@@ -619,6 +624,7 @@ quiet-calendar/
 │   │   ├── HabitChart.tsx      # how much of a habit was done each day
 │   │   ├── mergeChecks.ts      # a day ticked on two devices put together
 │   │   ├── mergeLists.ts       # a list changed on two devices put together
+│   │   ├── perWeek.ts          # habits for a number of times a week
 │   │   ├── stats.ts            # streaks, the last 30 days, missed days
 │   │   ├── ChecklistStats.tsx  # the Statistics view
 │   │   ├── WeekdayBars.tsx     # a bar for each weekday

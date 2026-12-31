@@ -12,6 +12,7 @@ import {
 } from './checklist'
 import { longDate } from './dayNames'
 import { HabitTile } from './HabitTile'
+import { isWanted } from './perWeek'
 import { useHabitRuns } from './useHabitRuns'
 import { freeMissOf } from '../streaks/freeMiss'
 
@@ -55,7 +56,12 @@ export function Habits({
   }
   const freeMiss = freeMissOf(checklists)
   const runs = useHabitRuns(saved, checks, day, today, freeMiss)
-  const done = habits.filter((x) => isDone(list, checks, x, day)).length
+  const isDoneNow = (x: ChecklistItem) => isDone(list, checks, x, day)
+  const done = habits.filter(isDoneNow).length
+  // One that was done often enough this week isn't asked for any more.
+  const counted = habits.filter(
+    (x) => isDoneNow(x) || isWanted(checks, x, day),
+  ).length
   const off = isRestDay(checks, HABITS, day)
   return (
     <section className="card checklist" aria-labelledby="habits-title">
@@ -65,7 +71,11 @@ export function Habits({
           {habits.length > 0 && (
             <p className="checklist-meta">
               {off && 'Day off · '}
-              {ahead ? 'Not yet' : `${done} of ${habits.length} done`}
+              {ahead
+                ? 'Not yet'
+                : counted === 0
+                  ? 'Done for the week'
+                  : `${done} of ${counted} done`}
             </p>
           )}
         </div>
@@ -124,7 +134,7 @@ export function Habits({
         ))}
       <div className="checklist-all">
         <button onClick={onNew}>New habit</button>
-        {habits.length > done && (
+        {counted > done && (
           <button
             title="What isn't done this day won't count as missed"
             onClick={() => onRestDay(!off)}

@@ -14,6 +14,7 @@ import {
   resultOn,
   type Run,
 } from '../checklists/stats.ts'
+import { countsAsMiss } from '../checklists/perWeek.ts'
 import { freeMissOf, freeOn, monthOf, type FreeMiss } from './freeMiss.ts'
 
 /*
@@ -215,7 +216,9 @@ export function streaksAtRisk(
         list,
         list.items.filter(
           (item) =>
-            item.streak !== false && resultIn(listOnDay, item, day) === 'open',
+            item.streak !== false &&
+            resultIn(listOnDay, item, day) === 'open' &&
+            countsAsMiss(checks, item, day),
         ),
         checks,
         blocks,

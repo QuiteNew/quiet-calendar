@@ -1,6 +1,7 @@
 import type { Checklist, ChecklistItem, DayChecks } from '../calendar/types'
 import { HABITS, isDone, itemsOn } from './checklist'
 import { HabitTile } from './HabitTile'
+import { isWanted } from './perWeek'
 import { useHabitRuns } from './useHabitRuns'
 import { freeMissOf } from '../streaks/freeMiss'
 
@@ -19,14 +20,17 @@ export function HabitsToday({ checklists, checks, day, ...rest }: Props) {
   const runs = useHabitRuns(list, checks, day, day, freeMissOf(checklists))
   const habits = list ? itemsOn(list, day, checks) : []
   if (!list || habits.length === 0) return null
-  const done = habits.filter((x) => isDone(list, checks, x, day)).length
+  const isDoneNow = (x: ChecklistItem) => isDone(list, checks, x, day)
+  const done = habits.filter(isDoneNow).length
+  // One that was done often enough this week isn't asked for any more.
+  const counted = habits.filter(
+    (x) => isDoneNow(x) || isWanted(checks, x, day),
+  ).length
   return (
     <section aria-labelledby="today-habits">
       <h2 className="section-title" id="today-habits">
         {list.title},{' '}
-        {done === habits.length
-          ? 'all done'
-          : `${done} of ${habits.length} done`}
+        {done === counted ? 'all done' : `${done} of ${counted} done`}
       </h2>
       <ul className="habits">
         {habits.map((habit) => (

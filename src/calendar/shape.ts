@@ -158,10 +158,19 @@ const isAmounts = (v: unknown) =>
 
 const isTexts = (v: unknown) => isObject(v) && Object.values(v).every(isText)
 
+/** Every day of the week is a habit for all days. */
+export const MAX_PER_WEEK = 6
+
+const isPerWeek = (v: unknown) => isWhole(v, 1, MAX_PER_WEEK)
+
 const isEarlier = (v: unknown) =>
   Array.isArray(v) &&
   v.every(
-    (x) => isObject(x) && optional(x.days, isWeekdays) && isDayKey(x.until),
+    (x) =>
+      isObject(x) &&
+      optional(x.days, isWeekdays) &&
+      optional(x.perWeek, isPerWeek) &&
+      isDayKey(x.until),
   )
 
 const isRewards = (v: unknown) =>
@@ -199,6 +208,7 @@ function isItem(v: unknown): v is ChecklistItem {
     ) &&
     optional(v.colour, isText) &&
     optional(v.days, isWeekdays) &&
+    optional(v.perWeek, isPerWeek) &&
     optional(v.earlier, isEarlier) &&
     optional(v.pauses, isPauses) &&
     optional(v.streak, isYesNo) &&

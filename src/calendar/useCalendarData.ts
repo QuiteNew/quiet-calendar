@@ -15,7 +15,7 @@ import {
   setText,
   toggleCheck,
   toggleGoalItem,
-  withDays,
+  withRule,
 } from '../checklists/checklist'
 import { changedList, stampedList } from '../checklists/mergeLists'
 import { setLine } from '../daily/dayLine'
@@ -382,14 +382,14 @@ export function useCalendarData() {
      */
     updateHabit: (
       id: string,
-      { days, ...fields }: HabitFields & { title: string },
+      { days, perWeek, ...fields }: HabitFields & { title: string },
       day: string,
     ) =>
       setData((d) => {
         const list = d.checklists.find((x) => x.id === HABITS)
         const old = list?.items.find((x) => x.id === id)
         if (!list || !old) return d
-        const habit = withDays({ ...old, ...fields }, days, day)
+        const habit = withRule({ ...old, ...fields }, { days, perWeek }, day)
         const changed = listChanged(d, {
           ...list,
           items: list.items.map((x) => (x === old ? habit : x)),
