@@ -171,6 +171,10 @@ export function Settings({
             </dt>
             <dd>Back to today in the week, month or checklists</dd>
             <dt>
+              <kbd>G</kbd>
+            </dt>
+            <dd>Go to a date in the week, month or checklists</dd>
+            <dt>
               <kbd>←</kbd> <kbd>→</kbd>
             </dt>
             <dd>Previous or next week, month or checklist day</dd>

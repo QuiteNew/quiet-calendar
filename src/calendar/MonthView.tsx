@@ -3,13 +3,24 @@ import { hueOf } from '../colours'
 import { useNow } from '../useNow'
 import { useSlideDirection, useSwipe } from '../useSwipe'
 import { AgendaRow } from './AgendaRow'
-import { DAY_MS, addDays, dayForKey, isSameDay, startOfWeek } from './dates'
+import {
+  DAY_MS,
+  addDays,
+  dayForKey,
+  dayKey,
+  dayWithin,
+  fromDayKey,
+  isSameDay,
+  startOfWeek,
+} from './dates'
 import { isAhead, itemsOn, type DayItem } from './day'
 import type { Reminder, TimeBlock } from './types'
 
 interface Props {
   /** The first day of the month to show. */
   month: Date
+  /** The day gone to from the header, as 2026-12-24, picked to start with. */
+  goneTo?: string
   reminders: Reminder[]
   blocks: TimeBlock[]
   /** Opens a reminder, with the day it goes off on that was picked. */
@@ -27,10 +38,11 @@ const SHOWN = 3
  * The month as a grid of weeks, from the day weeks start on, with each day's
  * first few entries. Picking a day lists everything on it under the grid. A day
  * picked stays picked while its month is shown; give the view a new `key` to
- * forget it in the same month too, as Today does.
+ * forget it in the same month too, as Today and going to a date do.
  */
 export function MonthView({
   month,
+  goneTo,
   reminders,
   blocks,
   onEditReminder,
@@ -41,11 +53,11 @@ export function MonthView({
   const [chosen, setChosen] = useState<{ month: number; day: Date } | null>(
     null,
   )
-  const thisMonth =
-    now.getMonth() === month.getMonth() &&
-    now.getFullYear() === month.getFullYear()
+  const last = new Date(month.getFullYear(), month.getMonth() + 1, 0)
   const picked =
-    chosen?.month === month.getTime() ? chosen.day : thisMonth ? now : month
+    chosen?.month === month.getTime()
+      ? chosen.day
+      : fromDayKey(dayWithin(dayKey(month), dayKey(last), goneTo, dayKey(now)))
   const setPicked = (day: Date) => setChosen({ month: month.getTime(), day })
 
   // Only the picked day is in the tab order, and the keys above move it,
@@ -79,7 +91,6 @@ export function MonthView({
   // Whole weeks from the first day of the week on or before the 1st to the
   // end of the month.
   const first = startOfWeek(month)
-  const last = new Date(month.getFullYear(), month.getMonth() + 1, 0)
   const span = Math.round((last.getTime() - first.getTime()) / DAY_MS)
   const weeks = Math.floor(span / 7) + 1
   const days = Array.from({ length: weeks * 7 }, (_, i) => addDays(first, i))

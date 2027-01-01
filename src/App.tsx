@@ -6,16 +6,19 @@ import { EntryForm, type Editing } from './calendar/EntryForm'
 import { ListView } from './calendar/ListView'
 import { TodayView } from './calendar/TodayView'
 import { WeekView } from './calendar/WeekView'
+import { DateJump } from './calendar/DateJump'
 import {
   DAY_MS,
   addDays,
   dayKey,
+  dayWithin,
   formatTime,
   fromDayKey,
   isSameDay,
   shortDay,
   startOfDay,
   startOfWeek,
+  yearIfOther,
 } from './calendar/dates'
 import { MonthView } from './calendar/MonthView'
 import { onceAt, onceOn, saysTheSame, type NewEntry } from './calendar/oneDay'
@@ -116,7 +119,10 @@ function App() {
       }),
     [],
   )
-  const [todayPresses, setTodayPresses] = useState(0)
+  /** The day gone to from the header, none after Today, and how often. */
+  const [goneTo, setGoneTo] = useState<{ day?: string; times: number }>({
+    times: 0,
+  })
   // Counts presses of /, so the List view focuses its search on each one.
   const [searchPresses, setSearchPresses] = useState(0)
   const [month, setMonth] = useState(() => firstOfMonth(new Date()))
@@ -506,8 +512,19 @@ function App() {
     setWeekStart(startOfWeek(new Date()))
     setMonth(firstOfMonth(new Date()))
     setCheckDay(startOfDay(new Date()))
-    setTodayPresses((n) => n + 1)
+    setGoneTo(({ times }) => ({ times: times + 1 }))
   }
+  /** Goes to a day picked in the header. The checklists have one of their own. */
+  const goTo = (day: string) => {
+    const date = fromDayKey(day)
+    if (view === 'checklists') return setCheckDay(date)
+    setWeekStart(startOfWeek(date))
+    setMonth(firstOfMonth(date))
+    setGoneTo(({ times }) => ({ day, times: times + 1 }))
+  }
+  /** The day that calendar opens on: the one gone to or today, if shown. */
+  const dayFrom = (first: Date, last: Date) =>
+    dayWithin(dayKey(first), dayKey(last), goneTo.day, dayKey(new Date()))
 
   // The Checklists tab's views in the order of their switch, which [ and ]
   // move through.
@@ -580,22 +597,39 @@ function App() {
       <main>
         <header className="page-header">
           <div>
-            <h1>
-              {view === 'today'
-                ? 'Today'
-                : view === 'week'
-                  ? weekRange(weekStart)
-                  : view === 'month'
-                    ? month.toLocaleDateString(undefined, {
-                        month: 'long',
-                        year: 'numeric',
-                      })
-                    : view === 'list'
-                      ? 'All entries'
-                      : view === 'checklists'
-                        ? 'Checklists'
-                        : 'Settings'}
-            </h1>
+            {view === 'week' ? (
+              <DateJump
+                key={view}
+                title
+                text={weekRange(weekStart)}
+                day={dayFrom(weekStart, addDays(weekStart, 6))}
+                onGo={goTo}
+              />
+            ) : view === 'month' ? (
+              <DateJump
+                key={view}
+                title
+                text={month.toLocaleDateString(undefined, {
+                  month: 'long',
+                  year: 'numeric',
+                })}
+                day={dayFrom(
+                  month,
+                  new Date(month.getFullYear(), month.getMonth() + 1, 0),
+                )}
+                onGo={goTo}
+              />
+            ) : (
+              <h1>
+                {view === 'today'
+                  ? 'Today'
+                  : view === 'list'
+                    ? 'All entries'
+                    : view === 'checklists'
+                      ? 'Checklists'
+                      : 'Settings'}
+              </h1>
+            )}
             {view === 'today' && (
               <p className="page-sub">
                 {new Date().toLocaleDateString(undefined, {
@@ -609,7 +643,11 @@ function App() {
               <p className="page-sub">How each checklist has gone</p>
             )}
             {view === 'checklists' && checklistMode === 'week' && (
-              <p className="page-sub">{weekRange(startOfWeek(checkDay))}</p>
+              <DateJump
+                text={weekRange(startOfWeek(checkDay))}
+                day={dayKey(checkDay)}
+                onGo={goTo}
+              />
             )}
             {view === 'checklists' && checklistMode === 'month' && (
               <p className="page-sub">How each day went</p>
@@ -618,14 +656,19 @@ function App() {
               <p className="page-sub">What was left undone this past week</p>
             )}
             {view === 'checklists' && checklistMode === 'day' && (
-              <p className="page-sub">
-                {isSameDay(checkDay, new Date()) && 'Today, '}
-                {checkDay.toLocaleDateString(undefined, {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'long',
-                })}
-              </p>
+              <DateJump
+                text={`${isSameDay(checkDay, new Date()) ? 'Today, ' : ''}${checkDay.toLocaleDateString(
+                  undefined,
+                  {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: yearIfOther(checkDay),
+                  },
+                )}`}
+                day={dayKey(checkDay)}
+                onGo={goTo}
+              />
             )}
           </div>
           {(onCalendar || stepping) && (
@@ -991,8 +1034,9 @@ function App() {
         )}
         {view === 'month' && (
           <MonthView
-            key={todayPresses}
+            key={goneTo.times}
             month={month}
+            goneTo={goneTo.day}
             reminders={reminders}
             blocks={blocks}
             onEditReminder={editReminder}
@@ -1003,7 +1047,7 @@ function App() {
         {view === 'week' && (
           <WeekView
             weekStart={weekStart}
-            todayPresses={todayPresses}
+            goneTo={goneTo}
             reminders={reminders}
             blocks={blocks}
             onEditReminder={editReminder}

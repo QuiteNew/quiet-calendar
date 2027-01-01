@@ -123,6 +123,9 @@ one notification a day, and only while nothing is written yet. Pressing it opens
 Today with the cursor in the line, or, when it was left until another day, your
 lines at the day it was for.
 
+The date at the top of the week, the month and the checklists opens a small
+calendar to go to any other, however far away.
+
 The month view shows the month as weeks from Monday, or from Sunday when
 **Week** in Settings says so, with each day's first few entries in the grid, or
 a dot for each on a phone. Picking a day lists everything on it underneath, and
@@ -133,14 +136,14 @@ change the month.
 
 On a computer, a few keys do what the buttons do: **N** adds an entry, or a
 checklist on the Checklists tab, **T** goes back to today in the week, month or
-checklists, the left and right arrows move to the previous or next week, month
-or checklist day, and **1** to **6** open Today, Week, Month, List, Checklists
-and Settings. On the Checklists tab, **[** and **]** move to the view before or
-after: Day, Month, Missed and Statistics. With a time block or a reminder in the
-week focused, **Alt** and the arrows move it by a quarter hour or a day, and
-**Alt+Shift** with up and down moves a block's end. **Delete** removes the
-focused entry, which can be undone like any delete. Settings lists them all in a
-Keyboard card.
+checklists, **G** goes to a date there, the left and right arrows move to the
+previous or next week, month or checklist day, and **1** to **6** open Today,
+Week, Month, List, Checklists and Settings. On the Checklists tab, **[** and
+**]** move to the view before or after: Day, Month, Missed and Statistics. With
+a time block or a reminder in the week focused, **Alt** and the arrows move it
+by a quarter hour or a day, and **Alt+Shift** with up and down moves a block's
+end. **Delete** removes the focused entry, which can be undone like any delete.
+Settings lists them all in a Keyboard card.
 
 The week view shows the seven days of the week by hour, Monday to Sunday or
 Sunday to Saturday as picked in Settings. Where nothing was picked, it follows
@@ -622,6 +625,8 @@ quiet-calendar/
 │   │   ├── RecentlyDeleted.tsx # the card in Settings that shows it
 │   │   ├── EntryForm.tsx       # form to add and edit entries
 │   │   ├── DateField.tsx       # a day, picked from a small calendar
+│   │   ├── DateJump.tsx        # the date in the header, to go to another
+│   │   ├── DayPanel.tsx        # that calendar, which both open
 │   │   ├── WeekdayPicker.tsx   # the seven weekdays to switch on and off
 │   │   ├── backupSize.ts       # how many days a backup file has something on
 │   │   ├── TimeField.tsx       # a time, typed or picked from a list

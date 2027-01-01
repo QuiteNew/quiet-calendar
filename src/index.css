@@ -375,6 +375,36 @@ button.primary {
   padding: 0;
 }
 
+/* The date shown, which opens a calendar to go to another. It lines up with
+   plain titles, and only its background reaches past them. */
+.date-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: -0.15rem -0.5rem;
+  padding: 0.15rem 0.5rem;
+  border: none;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+}
+
+.date-jump:hover,
+.date-jump[aria-expanded='true'] {
+  background: var(--accent-soft);
+}
+
+.date-jump .icon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--muted);
+}
+
 /* Settings */
 
 /* Cards flow into columns, so a short card doesn't leave a gap. */
@@ -4289,8 +4319,8 @@ textarea::placeholder {
   }
 }
 
-/* The smallest phones, where three buttons and New checklist are a tight fit. */
-@media (max-width: 335px) {
+/* Narrow phones, where three buttons and New checklist are a tight fit. */
+@media (max-width: 385px) {
   .page-actions .primary {
     gap: 0.25rem;
     padding-inline: 0.7rem;

@@ -20,8 +20,10 @@ import type { Checklist, DayChecks, Reminder, TimeBlock } from './types'
 import {
   addDays,
   dayKey,
+  dayWithin,
   formatHour,
   formatTime,
+  fromDayKey,
   isSameDay,
   minutesIntoDay,
   dayOfWeek,
@@ -33,8 +35,11 @@ const HOURS = Array.from({ length: 24 }, (_, h) => h)
 
 interface Props {
   weekStart: Date
-  /** Goes up each time Today is pressed, so the phone view jumps back to today. */
-  todayPresses?: number
+  /**
+   * The day gone to from the header, or none for today. `times` goes up with
+   * each time, so the phone view goes there from a day picked since.
+   */
+  goneTo: { day?: string; times: number }
   reminders: Reminder[]
   blocks: TimeBlock[]
   /** Opens a reminder, with the day it goes off on that was picked. */
@@ -239,7 +244,7 @@ function BlockTitle({
 
 export function WeekView({
   weekStart,
-  todayPresses = 0,
+  goneTo,
   reminders,
   blocks,
   onEditReminder,
@@ -262,21 +267,27 @@ export function WeekView({
   )
 
   // On a phone only one day fits. The picked day belongs to the week it was
-  // picked in and is forgotten when Today is pressed; otherwise the view shows
-  // today, or the first day in other weeks.
+  // picked in and is forgotten when another is gone to from the header;
+  // otherwise the view shows that one, today, or the first day in other weeks.
   const phone = useMediaQuery(PHONE_QUERY)
   const [picked, setPicked] = useState<{
     week: number
     day: number
-    todayPresses: number
+    times: number
   } | null>(null)
-  const thisWeek = days.some((d) => isSameDay(d, now))
   const pickedDay =
-    picked?.week === weekStart.getTime() && picked.todayPresses === todayPresses
+    picked?.week === weekStart.getTime() && picked.times === goneTo.times
       ? picked.day
-      : thisWeek
-        ? dayOfWeek(now)
-        : 0
+      : dayOfWeek(
+          fromDayKey(
+            dayWithin(
+              dayKey(days[0]),
+              dayKey(days[6]),
+              goneTo.day,
+              dayKey(now),
+            ),
+          ),
+        )
   const shownDays = phone ? [days[pickedDay]] : days
   const body = useRef<HTMLDivElement>(null)
 
@@ -414,12 +425,12 @@ export function WeekView({
   const moveDay = (by: number) => {
     const day = pickedDay + by
     if (day >= 0 && day < 7) {
-      setPicked({ week: weekStart.getTime(), day, todayPresses })
+      setPicked({ week: weekStart.getTime(), day, times: goneTo.times })
       return
     }
     const step = day < 0 ? -1 : 1
     const week = addDays(weekStart, 7 * step).getTime()
-    setPicked({ week, day: day - 7 * step, todayPresses })
+    setPicked({ week, day: day - 7 * step, times: goneTo.times })
     onStep(step)
   }
 
@@ -480,7 +491,11 @@ export function WeekView({
               tabIndex={i === pickedDay ? 0 : -1}
               className={isSameDay(day, now) ? 'today' : undefined}
               onClick={() =>
-                setPicked({ week: weekStart.getTime(), day: i, todayPresses })
+                setPicked({
+                  week: weekStart.getTime(),
+                  day: i,
+                  times: goneTo.times,
+                })
               }
             >
               <span aria-hidden>

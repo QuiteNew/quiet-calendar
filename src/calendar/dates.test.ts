@@ -4,6 +4,7 @@ import {
   addDays,
   dayOfWeek,
   dayKey,
+  dayWithin,
   formatTime,
   fromDayKey,
   inWeekOrder,
@@ -91,4 +92,17 @@ test('going back over a day the place left out gets past it', () => {
   } finally {
     process.env.TZ = before
   }
+})
+
+test('a week or month opens on the day gone to, then today, then its first', () => {
+  const week = ['2026-12-28', '2027-01-03'] as const
+  assert.equal(dayWithin(...week, '2026-12-30', '2027-01-01'), '2026-12-30')
+  assert.equal(dayWithin(...week, undefined, '2027-01-01'), '2027-01-01')
+  // A day gone to in another week doesn't count here.
+  assert.equal(dayWithin(...week, '2027-03-18', '2027-01-01'), '2027-01-01')
+  assert.equal(dayWithin(...week, '2027-03-18', '2027-01-04'), '2026-12-28')
+  assert.equal(dayWithin(...week, '2026-12-27'), '2026-12-28')
+  // Both ends belong to it.
+  assert.equal(dayWithin(...week, '2026-12-28', '2027-01-01'), '2026-12-28')
+  assert.equal(dayWithin(...week, '2027-01-03', '2027-01-01'), '2027-01-03')
 })

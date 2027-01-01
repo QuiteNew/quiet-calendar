@@ -102,6 +102,16 @@ export function fromDayKey(key: string): Date {
   return new Date(y, m - 1, d)
 }
 
+/**
+ * The day to be at in what is shown from `first` to `last`: the first of
+ * `wanted` that is in there, or else `first`. All are written as 2026-12-21.
+ */
+export const dayWithin = (
+  first: string,
+  last: string,
+  ...wanted: (string | undefined)[]
+) => wanted.find((day) => day && day >= first && day <= last) ?? first
+
 /** Formats a date as the value a `datetime-local` input expects. */
 export function toLocalInputValue(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
