@@ -71,6 +71,17 @@ test("a block's line shows its length, alert and note", () => {
     entryMeta(item({ ...block, alertMinutesBefore: 5, description: 'Laptop' })),
     '2 hours 30 minutes, alert 5 minutes before · Laptop',
   )
+  const meta = (alertMinutesBefore: number, alertEarlier?: number) =>
+    entryMeta(item({ ...block, alertMinutesBefore, alertEarlier }))
+  assert.equal(
+    meta(60, 1440),
+    '2 hours 30 minutes, alert 1 day before and 1 hour before',
+  )
+  assert.equal(
+    meta(0, 2880),
+    '2 hours 30 minutes, alert 2 days before and as it starts',
+  )
+  assert.equal(meta(1500), '2 hours 30 minutes, alert 25 hours before')
   assert.equal(
     entryMeta(item({ ...block, effort: 'lot' })),
     '2 hours 30 minutes · takes a lot',

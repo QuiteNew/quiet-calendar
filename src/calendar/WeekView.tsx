@@ -5,6 +5,7 @@ import { Icon } from '../Icon'
 import { PHONE_QUERY, useMediaQuery } from '../useMediaQuery'
 import { useNow } from '../useNow'
 import { useSlideDirection, useSwipe } from '../useSwipe'
+import { hasAlert } from './alertTimes'
 import { daysFrom, daysOfLabel } from './allDay'
 import {
   blockTimes,
@@ -216,12 +217,11 @@ function BlockTitle({
   checklists: Checklist[]
   checks: DayChecks[]
 }) {
-  const alerts = block.allDay ? block.alertOn : block.alertMinutesBefore != null
   return (
     <span className="item-title">
       {block.title}
       {isRepeating(block) && <Icon name="repeat" />}
-      {alerts && <Icon name="bell" />}
+      {hasAlert(block) && <Icon name="bell" />}
       {blockProgress(
         checklists,
         checks,

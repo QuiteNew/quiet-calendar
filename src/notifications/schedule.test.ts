@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { formatTime, shortDay, toLocalInputValue } from '../calendar/dates.ts'
 import type { DayChecks } from '../calendar/types.ts'
 import { withoutRepeats } from './missed.ts'
 import {
@@ -559,4 +560,83 @@ test('only the reminder of a habit that was snoozed is put off', () => {
     all[0],
     all[2],
   ])
+})
+
+test('a time block can alert twice, and says on which day it is', () => {
+  const exam = {
+    id: 'exam',
+    title: 'Exam',
+    start: new Date(2027, 0, 14, 9).toISOString(),
+    end: new Date(2027, 0, 14, 11).toISOString(),
+    alertMinutesBefore: 60,
+    alertEarlier: 1440,
+  }
+  const from = new Date(2027, 0, 1).getTime()
+  const to = new Date(2027, 1, 1).getTime()
+  const nine = formatTime(new Date(exam.start))
+  const alerts = alertsBetween([], [exam], from, to)
+  assert.deepEqual(
+    alerts.map((a) => [new Date(a.at).getDate(), new Date(a.at).getHours()]),
+    [
+      [13, 9],
+      [14, 8],
+    ],
+  )
+  assert.deepEqual(
+    alerts.map((a) => a.body),
+    [
+      `Starts in 1 day · ${shortDay('2027-01-14')}, ${nine}`,
+      `Starts in 1 hour · ${nine}`,
+    ],
+  )
+  assert.equal(new Set(alerts.map((a) => a.key)).size, 2)
+  // Both are about the same exam, and those of another week about that one.
+  assert.equal(new Set(alerts.map((a) => a.of)).size, 1)
+  const weekly = { ...exam, days: [3] as 3[] }
+  const all = alertsBetween([], [weekly], from, to)
+  assert.equal(all.length, 6)
+  assert.equal(new Set(all.map((a) => a.of)).size, 3)
+  // Looked for bit by bit, as the app does, each still comes once.
+  const bits = []
+  for (let t = from; t < to; t += 3_600_000) {
+    bits.push(...alertsBetween([], [weekly], t, t + 3_600_000))
+  }
+  assert.deepEqual(
+    bits.map((a) => a.key),
+    all.map((a) => a.key),
+  )
+  // One alone isn't tied to anything.
+  const once = { ...exam, alertEarlier: undefined }
+  assert.equal(alertsBetween([], [once], from, to)[0].of, undefined)
+  // Putting one off leaves the other.
+  const snoozed = { id: 's', title: 'Exam', at: '', snoozed: alerts[0].key }
+  assert.deepEqual(notPutOff(alerts, [snoozed]), [alerts[1]])
+})
+
+test('a whole day can be told of twice, each at its own time', () => {
+  const birthday = {
+    id: 'ana',
+    title: 'Ana',
+    start: new Date(2027, 0, 14).toISOString(),
+    end: new Date(2027, 0, 15).toISOString(),
+    allDay: true,
+    every: 'year' as const,
+    alertOn: { daysBefore: 0, time: '09:00' },
+    alertOnEarlier: { daysBefore: 7, time: '18:30' },
+  }
+  const from = new Date(2027, 0, 1).getTime()
+  const to = new Date(2028, 0, 31).getTime()
+  const alerts = alertsBetween([], [birthday], from, to)
+  const when = (ms: number) => toLocalInputValue(new Date(ms))
+  assert.deepEqual(
+    alerts.map((a) => [when(a.at), a.body]),
+    [
+      ['2027-01-07T18:30', `In 7 days, ${shortDay('2027-01-14')}`],
+      ['2027-01-14T09:00', 'Today'],
+      ['2028-01-07T18:30', `In 7 days, ${shortDay('2028-01-14')}`],
+      ['2028-01-14T09:00', 'Today'],
+    ],
+  )
+  assert.equal(alerts[0].of, alerts[1].of)
+  assert.notEqual(alerts[1].of, alerts[2].of)
 })

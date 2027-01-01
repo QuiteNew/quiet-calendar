@@ -24,11 +24,20 @@ export function withoutRepeats(alerts: Alert[]): Alert[] {
 }
 
 /**
+ * `alerts` without the earlier one of a time block that alerted a second time
+ * since, which would still say that it starts in a day.
+ */
+export const withoutOutdone = (alerts: Alert[]): Alert[] =>
+  alerts.filter(
+    (a) => !a.of || !alerts.some((b) => b.of === a.of && b.at > a.at),
+  )
+
+/**
  * The notifications to show for `alerts`: one each, but a single one for a
  * whole row of missed ones, such as when a computer wakes after a day.
  */
 export function notifications(alerts: Alert[], now: number): Alert[] {
-  const once = withoutRepeats(alerts)
+  const once = withoutOutdone(withoutRepeats(alerts))
   const missed = once.filter((a) => a.at < now - MISSED_MS)
   if (missed.length <= ONE_BY_ONE) return once
   const names = [...new Set(missed.map((a) => a.entry.title))]

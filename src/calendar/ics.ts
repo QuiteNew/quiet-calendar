@@ -1,3 +1,4 @@
+import { alertsBefore, alertsOn, minutesAhead } from './alertTimes.ts'
 import { DAY_MS, addDays, fromDayKey, weekdayOf } from './dates.ts'
 import {
   everyOf,
@@ -170,16 +171,9 @@ function timing(
   ]
 }
 
-/** How many minutes before it starts a block alerts; less than 0 is after. */
-function alertBefore(b: TimeBlock): number | undefined {
-  if (!b.allDay) return b.alertMinutesBefore
-  if (!b.alertOn) return undefined
-  const [h, m] = b.alertOn.time.split(':').map(Number)
-  return b.alertOn.daysBefore * 24 * 60 - h * 60 - m
-}
-
 function blockEvent(b: TimeBlock, stamp: string): string[] {
-  const before = alertBefore(b)
+  // Less than 0 is after the start, as on the morning of a whole day.
+  const before = b.allDay ? alertsOn(b).map(minutesAhead) : alertsBefore(b)
   return [
     'BEGIN:VEVENT',
     `UID:${escapeText(b.id)}${OWN_UID}`,
@@ -187,7 +181,7 @@ function blockEvent(b: TimeBlock, stamp: string): string[] {
     ...timing(b, new Date(b.start), new Date(b.end)),
     `SUMMARY:${escapeText(b.title)}`,
     ...(b.description ? [`DESCRIPTION:${escapeText(b.description)}`] : []),
-    ...(before != null ? alarm(before, b.title) : []),
+    ...before.flatMap((minutes) => alarm(minutes, b.title)),
     'END:VEVENT',
   ]
 }
@@ -212,7 +206,7 @@ function reminderEvent(r: Reminder, stamp: string): string[] {
 
 /**
  * The calendar as an iCalendar (.ics) file, for opening in other calendar
- * apps. Time blocks become events with their alert, and reminders become
+ * apps. Time blocks become events with their alerts, and reminders become
  * events with no length that alarm when they go off. Repeating ones of both
  * kinds repeat as they do here, without their skipped days.
  */

@@ -101,6 +101,14 @@ test('an all-day block becomes an event of days without times', () => {
   assert.ok(yearly.includes('TRIGGER:-PT360M'))
   const morning = lines({ alertOn: { daysBefore: 0, time: '09:30' } })
   assert.ok(morning.includes('TRIGGER:PT570M'))
+  const both = lines({
+    alertOn: { daysBefore: 0, time: '09:30' },
+    alertOnEarlier: { daysBefore: 7, time: '00:00' },
+  })
+  assert.deepEqual(
+    both.filter((x) => x.startsWith('TRIGGER')),
+    ['TRIGGER:PT570M', 'TRIGGER:-PT10080M'],
+  )
 })
 
 test('a repeating reminder becomes a weekly event without its skipped days', () => {

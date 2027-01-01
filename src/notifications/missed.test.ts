@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { notifications, withoutRepeats } from './missed.ts'
+import { notifications, withoutOutdone, withoutRepeats } from './missed.ts'
 import { alertsBetween } from './schedule.ts'
 
 const day = (h: number, m = 0) => new Date(2026, 11, 22, h, m)
@@ -55,4 +55,30 @@ test('many missed alerts make one notification, and new ones their own', () => {
   assert.equal(summary.title, 'You missed 5 alerts')
   assert.equal(summary.body, 'Tea, Gym, Bank, Post and 1 more')
   assert.deepEqual(titles(rest), ['Dinner'])
+})
+
+test('of the two alerts of a time block only the later one is left', () => {
+  const start = day(18).getTime()
+  const exam = {
+    id: 'exam',
+    title: 'Exam',
+    start: new Date(start).toISOString(),
+    end: new Date(start + 3_600_000).toISOString(),
+    alertMinutesBefore: 60,
+    alertEarlier: 300,
+  }
+  const find = (from: number, to: number) =>
+    alertsBetween([reminder('Tea', 9)], [exam], from, to)
+  // Both were missed, as the computer was off.
+  const missed = find(day(8).getTime(), start)
+  assert.deepEqual(titles(missed), ['Tea', 'Exam', 'Exam'])
+  const shown = notifications(missed, start)
+  assert.deepEqual(titles(shown), ['Tea', 'Exam'])
+  assert.equal(shown[1].at, start - 3_600_000)
+  // The earlier one is still in the banner when the later one comes.
+  const [early] = find(day(12).getTime(), day(14).getTime())
+  const [late] = find(day(16).getTime(), start)
+  assert.deepEqual(withoutOutdone([early]), [early])
+  assert.deepEqual(withoutOutdone([early, late]), [late])
+  assert.deepEqual(withoutOutdone([late, early]), [late])
 })

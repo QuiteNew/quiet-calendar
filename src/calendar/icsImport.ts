@@ -180,23 +180,28 @@ function alarmsOf(event: ICAL.Component): number[] {
   })
 }
 
-/** Minutes before the start of the event's latest alarm ahead of it. */
-function alertOf(event: ICAL.Component): number | undefined {
-  const before = alarmsOf(event).filter((x) => x >= 0)
-  return before.length > 0 ? Math.min(...before) : undefined
-}
+/** The two latest of some alarms, the last one first. */
+const latestTwo = (before: number[]) =>
+  [...new Set(before)].sort((a, b) => a - b).slice(0, 2)
+
+/** Minutes before the start of the event's latest two alarms ahead of it. */
+const alertsOf = (event: ICAL.Component) =>
+  latestTwo(alarmsOf(event).filter((x) => x >= 0))
 
 /**
- * The day and time of the latest alarm of an event for whole days, up to the
- * end of its first day.
+ * The days and times of the latest two alarms of an event for whole days, up
+ * to the end of its first day.
  */
-function alertOnOf(event: ICAL.Component): TimeBlock['alertOn'] {
+function alertsOnOf(event: ICAL.Component) {
   const day = 24 * 60
-  const all = alarmsOf(event).filter(
-    (x) => x > -day && x <= MAX_DAYS_BEFORE * day,
-  )
-  if (all.length === 0) return undefined
-  const before = Math.min(...all)
+  return latestTwo(
+    alarmsOf(event).filter((x) => x > -day && x <= MAX_DAYS_BEFORE * day),
+  ).map(dayAndTime)
+}
+
+/** Minutes before the first midnight of an event as a day and a time. */
+function dayAndTime(before: number): NonNullable<TimeBlock['alertOn']> {
+  const day = 24 * 60
   const daysBefore = Math.ceil(before / day)
   const minutes = daysBefore * day - before
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -265,12 +270,14 @@ function entryFrom(
     // One without an end is for a single day.
     const days = wholeDays(start, Math.max(1, daysFrom(start, end)))
     if (Number.isNaN(+days.start) || Number.isNaN(+days.end)) return null
+    const [alertOn, alertOnEarlier] = alertsOnOf(event)
     const entry = {
       ...base,
       start: days.start.toISOString(),
       end: days.end.toISOString(),
       allDay: true,
-      alertOn: alertOnOf(event),
+      alertOn,
+      alertOnEarlier,
     }
     return isBlock(entry) ? { kind: 'block', entry } : null
   }
@@ -284,11 +291,13 @@ function entryFrom(
     return isReminder(entry) ? { kind: 'reminder', entry } : null
   }
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null
+  const [alertMinutesBefore, alertEarlier] = alertsOf(event)
   const entry = {
     ...base,
     start: start.toISOString(),
     end: end.toISOString(),
-    alertMinutesBefore: alertOf(event),
+    alertMinutesBefore,
+    alertEarlier,
   }
   return isBlock(entry) ? { kind: 'block', entry } : null
 }
@@ -685,7 +694,7 @@ export function readIcs(text: string, now = new Date()): IcsFile | string {
   let unread = 0
   /** Counts an event for whole days that won't notify. */
   const countSilent = (event: Event) => {
-    if (event.allDay && !alertOnOf(event.component)) silent++
+    if (event.allDay && alertsOnOf(event.component).length === 0) silent++
   }
   const keep = (made: Entry | null) => {
     if (made?.kind === 'reminder') reminders.set(made.entry.id, made.entry)

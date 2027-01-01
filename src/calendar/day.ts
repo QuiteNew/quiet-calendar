@@ -1,4 +1,5 @@
 import { effortLabel } from '../energy/effort.ts'
+import { alertsBefore, alertsOn } from './alertTimes.ts'
 import { alertOnLabel, daysFrom, daysLong, lastDayOf } from './allDay.ts'
 import { addDays, dayKey, shortDay, startOfDay } from './dates.ts'
 import {
@@ -77,6 +78,14 @@ export function formatDuration(minutes: number): string {
   return rest === 0 ? hours : `${hours} ${count(rest, 'minute')}`
 }
 
+/** "1 day", "2 days", or what isn't whole days as "1 hour 30 minutes". */
+export function aheadLabel(minutes: number): string {
+  const days = minutes / (24 * 60)
+  return days >= 1 && Number.isInteger(days)
+    ? count(days, 'day')
+    : formatDuration(minutes)
+}
+
 /**
  * The short line under a title: how long a block runs and its note, or a
  * reminder's description, and how much it takes.
@@ -99,8 +108,9 @@ function whichDay(at: Date, end: Date, nth: number | undefined): string {
 
 function aboutEntry(item: DayItem): string {
   if (item.kind === 'block' && item.entry.allDay) {
-    const { alertOn, description } = item.entry
-    const alert = alertOn && `alert ${alertOnLabel(alertOn)}`
+    const { description } = item.entry
+    const alerts = alertsOn(item.entry).reverse().map(alertOnLabel)
+    const alert = alerts.length > 0 && `alert ${alerts.join(' and ')}`
     const line = [whichDay(item.at, item.end, item.nth), alert]
       .filter(Boolean)
       .join(', ')
@@ -110,12 +120,13 @@ function aboutEntry(item: DayItem): string {
   }
   if (item.kind === 'block') {
     const minutes = (item.end.getTime() - item.at.getTime()) / 60_000
-    const alert = item.entry.alertMinutesBefore
+    // The earlier one first, as they come.
+    const alerts = alertsBefore(item.entry)
+      .reverse()
+      .map((m) => (m === 0 ? 'as it starts' : `${aheadLabel(m)} before`))
     const length = formatDuration(minutes)
     const line =
-      alert == null
-        ? length
-        : `${length}, alert ${alert === 0 ? 'as it starts' : `${formatDuration(alert)} before`}`
+      alerts.length === 0 ? length : `${length}, alert ${alerts.join(' and ')}`
     const note = item.entry.description?.trim()
     return note ? `${line} · ${note}` : line
   }

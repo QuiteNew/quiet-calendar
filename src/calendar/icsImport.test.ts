@@ -69,6 +69,7 @@ test('an event becomes a time block with its place, note and alert', () => {
     start: '2026-12-24T09:00:00.000Z',
     end: '2026-12-24T10:30:00.000Z',
     alertMinutesBefore: 10,
+    alertEarlier: 60,
     updatedAt: Date.parse('2026-12-10T08:00:00Z'),
     zone: deviceZone(),
   })
@@ -201,7 +202,8 @@ test('the alarm of a whole day is a day and a time', () => {
     )
     const alert = daysOf(backup.blocks![0])[2]
     assert.equal(silent, alert ? 0 : 1, triggers.join())
-    return alert
+    const earlier = backup.blocks![0].alertOnEarlier
+    return earlier ? `${alert}, ${earlier.daysBefore} ${earlier.time}` : alert
   }
   // As Google and Apple write them.
   assert.equal(alarms(':-P0DT15H30M0S'), '1 08:30')
@@ -210,8 +212,10 @@ test('the alarm of a whole day is a day and a time', () => {
   assert.equal(alarms(':-P1W'), '7 00:00')
   assert.equal(alarms(':PT0S'), '0 00:00')
   assert.equal(alarms(':-PT1M'), '1 23:59')
-  // The latest of several, and none that is a moment or too far off.
-  assert.equal(alarms(':-P2D', ':-PT6H'), '1 18:00')
+  // The latest two of several, and none that is a moment or too far off.
+  assert.equal(alarms(':-P2D', ':-PT6H'), '1 18:00, 2 00:00')
+  assert.equal(alarms(':-P7D', ':-P2D', ':-PT6H'), '1 18:00, 2 00:00')
+  assert.equal(alarms(':-P90D', ':-PT6H', ':-PT6H'), '1 18:00')
   assert.equal(alarms(), undefined)
   assert.equal(alarms(';VALUE=DATE-TIME:19760401T005545Z'), undefined)
   assert.equal(alarms(':-P90D'), undefined)
@@ -737,6 +741,10 @@ const allDayOnes = Array.from({ length: 365 }, (_, i) => {
     ...(i % 2 === 0 && {
       alertOn: { daysBefore: i % 29, time: i % 4 === 0 ? '00:00' : '18:05' },
     }),
+    ...(i % 2 === 0 &&
+      i % 29 < 28 && {
+        alertOnEarlier: { daysBefore: (i % 29) + 1, time: '12:10' },
+      }),
     updatedAt: 9,
   }
 })
@@ -819,6 +827,7 @@ test('a calendar exported from here comes back as it was, not twice', () => {
         days: [1] as 1[],
         until: '2027-03-04',
         alertMinutesBefore: 0,
+        alertEarlier: 2880,
         updatedAt: 9,
       },
       ...allDayOnes,

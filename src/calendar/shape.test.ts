@@ -25,6 +25,8 @@ const gym = {
   start: '2026-12-15T17:00:00.000Z',
   end: '2026-12-15T18:00:00.000Z',
   alertMinutesBefore: 0,
+  alertEarlier: 1440,
+  alertOnEarlier: { daysBefore: 7, time: '09:00' },
 }
 const list = {
   id: 'run',
@@ -81,6 +83,9 @@ test('a field of the wrong type is refused', () => {
     [{ ...tea, at: '2026-13-45' }, isReminder],
     [{ ...gym, alertMinutesBefore: -5 }, isBlock],
     [{ ...gym, alertMinutesBefore: '10' }, isBlock],
+    [{ ...gym, alertEarlier: -5 }, isBlock],
+    [{ ...gym, alertEarlier: '1 day' }, isBlock],
+    [{ ...gym, alertOnEarlier: { daysBefore: 7 } }, isBlock],
     [{ ...list, kind: 'weekly' }, isChecklist],
     [{ ...list, remindAt: '25:99' }, isChecklist],
     [{ ...list, remindAt: 2100 }, isChecklist],

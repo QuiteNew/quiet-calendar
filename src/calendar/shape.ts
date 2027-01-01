@@ -25,6 +25,8 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 /** The longest something that repeats can be when it is for whole days. */
 export const MAX_REPEATING_DAYS = 31
+/** The longest before a time block that the form lets it alert, a year. */
+export const MAX_ALERT_MINUTES = 365 * 24 * 60
 /** The longest before an all-day block that its alert can be. */
 export const MAX_DAYS_BEFORE = 28
 
@@ -38,6 +40,8 @@ const isTime = (v: unknown): v is string =>
   typeof v === 'string' && Number.isFinite(Date.parse(v))
 const isWhole = (v: unknown, min: number, max: number) =>
   Number.isInteger(v) && (v as number) >= min && (v as number) <= max
+const isMinutes = (v: unknown) =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0
 const isYesNo = (v: unknown) => typeof v === 'boolean'
 const optional = (v: unknown, check: (v: unknown) => boolean) =>
   v === undefined || check(v)
@@ -118,12 +122,11 @@ export function isBlock(v: unknown): v is TimeBlock {
     !optional(v.interval, isInterval) ||
     !optional(v.until, isDayKey) ||
     !optional(v.skipped, isDayList) ||
-    !optional(
-      v.alertMinutesBefore,
-      (m) => typeof m === 'number' && Number.isFinite(m) && m >= 0,
-    ) ||
+    !optional(v.alertMinutesBefore, isMinutes) ||
+    !optional(v.alertEarlier, isMinutes) ||
     !optional(v.allDay, isYesNo) ||
     !optional(v.alertOn, isAlertOn) ||
+    !optional(v.alertOnEarlier, isAlertOn) ||
     !optional(v.streak, isYesNo) ||
     !optional(v.rewards, isRewards) ||
     !optional(v.standsFor, isText) ||

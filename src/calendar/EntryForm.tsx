@@ -1,7 +1,15 @@
 import { useId, useMemo, useState, type FormEvent } from 'react'
 import { ColourPicker } from '../ColourPicker'
 import { Icon } from '../Icon'
-import { daysBeforeLabel, daysLong, lastDayOf, wholeDays } from './allDay'
+import { AlertsBefore, AlertsOn } from './AlertFields'
+import {
+  alertsBefore,
+  alertsFrom,
+  alertsOnFrom,
+  beforeDrafts,
+  onDrafts,
+} from './alertTimes'
+import { daysLong, lastDayOf, wholeDays } from './allDay'
 import { EFFORTS } from '../energy/effort'
 import { newId } from '../newId'
 import { RewardFields } from '../streaks/RewardFields'
@@ -26,6 +34,7 @@ import { parseQuickEntry, type QuickEntry } from './quickAdd'
 import { everyOf, isRepeating, repeatDays, type Repeat } from './recurrence'
 import { onLabel } from './repeatLabel'
 import {
+  MAX_ALERT_MINUTES,
   MAX_FOLLOW_UP_MINUTES,
   MAX_INTERVAL,
   MAX_REPEATING_DAYS,
@@ -164,9 +173,6 @@ function DayAndTime({
   )
 }
 
-/** The days before it that an all-day block can alert, to pick from. */
-const DAYS_BEFORE = [0, 1, 2, 3, 7]
-
 /** The times an all-day block gets in the form, for when it no longer is. */
 const allDayTimes = (block: { start: Date | string; end: Date | string }) => ({
   start: `${dayKey(new Date(block.start))}T09:00`,
@@ -281,21 +287,10 @@ export function EntryForm({
   const [againTimes, setAgainTimes] = useState(
     String(fromReminder?.followUp?.times ?? 1),
   )
-  const [blockAlert, setBlockAlert] = useState(
-    fromBlock?.alertMinutesBefore != null
-      ? String(fromBlock.alertMinutesBefore)
-      : '',
+  const [blockAlerts, setBlockAlerts] = useState(() =>
+    beforeDrafts(fromBlock ?? {}),
   )
-  /** The days before an all-day block it alerts, or empty for no alert. */
-  const [alertDays, setAlertDays] = useState(
-    String(fromBlock?.alertOn?.daysBefore ?? ''),
-  )
-  const [alertTime, setAlertTime] = useState(
-    fromBlock?.alertOn?.time ?? '09:00',
-  )
-  const daysToPick = [...new Set([...DAYS_BEFORE, toInt(alertDays)])].sort(
-    (a, b) => a - b,
-  )
+  const [alertDays, setAlertDays] = useState(() => onDrafts(fromBlock ?? {}))
   const [streak, setStreak] = useState(!!fromBlock?.streak)
   const [rewards, setRewards] = useState(() =>
     draftsOf(
@@ -478,6 +473,10 @@ export function EntryForm({
       if (repeating && !forDays && +endDate - +startDate > DAY_MS) {
         return setError('A repeating block can last a day at most.')
       }
+      const alerts = alertsFrom(blockAlerts)
+      if (!forDays && alertsBefore(alerts).some((x) => x > MAX_ALERT_MINUTES)) {
+        return setError('Notify at most a year before it starts.')
+      }
       const written = rewardsFrom(rewards, block?.rewards, blockRun, today)
       if (written.error) return setError(written.error)
       const fields = {
@@ -493,12 +492,7 @@ export function EntryForm({
         rewards: written.rewards,
         standsFor: repeating ? undefined : block?.standsFor,
         skipped: keptSkipped,
-        alertMinutesBefore:
-          forDays || blockAlert.trim() === '' ? undefined : toInt(blockAlert),
-        alertOn:
-          forDays && alertDays
-            ? { daysBefore: toInt(alertDays), time: alertTime }
-            : undefined,
+        ...(forDays ? alertsOnFrom(alertDays) : alerts),
       }
       if (block) {
         onUpdateBlock(block.id, fields)
@@ -805,50 +799,21 @@ export function EntryForm({
           </p>
         </fieldset>
       ) : allDay ? (
-        <fieldset className="field">
-          <legend>Notify me</legend>
-          <div className="sentence">
-            <select
-              aria-label="Which day"
-              value={alertDays}
-              onChange={(e) => setAlertDays(e.target.value)}
-            >
-              <option value="">Never</option>
-              {daysToPick.map((n) => (
-                <option key={n} value={n}>
-                  {daysBeforeLabel(n).replace(/^./, (x) => x.toUpperCase())}
-                </option>
-              ))}
-            </select>
-            {alertDays && (
-              <>
-                at
-                <TimeField
-                  label="Notify me, time"
-                  value={alertTime}
-                  onChange={setAlertTime}
-                />
-              </>
-            )}
-          </div>
-        </fieldset>
+        <AlertsOn
+          drafts={alertDays}
+          onChange={(x) => {
+            setError('')
+            setAlertDays(x)
+          }}
+        />
       ) : (
-        <fieldset className="field">
-          <legend>Notify me</legend>
-          <p className="sentence">
-            <input
-              type="number"
-              min="0"
-              inputMode="numeric"
-              aria-label="Minutes before the block starts"
-              value={blockAlert}
-              onChange={(e) => setBlockAlert(e.target.value)}
-              placeholder="–"
-            />
-            {minuteWord(blockAlert)} before it starts
-          </p>
-          <small className="field-hint">Leave it empty for no alert.</small>
-        </fieldset>
+        <AlertsBefore
+          drafts={blockAlerts}
+          onChange={(x) => {
+            setError('')
+            setBlockAlerts(x)
+          }}
+        />
       )}
 
       {kind === 'block' && (repeating || (blockStandsIn && canTick)) && (

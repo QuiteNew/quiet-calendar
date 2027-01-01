@@ -54,20 +54,23 @@ Friday, and can be sent again every few minutes, a set number of times.
 Something on the 31st is on the last day of shorter months. It can also be every
 3 days, every other week, every 3 months or every 5 years. Repeating can have a
 last day, for a course or a treatment. Time blocks reserve a stretch of time,
-can repeat in the same ways, can have a note of their own, and can alert you a
-chosen number of minutes before they start. The note shows under the block in
-Today and the list, and in its alert. Either can say how much energy it takes, a
-little, some or a lot, which shows with it, and can have a colour of its own,
-which it has wherever it shows: on Today, in the week, the month and the list,
-and a time block in the statistics of its streak.
+can repeat in the same ways, can have a note of their own, and can alert you
+some minutes, hours or days before they start, and once more before that, such
+as a day and an hour before an exam. The later alert takes the place of the
+earlier one if that is still there. The note shows under the block in Today and
+the list, and in its alert. Either can say how much energy it takes, a little,
+some or a lot, which shows with it, and can have a colour of its own, which it
+has wherever it shows: on Today, in the week, the month and the list, and a time
+block in the statistics of its streak.
 
 A time block can be for whole days, such as a birthday, a holiday or a trip:
 switch **All day** on in its sheet and pick its first and last day. It has no
 time then, comes first on each of its days on Today, in the month and the list,
 where a trip says which day of it that is, and is a bar over the hours in the
 week, from its first to its last day. Its alert comes on the day, or some days
-before, at a time you pick. It can repeat like the others and is on the same
-dates in every time zone.
+before, at a time you pick, and a second one can come earlier, such as a week
+before a birthday. It can repeat like the others and is on the same dates in
+every time zone.
 
 A repeating reminder or block opened from a day in Today, the week or the month
 can skip just that day, or change it, such as the gym an hour later this
@@ -373,7 +376,7 @@ was ticked on each day, to a file and brings them back from one. Importing adds
 what is missing, including entries deleted since the backup was made, and
 replaces an entry only when the file has a newer version, so it never throws
 anything away. Export for other calendars saves an .ics file that other calendar
-apps can open: blocks come with their alert, and reminders are events with no
+apps can open: blocks come with their alerts, and reminders are events with no
 length that alarm when they go off, with follow-ups kept. What is all day here
 is so there. Repeating blocks and reminders repeat on the same days there,
 without their skipped days. It is a copy that doesn't stay in sync.
@@ -389,17 +392,17 @@ holds the last 500 and can be emptied.
 A file can also be dropped anywhere on the app, or opened with the desktop app.
 An .ics file from another calendar, such as one exported from Google Calendar,
 Outlook or Apple Calendar, can be brought in with the same Import button. An
-event becomes a time block with its place, description and alert, and one
-without a length a reminder. One for whole days, such as a holiday or a trip, is
-all day here too, with its alert if it has one. Those that an earlier version
-brought in as a reminder at 9:00 become all day once the file is brought in
-again, and still go off then. Events that repeat in a way this calendar knows,
-such as a birthday, a club on the first Monday of the month or a course with a
-last day, repeat here the same way, without the days taken out there. Others,
-such as the last working day of the month, come in one by one, from a year ago
-to two years ahead. Bringing the same calendar in again adds only what is new
-and updates what has changed there since, and a file exported from here gives
-back the entries it was made from.
+event becomes a time block with its place, description and last two alerts, and
+one without a length a reminder. One for whole days, such as a holiday or a
+trip, is all day here too, with its alerts if it has any. Those that an earlier
+version brought in as a reminder at 9:00 become all day once the file is brought
+in again, and still go off then. Events that repeat in a way this calendar
+knows, such as a birthday, a club on the first Monday of the month or a course
+with a last day, repeat here the same way, without the days taken out there.
+Others, such as the last working day of the month, come in one by one, from a
+year ago to two years ahead. Bringing the same calendar in again adds only what
+is new and updates what has changed there since, and a file exported from here
+gives back the entries it was made from.
 
 ## Running the sync server
 
@@ -616,6 +619,8 @@ quiet-calendar/
 │   │   ├── overlaps.ts         # what a time block runs into, and free time
 │   │   ├── OverlapNote.tsx     # says so in its sheet
 │   │   ├── allDay.ts           # time blocks for whole days
+│   │   ├── alertTimes.ts       # the one or two alerts of a time block
+│   │   ├── AlertFields.tsx     # picking them in its sheet
 │   │   ├── repeatLabel.ts      # says how an entry repeats in words
 │   │   ├── quickAdd.ts         # reads "dentist tue 4pm" into an entry
 │   │   ├── quickDays.ts        # reads "trip fri to mon" as whole days

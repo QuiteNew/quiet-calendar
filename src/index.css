@@ -4359,4 +4359,18 @@ textarea::placeholder {
     gap: 0.25rem;
     padding-inline: 0.7rem;
   }
+
+  /* So a day and a time stay on one line, and 11:00 AM is whole. */
+  .sentence .time-field {
+    width: 7.1rem;
+  }
+
+  .time-field input,
+  .sentence .time-field input {
+    padding-inline: 0.55rem 1.9rem;
+  }
+
+  .time-field > .icon {
+    right: 0.5rem;
+  }
 }

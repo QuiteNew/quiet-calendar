@@ -105,8 +105,12 @@ export interface TimeBlock {
   standsFor?: string
   /** Notify this many minutes before the block starts (0 = at the start). */
   alertMinutesBefore?: number
+  /** Notify as well this many minutes before, which is earlier. */
+  alertEarlier?: number
   /** For one that is all day, when to notify instead: at a time, as 09:00. */
   alertOn?: { daysBefore: number; time: string }
+  /** And an earlier time it notifies at as well. */
+  alertOnEarlier?: { daysBefore: number; time: string }
   /** How much energy it takes, if that was said. */
   effort?: Effort
   /** Its own colour, one of COLOURS. The app's if missing. */

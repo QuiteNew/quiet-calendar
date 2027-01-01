@@ -1,12 +1,14 @@
+import { alertsBefore, alertsOn } from '../calendar/alertTimes.ts'
 import { daysLong, lastDayOf } from '../calendar/allDay.ts'
 import {
   addDays,
   dayKey,
   formatTime,
+  isSameDay,
   shortDay,
   startOfDay,
 } from '../calendar/dates.ts'
-import { formatDuration } from '../calendar/day.ts'
+import { aheadLabel } from '../calendar/day.ts'
 import { blockTimes, firingsBetween } from '../calendar/recurrence.ts'
 import type {
   Checklist,
@@ -53,6 +55,11 @@ export interface Alert {
   streaks?: string
   /** For the reminder of the line about a day, that day. */
   line?: string
+  /**
+   * For a block that alerts twice, which time of it this is about: the later
+   * alert says all there is to say, and takes the place of the earlier one.
+   */
+  of?: string
   /** For the end of a stretch of focus or of its break; see focusAlerts.ts. */
   focus?: true
 }
@@ -267,10 +274,17 @@ export function stillDue(
   })
 }
 
-/** The alerts of a block for whole days in (from, to], at a time it has. */
-function allDayAlerts(block: TimeBlock, from: number, to: number): Alert[] {
-  if (!block.alertOn) return []
-  const { daysBefore, time } = block.alertOn
+/** Ties the two alerts of a block for the same time of it together. */
+const tied = (alerts: unknown[], { id }: TimeBlock, start: Date) =>
+  alerts.length > 1 ? { of: `${id}@${+start}` } : {}
+
+/** An alert of a block for whole days in (from, to], at a time it has. */
+function allDayAlerts(
+  block: TimeBlock,
+  { daysBefore, time }: NonNullable<TimeBlock['alertOn']>,
+  from: number,
+  to: number,
+): Alert[] {
   const [h, m] = time.split(':').map(Number)
   const first = startOfDay(new Date(from))
   const end = addDays(startOfDay(new Date(to)), daysBefore + 1)
@@ -293,6 +307,7 @@ function allDayAlerts(block: TimeBlock, from: number, to: number): Alert[] {
       body: when + last + (note ? ` · ${note}` : ''),
       at,
       entry: { title, description },
+      ...tied(alertsOn(block), block, t.start),
     }
   })
 }
@@ -339,33 +354,40 @@ export function alertsBetween(
   }
   for (const b of blocks) {
     if (b.allDay) {
-      alerts.push(...allDayAlerts(b, from, to))
+      for (const on of alertsOn(b))
+        alerts.push(...allDayAlerts(b, on, from, to))
       continue
     }
-    if (b.alertMinutesBefore == null) continue
-    const before = b.alertMinutesBefore * 60_000
-    // Times starting in (from, to] once moved earlier by the alert.
-    const times = blockTimes(
-      b,
-      new Date(from + before),
-      new Date(to + before + 1),
-    )
-    for (const t of times) {
-      const start = t.start.getTime()
-      const at = start - before
-      if (at <= from || at > to) continue
-      const when =
-        b.alertMinutesBefore === 0
-          ? `Starting now · until ${formatTime(t.end)}`
-          : `Starts in ${formatDuration(b.alertMinutesBefore)} · ${formatTime(t.start)}`
-      const note = b.description?.trim()
-      alerts.push({
-        key: `block:${b.id}@${at}`,
-        title: b.title,
-        body: note ? `${when} · ${note}` : when,
-        at,
-        entry: { title: b.title, description: b.description },
-      })
+    for (const minutes of alertsBefore(b)) {
+      const before = minutes * 60_000
+      // Times starting in (from, to] once moved earlier by the alert.
+      const times = blockTimes(
+        b,
+        new Date(from + before),
+        new Date(to + before + 1),
+      )
+      for (const t of times) {
+        const start = t.start.getTime()
+        const at = start - before
+        if (at <= from || at > to) continue
+        const time = formatTime(t.start)
+        const on = isSameDay(new Date(at), t.start)
+          ? time
+          : `${shortDay(dayKey(t.start))}, ${time}`
+        const when =
+          minutes === 0
+            ? `Starting now · until ${formatTime(t.end)}`
+            : `Starts in ${aheadLabel(minutes)} · ${on}`
+        const note = b.description?.trim()
+        alerts.push({
+          key: `block:${b.id}@${at}`,
+          title: b.title,
+          body: note ? `${when} · ${note}` : when,
+          at,
+          entry: { title: b.title, description: b.description },
+          ...tied(alertsBefore(b), b, t.start),
+        })
+      }
     }
   }
   alerts.push(...checklistAlerts(lists, blocks, from, to))

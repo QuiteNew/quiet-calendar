@@ -5,7 +5,7 @@ import type { Reminder, TimeBlock } from '../calendar/types'
 import type { Focus } from '../focus/focus'
 import { focusAlerts, focusAlertsBetween } from '../focus/focusAlerts'
 import { readLocally, saveLocally } from '../localSave'
-import { notifications, withoutRepeats } from './missed'
+import { notifications, withoutOutdone, withoutRepeats } from './missed'
 import { alertsBetween, inTime, type Alert, type Lists } from './schedule'
 import { showAlert } from './showAlert'
 import { clockKey, lookFrom, readShown } from './zoneChange'
@@ -82,7 +82,7 @@ export function useReminderNotifications(
       for (const a of fresh) shown[clockKey(a.key)] = now
       saveLocally(SHOWN_KEY, JSON.stringify(shown))
       for (const a of notifications(fresh, now)) void showAlert(a)
-      setDue((d) => [...d, ...withoutRepeats(fresh)])
+      setDue((d) => withoutOutdone([...d, ...withoutRepeats(fresh)]))
     }
 
     look.current = check
