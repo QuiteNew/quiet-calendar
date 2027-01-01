@@ -1416,6 +1416,26 @@ textarea::placeholder {
   font-size: 0.85rem;
 }
 
+/* What a time block runs into, with the next free time. */
+.overlaps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  margin-top: 0.55rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.overlaps p {
+  margin: 0;
+}
+
+.overlaps button {
+  padding: 0.3rem 0.75rem;
+  font-size: 0.85rem;
+}
+
 /* Upcoming skipped days; pressing one brings that day back on Save. */
 .skipped {
   display: flex;

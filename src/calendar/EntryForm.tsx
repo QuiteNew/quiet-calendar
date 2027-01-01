@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useMemo, useState, type FormEvent } from 'react'
 import { ColourPicker } from '../ColourPicker'
 import { Icon } from '../Icon'
 import { daysBeforeLabel, daysLong, lastDayOf, wholeDays } from './allDay'
@@ -20,6 +20,8 @@ import { WeekdayPicker } from './WeekdayPicker'
 import { DateField } from './DateField'
 import { TimeField } from './TimeField'
 import { describe } from './describe'
+import { OverlapNote } from './OverlapNote'
+import { besides } from './overlaps'
 import { parseQuickEntry, type QuickEntry } from './quickAdd'
 import { everyOf, isRepeating, repeatDays, type Repeat } from './recurrence'
 import { onLabel } from './repeatLabel'
@@ -60,6 +62,8 @@ interface Props {
   copyOf?: Editing
   /** The new entry takes the place of a repeating one, on this day only. */
   onlyOn?: Date
+  /** The time blocks there are, for the ones a new one runs into. */
+  blocks: TimeBlock[]
   /** Where a new entry starts, such as a time clicked in the week. */
   startsAt?: Date
   /** Where a new time block ends, such as the end of a range drawn in the week. */
@@ -184,6 +188,7 @@ export function EntryForm({
   editing,
   copyOf,
   onlyOn,
+  blocks,
   startsAt,
   endsAt,
   onAddReminder,
@@ -253,6 +258,23 @@ export function EntryForm({
   // Only the entry being edited keeps its skipped days, not a copy.
   const [skipped, setSkipped] = useState(editing?.entry.skipped ?? [])
   const today = dayKey(new Date())
+  const n = toInt(apart)
+  const interval = repeating && n > 1 ? n : undefined
+  // Every day is saved as all the weekdays, which older versions know too.
+  const daily = repeats === 'day'
+  const repeat: Repeat = {
+    days:
+      daily && !interval ? EVERY_DAY : repeats === 'week' ? days : undefined,
+    every: daily && interval ? 'day' : every,
+    by: every && by !== 'date' ? by : undefined,
+    interval,
+    until: repeating && until ? until : undefined,
+  }
+  const replaced = onlyOn && copyOf?.entry.id
+  const others = useMemo(
+    () => besides(blocks, block?.id ?? replaced, onlyOn),
+    [blocks, block?.id, replaced, onlyOn],
+  )
   const [againEvery, setAgainEvery] = useState(
     fromReminder?.followUp ? String(fromReminder.followUp.everyMinutes) : '',
   )
@@ -391,24 +413,12 @@ export function EntryForm({
     if (repeats === 'week' && days.length === 0) {
       return setError('Pick at least one day to repeat on.')
     }
-    const lastDay = repeating && until ? until : undefined
+    const lastDay = repeat.until
     if (lastDay && lastDay < dayKey(startDate)) {
       return setError('The last day is before the first.')
     }
-    const n = toInt(apart)
     if (repeating && (n < 1 || n > MAX_INTERVAL)) {
       return setError(`Repeat between 1 and ${MAX_INTERVAL} ${repeats}s apart.`)
-    }
-    const interval = repeating && n > 1 ? n : undefined
-    // Every day is saved as all the weekdays, which older versions know too.
-    const daily = repeats === 'day'
-    const repeat: Repeat = {
-      days:
-        daily && !interval ? EVERY_DAY : repeats === 'week' ? days : undefined,
-      every: daily && interval ? 'day' : every,
-      by: every && by !== 'date' ? by : undefined,
-      interval,
-      until: lastDay,
     }
     // Its first time is in the weeks up to the next one it is on, or never.
     const soon = addDays(startDate, 7 * n)
@@ -594,27 +604,36 @@ export function EntryForm({
         />
       </label>
 
-      <div className="field-pair">
-        <DayAndTime
-          label={
-            repeating
-              ? 'First on'
-              : kind === 'reminder'
-                ? 'At'
-                : allDay
-                  ? 'First day'
-                  : 'Starts'
-          }
-          value={start}
-          onChange={moveStart}
-          dayOnly={kind === 'block' && allDay}
-        />
-        {kind === 'block' && (
+      <div className="block-times">
+        <div className="field-pair">
           <DayAndTime
-            label={!allDay ? 'Ends' : repeating ? 'Lasts until' : 'Last day'}
-            value={end}
-            onChange={setEnd}
-            dayOnly={allDay}
+            label={
+              repeating
+                ? 'First on'
+                : kind === 'reminder'
+                  ? 'At'
+                  : allDay
+                    ? 'First day'
+                    : 'Starts'
+            }
+            value={start}
+            onChange={moveStart}
+            dayOnly={kind === 'block' && allDay}
+          />
+          {kind === 'block' && (
+            <DayAndTime
+              label={!allDay ? 'Ends' : repeating ? 'Lasts until' : 'Last day'}
+              value={end}
+              onChange={setEnd}
+              dayOnly={allDay}
+            />
+          )}
+        </div>
+        {kind === 'block' && !allDay && (
+          <OverlapNote
+            draft={{ start, end, ...repeat, skipped }}
+            others={others}
+            onMove={(to) => moveStart(toLocalInputValue(to))}
           />
         )}
       </div>

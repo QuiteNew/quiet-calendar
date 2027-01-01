@@ -812,6 +812,7 @@ function App() {
             key={sheetShows}
             editing={editing}
             copyOf={adding?.copy}
+            blocks={blocks}
             startsAt={adding?.at}
             endsAt={adding?.until}
             onlyOn={adding?.insteadOf?.day}

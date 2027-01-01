@@ -40,9 +40,12 @@ thing on each line, also pasted from a list. It shows what each line was read as
 before adding them all, with one undo. A line without a time gets one you pick,
 and one that can't be an entry stays to be corrected.
 
-Days are picked from a small calendar and times from a list of quarter hours,
-or typed the way they come to mind: 930, 17.30 or 5:30 pm. Moving the start of
-a time block takes its end along.
+Days are picked from a small calendar and times from a list of quarter hours, or
+typed the way they come to mind: 930, 17.30 or 5:30 pm. Moving the start of a
+time block takes its end along. When it runs into another one, the sheet says
+which and at what time, and offers the next time that day that is free for as
+long. One that repeats is looked through for three months. It can be saved over
+the other all the same, and what is all day, such as a birthday, doesn't count.
 
 Reminders have a title, an optional description that is shown in the
 notification, and a time. They can repeat daily, weekly on chosen days, or every
@@ -610,6 +613,8 @@ quiet-calendar/
 │   │   ├── timeZones.ts        # entries at the time this device's clock has
 │   │   ├── recurrence.ts       # when repeating reminders go off
 │   │   ├── oneDay.ts           # one day of a repeating entry by itself
+│   │   ├── overlaps.ts         # what a time block runs into, and free time
+│   │   ├── OverlapNote.tsx     # says so in its sheet
 │   │   ├── allDay.ts           # time blocks for whole days
 │   │   ├── repeatLabel.ts      # says how an entry repeats in words
 │   │   ├── quickAdd.ts         # reads "dentist tue 4pm" into an entry
