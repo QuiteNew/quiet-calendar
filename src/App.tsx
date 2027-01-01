@@ -18,6 +18,7 @@ import {
   shortDay,
   startOfDay,
   startOfWeek,
+  weekNumber,
   yearIfOther,
 } from './calendar/dates'
 import { MonthView } from './calendar/MonthView'
@@ -74,6 +75,7 @@ import { UndoBar } from './UndoBar'
 import { useOpenedFile } from './useOpenedFile'
 import { useShortcuts } from './useShortcuts'
 import { useDailyCopy } from './useDailyCopy'
+import { savedWeekNumbers } from './weekStart'
 
 type View = 'today' | 'week' | 'month' | 'list' | 'checklists' | 'settings'
 
@@ -108,6 +110,7 @@ function App() {
     setView('settings')
   })
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
+  const [weekNumbers, setWeekNumbers] = useState(savedWeekNumbers)
   /** Goes up when another tab changes the settings, so the pickers follow. */
   const [settingsFromElsewhere, setSettingsFromElsewhere] = useState(0)
   useEffect(
@@ -116,6 +119,7 @@ function App() {
         setSettingsFromElsewhere((n) => n + 1)
         // The first day of the week may be another one now.
         setWeekStart((w) => startOfWeek(addDays(w, 3)))
+        setWeekNumbers(savedWeekNumbers())
       }),
     [],
   )
@@ -556,6 +560,10 @@ function App() {
     },
   })
 
+  /** ", week 12" after a date, if weeks are to show their number. */
+  const inWeek = (date: Date) =>
+    weekNumbers ? `, week ${weekNumber(date)}` : ''
+
   return (
     <div className="app">
       {/* A sidebar on larger screens, a tab bar at the bottom on phones. */}
@@ -637,14 +645,18 @@ function App() {
                   day: 'numeric',
                   month: 'long',
                 })}
+                {inWeek(new Date())}
               </p>
+            )}
+            {view === 'week' && weekNumbers && (
+              <p className="page-sub">Week {weekNumber(weekStart)}</p>
             )}
             {view === 'checklists' && checklistMode === 'stats' && (
               <p className="page-sub">How each checklist has gone</p>
             )}
             {view === 'checklists' && checklistMode === 'week' && (
               <DateJump
-                text={weekRange(startOfWeek(checkDay))}
+                text={weekRange(startOfWeek(checkDay)) + inWeek(checkDay)}
                 day={dayKey(checkDay)}
                 onGo={goTo}
               />
@@ -783,7 +795,10 @@ function App() {
             // From the middle of the week shown, so it stays the same week:
             // its first day alone can belong to the week before.
             timeZone={{ clock, onChange: refreshClock }}
-            onWeekStart={() => setWeekStart((w) => startOfWeek(addDays(w, 3)))}
+            onWeeks={() => {
+              setWeekStart((w) => startOfWeek(addDays(w, 3)))
+              setWeekNumbers(savedWeekNumbers())
+            }}
           />
         ) : null}
 
@@ -1037,6 +1052,7 @@ function App() {
             key={goneTo.times}
             month={month}
             goneTo={goneTo.day}
+            weekNumbers={weekNumbers}
             reminders={reminders}
             blocks={blocks}
             onEditReminder={editReminder}

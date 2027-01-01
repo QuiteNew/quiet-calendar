@@ -183,6 +183,7 @@ const settings = {
   palette: 'plum',
   theme: 'dark',
   weekStart: 'sunday',
+  weekNumbers: 'on',
   serverUrl: 'https://calendar.example.com',
 }
 

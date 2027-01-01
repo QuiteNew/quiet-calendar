@@ -35,3 +35,15 @@ export function chooseWeekStart(day: WeekStart): void {
   keepNativeCopy(WEEK_START_KEY, day)
   applyWeekStart(day)
 }
+
+export const WEEK_NUMBERS_KEY = 'quiet-calendar:week-numbers'
+
+/** Whether the weeks show their number. They don't until it is asked for. */
+export const savedWeekNumbers = (): boolean =>
+  readLocally(WEEK_NUMBERS_KEY) === 'on'
+
+export function chooseWeekNumbers(on: boolean): void {
+  const value = on ? 'on' : 'off'
+  saveLocally(WEEK_NUMBERS_KEY, value)
+  keepNativeCopy(WEEK_NUMBERS_KEY, value)
+}

@@ -129,10 +129,13 @@ calendar to go to any other, however far away.
 The month view shows the month as weeks from Monday, or from Sunday when
 **Week** in Settings says so, with each day's first few entries in the grid, or
 a dot for each on a phone. Picking a day lists everything on it underneath, and
-the arrows in the header or a swipe to the side move by a month. With a
-keyboard the grid is a single stop: the arrow keys move the picked day by a day
-or a week, Home and End go to the ends of the week, and Page Up and Page Down
-change the month.
+the arrows in the header or a swipe to the side move by a month. With a keyboard
+the grid is a single stop: the arrow keys move the picked day by a day or a
+week, Home and End go to the ends of the week, and Page Up and Page Down change
+the month. The same card in Settings can show the number of each week, in front
+of it in the month, under the dates in the week, and with the day on Today. They
+are counted as in most of Europe, where week 1 is the one with the year's first
+Thursday.
 
 On a computer, a few keys do what the buttons do: **N** adds an entry, or a
 checklist on the Checklists tab, **T** goes back to today in the week, month or

@@ -11,7 +11,13 @@ import { TimeZoneSettings } from './TimeZoneSettings'
 import { SyncSettings } from './sync/SyncSettings'
 import { StreakSettings } from './streaks/StreakSettings'
 import { PHONE_QUERY, useMediaQuery } from './useMediaQuery'
-import { chooseWeekStart, savedWeekStart, type WeekStart } from './weekStart'
+import {
+  chooseWeekNumbers,
+  chooseWeekStart,
+  savedWeekNumbers,
+  savedWeekStart,
+  type WeekStart,
+} from './weekStart'
 
 interface Props {
   notifications: ComponentProps<typeof NotificationToggle>
@@ -21,8 +27,8 @@ interface Props {
   backup: Omit<ComponentProps<typeof BackupSettings>, 'onSettingsApplied'>
   deleted: Pick<ComponentProps<typeof RecentlyDeleted>, 'onPutBack' | 'onEmpty'>
   timeZone: ComponentProps<typeof TimeZoneSettings>
-  /** Called after the day weeks start on changed, to redraw the calendar. */
-  onWeekStart: () => void
+  /** Called after how weeks are shown changed, to redraw the calendar. */
+  onWeeks: () => void
 }
 
 /** Monday or Sunday, as one segmented choice. */
@@ -58,6 +64,33 @@ function WeekStartPicker({ onChange }: { onChange: () => void }) {
   )
 }
 
+function WeekNumbers({ onChange }: { onChange: () => void }) {
+  const [on, setOn] = useState(savedWeekNumbers)
+  return (
+    <ul className="import-parts">
+      <li>
+        <label>
+          <input
+            type="checkbox"
+            checked={on}
+            onChange={(e) => {
+              chooseWeekNumbers(e.target.checked)
+              setOn(e.target.checked)
+              onChange()
+            }}
+          />
+          <span>
+            Show the number of the week
+            <small>
+              Week 1 is the one with the first Thursday of the year.
+            </small>
+          </span>
+        </label>
+      </li>
+    </ul>
+  )
+}
+
 /** Everything that isn't the calendar itself, one glass card per topic. */
 export function Settings({
   notifications,
@@ -67,7 +100,7 @@ export function Settings({
   backup,
   deleted,
   timeZone,
-  onWeekStart,
+  onWeeks,
 }: Props) {
   const phone = useMediaQuery(PHONE_QUERY)
   // Settings brought in from a backup: the pickers start over to show them.
@@ -119,7 +152,8 @@ export function Settings({
         <p className="card-note">
           The day the week, the month and the repeat days start on.
         </p>
-        <WeekStartPicker key={applied} onChange={onWeekStart} />
+        <WeekStartPicker key={applied} onChange={onWeeks} />
+        <WeekNumbers key={`numbers-${applied}`} onChange={onWeeks} />
       </section>
 
       <section className="card" aria-labelledby="settings-time-zone">
@@ -138,7 +172,7 @@ export function Settings({
           {...backup}
           onSettingsApplied={() => {
             setApplied((n) => n + 1)
-            onWeekStart()
+            onWeeks()
             timeZone.onChange()
           }}
         />

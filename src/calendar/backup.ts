@@ -26,6 +26,7 @@ export interface SettingsBackup {
   palette?: string
   theme?: string
   weekStart?: string
+  weekNumbers?: string
   /** 'keep' or 'move': what times do when the time zone changes. */
   onTravel?: string
   /** The sync server's address, without the token. */
@@ -133,7 +134,14 @@ const isSettings = (v: unknown): v is SettingsBackup =>
   typeof v === 'object' &&
   v !== null &&
   !Array.isArray(v) &&
-  ['palette', 'theme', 'weekStart', 'onTravel', 'serverUrl'].every((key) => {
+  [
+    'palette',
+    'theme',
+    'weekStart',
+    'weekNumbers',
+    'onTravel',
+    'serverUrl',
+  ].every((key) => {
     const value = (v as Record<string, unknown>)[key]
     return (
       value === undefined || (typeof value === 'string' && value.length < 2000)

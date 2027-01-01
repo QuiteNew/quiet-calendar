@@ -19,6 +19,7 @@ const KEPT_KEYS = [
   'quiet-calendar:palette',
   'quiet-calendar:theme',
   'quiet-calendar:week-start',
+  'quiet-calendar:week-numbers',
   'quiet-calendar:time-zone',
   'quiet-calendar:home-zone',
 ]

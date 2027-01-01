@@ -12,6 +12,7 @@ import {
   fromDayKey,
   isSameDay,
   startOfWeek,
+  weekNumber,
 } from './dates'
 import { isAhead, itemsOn, type DayItem } from './day'
 import type { Reminder, TimeBlock } from './types'
@@ -21,6 +22,8 @@ interface Props {
   month: Date
   /** The day gone to from the header, as 2026-12-24, picked to start with. */
   goneTo?: string
+  /** Whether each week has its number in front. */
+  weekNumbers: boolean
   reminders: Reminder[]
   blocks: TimeBlock[]
   /** Opens a reminder, with the day it goes off on that was picked. */
@@ -43,6 +46,7 @@ const SHOWN = 3
 export function MonthView({
   month,
   goneTo,
+  weekNumbers,
   reminders,
   blocks,
   onEditReminder,
@@ -107,19 +111,26 @@ export function MonthView({
   return (
     <div className="month-view">
       <div
-        className="month"
+        className={weekNumbers ? 'month numbered' : 'month'}
         ref={grid}
         data-slide={slide}
         onKeyDown={onKeyDown}
         {...swipe}
       >
         <div className="month-row month-weekdays" aria-hidden>
+          {weekNumbers && <span className="month-week" />}
           {weekdays.map((name) => (
             <span key={name}>{name}</span>
           ))}
         </div>
         {Array.from({ length: weeks }, (_, w) => (
           <div className="month-row" key={`${month.getTime()}-${w}`}>
+            {weekNumbers && (
+              <span className="month-week">
+                <span className="visually-hidden">Week </span>
+                {weekNumber(days[w * 7])}
+              </span>
+            )}
             {days.slice(w * 7, w * 7 + 7).map((day) => {
               const items = itemsOn(day, reminders, blocks)
               const classes = ['month-day']

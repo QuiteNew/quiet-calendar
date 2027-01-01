@@ -11,6 +11,7 @@ import {
   startOfDay,
   setFirstWeekday,
   startOfWeek,
+  weekNumber,
   weekOrder,
   weekdayOf,
 } from './dates.ts'
@@ -105,4 +106,32 @@ test('a week or month opens on the day gone to, then today, then its first', () 
   // Both ends belong to it.
   assert.equal(dayWithin(...week, '2026-12-28', '2027-01-01'), '2026-12-28')
   assert.equal(dayWithin(...week, '2027-01-03', '2027-01-01'), '2027-01-03')
+})
+
+test('weeks are counted from the one with the first Thursday of the year', () => {
+  const number = (...[y, m, d]: [number, number, number]) =>
+    weekNumber(new Date(y, m - 1, d, 15, 30))
+  try {
+    for (const first of [0, 6] as const) {
+      setFirstWeekday(first)
+      // New Year's Day on a Friday is still in the last week of 2026.
+      assert.equal(number(2027, 1, 1), 53)
+      assert.equal(number(2027, 1, 2), 53)
+      assert.equal(number(2027, 1, 4), 1)
+      assert.equal(number(2027, 1, 9), 1)
+      // On a Wednesday it is in week 1, and so are the days before it.
+      assert.equal(number(2024, 12, 30), 1)
+      assert.equal(number(2025, 1, 1), 1)
+      assert.equal(number(2026, 12, 26), 52)
+      assert.equal(number(2026, 12, 28), 53)
+      assert.equal(number(2026, 7, 1), 27)
+    }
+    // A Sunday goes with the days it is shown with.
+    setFirstWeekday(0)
+    assert.equal(number(2027, 1, 3), 53)
+    setFirstWeekday(6)
+    assert.equal(number(2027, 1, 3), 1)
+  } finally {
+    setFirstWeekday(0)
+  }
 })

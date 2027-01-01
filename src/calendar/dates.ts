@@ -44,6 +44,26 @@ export function startOfWeek(date: Date): Date {
 }
 
 /**
+ * The number of the week with `date` in it, as calendars in Europe count them
+ * (ISO 8601): week 1 is the one with the year's first Thursday. A week shown
+ * from Sunday has the number of the days from Monday on, which are most of it.
+ */
+export function weekNumber(date: Date): number {
+  const start = startOfWeek(date)
+  const toThursday = (3 - firstWeekday + 7) % 7
+  const thursday = new Date(
+    Date.UTC(
+      start.getFullYear(),
+      start.getMonth(),
+      start.getDate() + toThursday,
+    ),
+  )
+  const newYear = new Date(thursday)
+  newYear.setUTCMonth(0, 1)
+  return Math.floor((+thursday - +newYear) / (7 * DAY_MS)) + 1
+}
+
+/**
  * The same time `days` later. From the start of a day it is the start of
  * the other day: where the clocks skip midnight, that day starts at 1:00,
  * and the hour isn't carried over to the days after it. Going back over a day

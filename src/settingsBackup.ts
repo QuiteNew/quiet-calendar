@@ -3,11 +3,17 @@ import { PALETTES, choosePalette, savedPalette } from './palette'
 import { cleanServerUrl, loadSyncSettings } from './sync/api'
 import { THEMES, chooseTheme, savedTheme } from './theme'
 import { chooseOnTravel, savedOnTravel } from './timeZone'
-import { chooseWeekStart, savedWeekStart } from './weekStart'
+import {
+  chooseWeekNumbers,
+  chooseWeekStart,
+  savedWeekNumbers,
+  savedWeekStart,
+} from './weekStart'
 
 /**
  * The settings as a backup keeps them: colours, light or dark, the first day
- * of the week, what times do in another time zone, and the sync server's address but never its token.
+ * of the week and whether weeks show their number, what times do in another
+ * time zone, and the sync server's address but never its token.
  */
 export function currentSettings(): SettingsBackup {
   const { serverUrl } = loadSyncSettings()
@@ -15,6 +21,7 @@ export function currentSettings(): SettingsBackup {
     palette: savedPalette(),
     theme: savedTheme(),
     weekStart: savedWeekStart(),
+    weekNumbers: savedWeekNumbers() ? 'on' : 'off',
     onTravel: savedOnTravel(),
     serverUrl: serverUrl || undefined,
   }
@@ -47,6 +54,14 @@ export function applySettings(
   ) {
     chooseWeekStart(weekStart)
     changed.push('first day of the week')
+  }
+  const { weekNumbers } = settings
+  if (
+    (weekNumbers === 'on' || weekNumbers === 'off') &&
+    (weekNumbers === 'on') !== savedWeekNumbers()
+  ) {
+    chooseWeekNumbers(weekNumbers === 'on')
+    changed.push('week numbers')
   }
   const { onTravel } = settings
   if (
